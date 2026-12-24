@@ -5,13 +5,16 @@ export interface AppliedSource {
   onChange(listener: (applied: Applied | null | undefined) => void): void;
 }
 
-const COLOR_MODE = "data-color-mode";
+export const COLOR_MODE = "data-color-mode";
 
 /** The longest the page may stay hidden while the theme is being read. */
 const MAX_HIDDEN_MS = 150;
 
-/** Shows the active theme and code font on the page, from before it is first painted until it is closed. */
-export function startTheming(root: HTMLElement, source: AppliedSource): void {
+/**
+ * Shows the active theme and code font on the page, from before it is first painted until it is closed.
+ * Returns a function that tells GitHub's own color mode, also while a theme overrides it.
+ */
+export function startTheming(root: HTMLElement, source: AppliedSource): () => string | null {
   const style = document.createElement("style");
   let applied: Applied | null | undefined;
   let githubMode: string | null = null;
@@ -73,4 +76,6 @@ export function startTheming(root: HTMLElement, source: AppliedSource): void {
       clearTimeout(timer);
       cover.remove();
     });
+
+  return () => (applied?.type ? githubMode : root.getAttribute(COLOR_MODE));
 }

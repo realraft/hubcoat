@@ -1,26 +1,36 @@
 import {
-  activateTheme, addThemes, loadState, refreshApplied, removeTheme, setFont, type State,
+  activateTheme, addFont, addThemes, type GitHubMode, loadGitHubMode, loadState, removeFont, removeTheme, setFont,
+  type State, upgrade,
 } from "../storage";
-import { fontNames } from "../theme/font";
 import { importFile } from "../theme/import";
 import { previewColors } from "../theme/preview";
 import { ImportError, type ImportResult, type Theme } from "../theme/types";
-import { isInstalled } from "./installed";
+import { LAST_COLORS_KEY, POPUP_VARIABLES, popupVariables } from "./colors";
+import { type InstalledFont, installedFonts, isInstalled } from "./installed";
 
 const storage = chrome.storage.local;
 
 const tabs = [element("themes-tab"), element("font-tab")];
-const emptyMessage = element("empty");
-const library = element("library");
-const list = element("themes");
+const themeList = element("themes");
+const fontList = element("fonts");
 const fileInput = element<HTMLInputElement>("file");
-const familyInput = element<HTMLInputElement>("family");
 const inlineBox = element<HTMLInputElement>("inline");
 const ligaturesBox = element<HTMLInputElement>("ligatures");
+const addFontButton = element("add-font");
+const picker = element("font-picker");
+const searchInput = element<HTMLInputElement>("search");
+const showAllBox = element<HTMLInputElement>("show-all");
+const installedList = element("installed");
 const status = element("status");
+
+let githubMode: GitHubMode = "auto";
 
 /** Counts the changes made, to tell which one is the newest. */
 let latestChange = 0;
+
+/** The fonts found so far, each with its row, while the page for adding one is open. */
+let found: { font: InstalledFont; row: HTMLElement }[] = [];
+let searching: AbortController | undefined;
 
 interface Message {
   text: string;
@@ -41,15 +51,20 @@ fileInput.addEventListener("change", () => {
   const file = fileInput.files?.[0];
   if (file) void importTheme(file);
 });
-// Lets Tab reach the other settings right after typing a name.
-familyInput.addEventListener("input", () => setFontChosen(familyInput.value.trim() !== ""));
-familyInput.addEventListener("change", () => void saveFamily(familyInput.value.trim()));
 inlineBox.addEventListener("change", () => run(() => setFont(storage, { inline: inlineBox.checked })));
 ligaturesBox.addEventListener("change", () => run(() => setFont(storage, { ligatures: ligaturesBox.checked })));
-void run(async () => {
-  await refreshApplied(storage);
-  return loadState(storage);
+addFontButton.addEventListener("click", () => void openPicker());
+element("back").addEventListener("click", () => {
+  closePicker();
+  addFontButton.focus();
 });
+searchInput.addEventListener("input", filterFonts);
+showAllBox.addEventListener("change", filterFonts);
+void run(async () => {
+  githubMode = await loadGitHubMode(storage);
+  await upgrade(storage, isInstalled);
+  return loadState(storage);
+}).finally(() => document.body.classList.remove("loading"));
 
 function other(tab: HTMLElement): HTMLElement {
   return tabs.find((candidate) => candidate !== tab)!;
@@ -65,22 +80,67 @@ function selectTab(selected: HTMLElement): void {
   showStatus([]);
 }
 
-function setFontChosen(chosen: boolean): void {
-  inlineBox.disabled = !chosen;
-  ligaturesBox.disabled = !chosen;
+async function openPicker(): Promise<void> {
+  element("library").hidden = true;
+  picker.hidden = false;
+  searchInput.value = "";
+  showAllBox.checked = false;
+  found = [];
+  installedList.replaceChildren();
+  installedList.hidden = true;
+  showStatus([]);
+  searchInput.focus();
+
+  const { signal } = (searching = new AbortController());
+  try {
+    for await (const fonts of installedFonts()) {
+      if (signal.aborted) return;
+      const added = fonts.map((font) => ({ font, row: installedRow(font.name) }));
+      found.push(...added);
+      installedList.append(...added.map(({ row }) => row));
+      filterFonts();
+    }
+    searching = undefined;
+    filterFonts();
+  } catch (error) {
+    if (signal.aborted) return;
+    console.error(error);
+    showStatus([{ text: "The fonts on this computer could not be listed.", problem: true }]);
+  }
 }
 
-async function saveFamily(text: string): Promise<void> {
-  const names = fontNames(text);
-  familyInput.ariaInvalid = String(names === null);
-  if (names === null) {
-    const rules = "Use only letters, digits, spaces and . _ + & - in names, and commas between them.";
-    showStatus([{ text: `This cannot be used as a font name. ${rules}`, problem: true }]);
-    return;
-  }
-  // Text without any name, such as a lone comma, also means GitHub's own font.
-  const saved = await run(() => setFont(storage, { family: names.length > 0 ? text : "" }));
-  if (saved) showStatus([describeFont(names)]);
+function closePicker(): void {
+  searching?.abort();
+  searching = undefined;
+  picker.hidden = true;
+  element("library").hidden = false;
+  showStatus([]);
+}
+
+function filterFonts(): void {
+  const text = searchInput.value.trim();
+  const matches = found.filter(({ font }) => font.name.toLowerCase().includes(text.toLowerCase()));
+  const shown = new Set(showAllBox.checked ? matches : matches.filter(({ font }) => font.fixedWidth));
+  for (const entry of found) entry.row.hidden = !shown.has(entry);
+  installedList.hidden = shown.size === 0;
+  // While fonts are still being added, a match can follow.
+  if (shown.size > 0 || searching) showStatus([]);
+  else if (matches.length > 0) showStatus([{ text: "No fixed-width font has this name. Show all fonts to see others." }]);
+  else showStatus([{ text: "No installed font has this name. Install the font on this computer first, then add it here." }]);
+}
+
+function installedRow(name: string): HTMLElement {
+  const use = create("button", { type: "button", className: "use" });
+  use.append(fontName(name));
+  use.addEventListener("click", async () => {
+    closePicker();
+    const saved = await run(() => addFont(storage, name));
+    (fontList.querySelector<HTMLElement>("[aria-pressed=true]") ?? addFontButton).focus();
+    if (saved) showStatus([{ text: `Code uses ${name}.` }]);
+  });
+  const row = create("li");
+  row.append(use);
+  return row;
 }
 
 async function importTheme(file: File): Promise<void> {
@@ -122,50 +182,111 @@ async function renderAfter(change: () => Promise<State>): Promise<void> {
   if (number === latestChange) render(state);
 }
 
-function render({ themes, activeId, font }: State): void {
+function render({ themes, activeId, fonts, font }: State): void {
   const focusedId = document.activeElement?.id;
-  emptyMessage.hidden = themes.length > 0;
-  library.hidden = themes.length === 0;
-  list.replaceChildren(...themes.map((theme, index) => themeRow(theme, index, theme.id === activeId)));
-  familyInput.value = font.family;
-  familyInput.disabled = false;
-  familyInput.ariaInvalid = "false";
+  showColors(themes.find((theme) => theme.id === activeId));
+  element("no-themes").hidden = themes.length > 0;
+  element("theme-list").hidden = themes.length === 0;
+  themeList.replaceChildren(...themes.map((theme, index) => themeRow(theme, index, theme.id === activeId)));
+  element("no-fonts").hidden = fonts.length > 0;
+  element("font-list").hidden = fonts.length === 0;
+  fontList.replaceChildren(...fonts.map((name, index) => fontRow(name, index, name === font.family)));
   inlineBox.checked = font.inline;
   ligaturesBox.checked = font.ligatures;
-  setFontChosen(font.family !== "");
+  inlineBox.disabled = ligaturesBox.disabled = font.family === "";
   if (focusedId) document.getElementById(focusedId)?.focus();
 }
 
+/** Without a theme, popup.css has GitHub's own colors, light or dark by color scheme. */
+function showColors(theme: Theme | undefined): void {
+  const { style } = document.documentElement;
+  const variables = theme && popupVariables(theme);
+  for (const name of POPUP_VARIABLES) style.setProperty(name, variables?.[name] ?? null);
+  style.colorScheme = theme?.type ?? (githubMode === "auto" ? "" : githubMode);
+  try {
+    localStorage.setItem(LAST_COLORS_KEY, style.cssText);
+  } catch (error) {
+    // Only costs the next popup its head start.
+    console.warn(error);
+  }
+}
+
 function themeRow(theme: Theme, index: number, active: boolean): HTMLElement {
-  const use = create("button", { type: "button", className: "theme", id: `theme-${index}`, ariaPressed: String(active) });
+  return row({
+    id: `theme-${index}`,
+    name: theme.name,
+    content: [
+      preview(theme),
+      create("span", { className: "name", textContent: theme.name, title: theme.name }),
+      create("span", { className: "note", textContent: theme.type === "light" ? "Light" : "Dark" }),
+    ],
+    active,
+    turnOn: () => activateTheme(storage, theme.id),
+    turnOff: () => activateTheme(storage, null),
+    turnedOff: "GitHub uses its own colors.",
+    remove: () => removeTheme(storage, theme.id),
+    addControl: fileInput,
+  });
+}
+
+function fontRow(name: string, index: number, active: boolean): HTMLElement {
+  return row({
+    id: `font-${index}`,
+    name,
+    content: [fontName(name), create("span", { className: "note", textContent: isInstalled(name) ? "" : "Not installed" })],
+    active,
+    turnOn: () => setFont(storage, { family: name }),
+    turnOff: () => setFont(storage, { family: "" }),
+    turnedOff: "Code uses GitHub’s own font.",
+    remove: () => removeFont(storage, name),
+    addControl: addFontButton,
+  });
+}
+
+interface Row {
+  id: string;
+  name: string;
+  content: HTMLElement[];
+  active: boolean;
+  turnOn(): Promise<State>;
+  turnOff(): Promise<State>;
+  turnedOff: string;
+  remove(): Promise<State>;
+  /** Gets the focus when the last row is removed. */
+  addControl: HTMLElement;
+}
+
+/** A theme or font in its list. Clicking it turns it on or off. */
+function row({ id, name, content, active, turnOn, turnOff, turnedOff, remove, addControl }: Row): HTMLElement {
+  const use = create("button", { type: "button", className: "use", id, ariaPressed: String(active) });
+  use.append(...content);
   use.addEventListener("click", async () => {
-    const turnOff = use.ariaPressed === "true";
+    const wasOn = use.ariaPressed === "true";
     // Shown before it is saved, so that a quick second click does the opposite of the first.
-    for (const other of list.querySelectorAll(".theme")) other.ariaPressed = String(other === use && !turnOff);
-    const saved = await run(() => activateTheme(storage, turnOff ? null : theme.id));
-    if (saved && turnOff) showStatus([{ text: "GitHub uses its own colors." }]);
+    for (const other of use.closest("ul")!.querySelectorAll(".use")) other.ariaPressed = String(other === use && !wasOn);
+    const saved = await run(wasOn ? turnOff : turnOn);
+    if (saved && wasOn) showStatus([{ text: turnedOff }]);
   });
 
-  const type = theme.type === "light" ? "Light" : "Dark";
-  use.append(
-    preview(theme),
-    create("span", { className: "name", textContent: theme.name, title: theme.name }),
-    create("span", { className: "type", textContent: type }),
-  );
-
-  const remove = create("button", { type: "button", id: `remove-${index}`, textContent: "Remove" });
-  remove.setAttribute("aria-label", `Remove ${theme.name}`);
-  remove.addEventListener("click", async () => {
-    const removed = await run(() => removeTheme(storage, theme.id));
-    if (!removed) return;
-    // Focus moves to the row that took this one's place. After the last row, it goes to importing.
-    if (!document.getElementById(remove.id)) fileInput.focus();
-    showStatus([{ text: `Removed ${theme.name}.` }]);
+  const removeButton = create("button", { type: "button", id: `remove-${id}`, textContent: "Remove" });
+  removeButton.setAttribute("aria-label", `Remove ${name}`);
+  removeButton.addEventListener("click", async () => {
+    if (!(await run(remove))) return;
+    // Focus moves to the row that took this one's place.
+    if (!document.getElementById(removeButton.id)) addControl.focus();
+    showStatus([{ text: `Removed ${name}.` }]);
   });
 
-  const row = create("li");
-  row.append(use, remove);
-  return row;
+  const item = create("li");
+  item.append(use, removeButton);
+  return item;
+}
+
+/** The name written in the font itself, or in the popup's font if it is not installed. */
+function fontName(name: string): HTMLElement {
+  const label = create("span", { className: "name", textContent: name, title: name });
+  label.style.fontFamily = `"${name}", var(--text-font)`;
+  return label;
 }
 
 /** The theme's page color with dots in its code colors. The name and type already say it in words. */
@@ -180,14 +301,6 @@ function preview(theme: Theme): HTMLElement {
     tile.append(dot);
   }
   return tile;
-}
-
-function describeFont(names: string[]): Message {
-  if (names.length === 0) return { text: "Code uses GitHub’s own font." };
-  const used = names.find(isInstalled);
-  if (used) return { text: `Code uses ${used}.` };
-  const missing = names.length === 1 ? `${names[0]} is not installed` : "None of these fonts is installed";
-  return { text: `${missing} on this computer, so code keeps GitHub’s own font.`, problem: true };
 }
 
 function describe({ imported, failed }: ImportResult): Message[] {

@@ -35,6 +35,11 @@ export const INPUT_SELECTORS = [
   "div:has(> .styled-input-container)",
 ];
 
+/** Marks the pages of someone who is signed in. */
+export const SIGNED_IN_SELECTOR = 'meta[name="user-login"]:not([content=""])';
+/** GitHub's product pages are always light or always dark, whatever the user has chosen. */
+export const FIXED_MODE_SELECTOR = "body.marketing-stack";
+
 export const DEFAULT_BUTTON_SELECTORS = ['[class*="prc-Button-ButtonBase"][data-variant="default"]', ".Button--secondary"];
 
 export function pageVariables(p: Palette): Variables {

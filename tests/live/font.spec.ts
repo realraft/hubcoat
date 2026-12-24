@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../browser/extension";
-import { appliedFont, drawnFont, HACK, provideHack, setApplied } from "../browser/github";
+import { appliedFont, drawnFont, HACK, provideFont, setApplied } from "../browser/github";
 import { PAGES } from "./pages";
 
 const CHECKS = {
@@ -25,7 +25,7 @@ for (const [name, { code, rows, other }] of Object.entries(CHECKS)) {
     const response = await page.goto(PAGES[name as keyof typeof CHECKS], { waitUntil: "load" });
     expect(response?.status()).toBe(200);
     await page.waitForTimeout(2500);
-    await provideHack(page);
+    await provideFont(page);
     const before = { others: await fonts(page, other), heights: await heights(page, rows) };
     expect(before.heights.length).toBeGreaterThan(0);
 

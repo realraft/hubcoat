@@ -1,4 +1,4 @@
-import { type FontSettings, fontNames, isGeneric, NO_FONT } from "./font";
+import { type FontSettings, isFontName, NO_FONT } from "./font";
 import {
   CODE_SELECTORS,
   DEFAULT_BUTTON_SELECTORS,
@@ -24,9 +24,8 @@ export function buildCss(theme: Theme | null, font: FontSettings = NO_FONT): str
 }
 
 function fontRules({ family, inline, ligatures }: FontSettings): string[] {
-  const names = fontNames(family);
-  if (!names?.length) return [];
-  const fonts = [...names.map((name) => (isGeneric(name) ? "monospace" : `"${name}"`)), GITHUB_CODE_FONTS].join(", ");
+  if (!isFontName(family)) return [];
+  const fonts = `"${family}", ${GITHUB_CODE_FONTS}`;
   return [
     rule(inPage(inline ? [...CODE_SELECTORS, ...INLINE_CODE_SELECTORS] : CODE_SELECTORS), {
       // Elements inside these ones set their font again, through this variable.

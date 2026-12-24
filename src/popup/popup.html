@@ -4,42 +4,62 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
     <title>Hubcoat</title>
+    <script src="first.js"></script>
     <link rel="stylesheet" href="popup.css" />
   </head>
-  <body>
-    <header>
-      <h1>Hubcoat</h1>
-      <div role="tablist" aria-label="Settings">
-        <button type="button" role="tab" id="themes-tab" aria-controls="themes-panel" aria-selected="true">Themes</button>
-        <button type="button" role="tab" id="font-tab" aria-controls="font-panel" aria-selected="false" tabindex="-1">Font</button>
-      </div>
-    </header>
+  <body class="loading">
     <main>
-      <div role="tabpanel" id="themes-panel" aria-labelledby="themes-tab">
-        <p id="empty" hidden>Choose a VS Code theme to use on GitHub. You can import a <b>.vsix</b> package or a <b>.json</b> theme file.</p>
-        <fieldset id="library" hidden>
-          <legend>Themes</legend>
-          <p id="themes-help" class="help">Click a theme to use it. Click it again to turn it off.</p>
-          <ul id="themes" aria-describedby="themes-help"></ul>
-        </fieldset>
-        <div class="import">
-          <input type="file" id="file" accept=".vsix,.json" />
-          <label for="file">Import theme…</label>
+      <div id="library">
+        <header>
+          <h1>Hubcoat</h1>
+          <div role="tablist" aria-label="Settings">
+            <button type="button" role="tab" id="themes-tab" aria-controls="themes-panel" aria-selected="true">Themes</button>
+            <button type="button" role="tab" id="font-tab" aria-controls="font-panel" aria-selected="false" tabindex="-1">Font</button>
+          </div>
+        </header>
+        <div role="tabpanel" id="themes-panel" aria-labelledby="themes-tab">
+          <p id="no-themes" hidden>Choose a VS Code theme to use on GitHub. You can import a <b>.vsix</b> package or a <b>.json</b> theme file.</p>
+          <fieldset id="theme-list" hidden>
+            <legend>Themes</legend>
+            <p id="themes-help" class="help">Click a theme to use it. Click it again to turn it off.</p>
+            <ul id="themes" aria-describedby="themes-help"></ul>
+          </fieldset>
+          <div class="import">
+            <input type="file" id="file" accept=".vsix,.json" />
+            <label for="file" class="main-button">Import theme…</label>
+          </div>
+        </div>
+        <div role="tabpanel" id="font-panel" aria-labelledby="font-tab" hidden>
+          <p id="no-fonts" hidden>Add a font to use it for code on GitHub, with or without a theme.</p>
+          <fieldset id="font-list" hidden>
+            <legend>Code fonts</legend>
+            <p id="fonts-help" class="help">Click a font to use it. Click it again to turn it off.</p>
+            <ul id="fonts" aria-describedby="fonts-help"></ul>
+          </fieldset>
+          <label class="check">
+            <input type="checkbox" id="inline" disabled />
+            Use for inline code
+          </label>
+          <label class="check">
+            <input type="checkbox" id="ligatures" disabled />
+            Ligatures
+          </label>
+          <button type="button" id="add-font" class="main-button">Add font…</button>
         </div>
       </div>
-      <div role="tabpanel" id="font-panel" aria-labelledby="font-tab" hidden>
-        <label for="family">Code font</label>
-        <input type="text" id="family" placeholder="GitHub’s own font" aria-describedby="family-help" autocomplete="off" spellcheck="false" disabled />
-        <p id="family-help" class="help">The name of a font installed on this computer, or the value of <b>editor.fontFamily</b> in your VS Code settings. Press Enter to save.</p>
+      <section id="font-picker" aria-labelledby="picker-title" hidden>
+        <header>
+          <h1 id="picker-title">Add a font</h1>
+          <button type="button" id="back">Back</button>
+        </header>
+        <p id="picker-help" class="help">Only fonts installed on this computer can be used.</p>
+        <input type="search" id="search" placeholder="Search installed fonts…" aria-label="Search installed fonts" aria-describedby="picker-help" autocomplete="off" spellcheck="false" />
         <label class="check">
-          <input type="checkbox" id="inline" disabled />
-          Use for inline code
+          <input type="checkbox" id="show-all" />
+          Show all fonts, not only fixed-width ones
         </label>
-        <label class="check">
-          <input type="checkbox" id="ligatures" disabled />
-          Ligatures
-        </label>
-      </div>
+        <ul id="installed" aria-labelledby="picker-title" hidden></ul>
+      </section>
       <div id="status" role="status"></div>
     </main>
     <script src="popup.js"></script>

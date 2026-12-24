@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
 import manifest from "../../src/manifest.json";
 
-test("requests only local storage and github.com", () => {
-  expect(manifest.permissions).toEqual(["storage"]);
+test("requests only local storage, the list of installed fonts and github.com", () => {
+  expect(manifest.permissions).toEqual(["storage", "fontSettings"]);
   expect(manifest.content_scripts.flatMap((script) => script.matches)).toEqual([
     "https://github.com/*",
   ]);
