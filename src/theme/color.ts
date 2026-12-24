@@ -1,0 +1,65 @@
+/** Colors are #rrggbb or #rrggbbaa strings, as produced by parseHex. */
+
+type Channels = [red: number, green: number, blue: number, alpha: number];
+
+/** Returns the color as lowercase #rrggbb or #rrggbbaa, or undefined if it is not a hex color. */
+export function parseHex(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const digits = /^#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i.exec(value.trim())?.[1]?.toLowerCase();
+  if (!digits) return undefined;
+  const full = digits.length <= 4 ? [...digits].map((digit) => digit + digit).join("") : digits;
+  return `#${full.length === 8 && full.endsWith("ff") ? full.slice(0, 6) : full}`;
+}
+
+function channels(color: string): Channels {
+  const at = (index: number) => Number.parseInt(color.slice(index, index + 2), 16);
+  return [at(1), at(3), at(5), color.length === 9 ? at(7) / 255 : 1];
+}
+
+function toHex(red: number, green: number, blue: number, alpha = 1): string {
+  const hex = (value: number) => Math.round(value).toString(16).padStart(2, "0");
+  return `#${hex(red)}${hex(green)}${hex(blue)}${alpha < 1 ? hex(alpha * 255) : ""}`;
+}
+
+/** Draws a possibly transparent color over an opaque background. */
+export function flatten(color: string, background: string): string {
+  const [red, green, blue, alpha] = channels(color);
+  const [backRed, backGreen, backBlue] = channels(background);
+  const over = (top: number, bottom: number) => top * alpha + bottom * (1 - alpha);
+  return toHex(over(red, backRed), over(green, backGreen), over(blue, backBlue));
+}
+
+/** Moves an opaque color towards another: 0 keeps it, 1 replaces it. */
+export function mix(color: string, target: string, amount: number): string {
+  return flatten(withAlpha(target, amount), color);
+}
+
+export function withAlpha(color: string, alpha: number): string {
+  const [red, green, blue] = channels(color);
+  return toHex(red, green, blue, alpha);
+}
+
+export function isTransparent(color: string): boolean {
+  return channels(color)[3] === 0;
+}
+
+/** WCAG relative luminance, from 0 (black) to 1 (white). */
+export function luminance(color: string): number {
+  const linear = (value: number) => {
+    const share = value / 255;
+    return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+  };
+  const [red, green, blue] = channels(color);
+  return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue);
+}
+
+/** WCAG contrast ratio, from 1 to 21. */
+export function contrast(first: string, second: string): number {
+  const [light, dark] = [luminance(first), luminance(second)].sort((a, b) => b - a) as [number, number];
+  return (light + 0.05) / (dark + 0.05);
+}
+
+/** Black or white, whichever is easier to read on the background. */
+export function readableOn(background: string): string {
+  return contrast("#000000", background) >= contrast("#ffffff", background) ? "#000000" : "#ffffff";
+}
