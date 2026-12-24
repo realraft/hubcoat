@@ -9,7 +9,7 @@
 
 body {
   box-sizing: border-box;
-  width: 340px;
+  width: 400px;
   margin: 0 auto;
   padding: 16px;
 }
@@ -80,6 +80,22 @@ li label {
   gap: 8px;
   min-width: 0;
   padding: 8px;
+}
+
+.preview {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  padding: 5px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  forced-color-adjust: none;
+}
+
+.preview span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
 }
 
 .name {
