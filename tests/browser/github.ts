@@ -29,14 +29,14 @@ const FRAME_RECORDER = `
     if (frames_.length < 60) requestAnimationFrame(record);
   })();`;
 
-export async function fakeGitHub(context: BrowserContext, mode = "light"): Promise<void> {
+export async function fakeGitHub(context: BrowserContext, mode = "light", { head = "", bodyClass = "" } = {}): Promise<void> {
   await context.route(/^https:\/\/([\w-]+\.)?(github\.com|example\.com)\//, (route) =>
     route.fulfill({
       contentType: "text/html",
       body: `<!doctype html>
         <html data-color-mode="${mode}" data-light-theme="light" data-dark-theme="dark">
-        <head><title>GitHub</title><style>${STYLES}</style><script>${FRAME_RECORDER}</script></head>
-        <body><main>Code</main>
+        <head><title>GitHub</title><style>${STYLES}</style><script>${FRAME_RECORDER}</script>${head}</head>
+        <body class="${bodyClass}"><main>Code</main>
         <section data-color-mode="dark" data-light-theme="light" data-dark-theme="dark">Dark section</section>
         </body></html>`,
     }),
@@ -55,28 +55,35 @@ export async function appliedTheme(name: "catppuccin" | "dracula", label: string
 }
 
 /** The buttons that turn each theme on and off. */
-export const themes = (popup: Page) => popup.locator("button[aria-pressed]");
+export const themes = (popup: Page) => popup.locator("#themes button[aria-pressed]");
 export const theme = (popup: Page, name: string) => themes(popup).and(popup.getByRole("button", { name }));
 export const activeThemes = (popup: Page) => popup.getByRole("button", { pressed: true });
 
 export const HACK = "Hack Nerd Font Mono";
+/** Has ligatures, unlike Hack. */
+export const CASCADIA = "Cascadia Code";
+
+const FONT_FILES: Record<string, string> = { [HACK]: "HackNerdFontMono-Regular.ttf", [CASCADIA]: "CascadiaCode.ttf" };
 
 export function appliedFont(font: Partial<FontSettings> = {}, theme: Applied | null = null): Applied {
   const css = buildCss(null, { family: HACK, inline: false, ligatures: false, ...font });
   return { css: theme ? `${theme.css}\n${css}` : css, type: theme?.type ?? null, version: CSS_VERSION };
 }
 
-/** Makes the Hack font usable on a page as if it were installed, without installing it on the computer. */
-export async function provideHack(page: Page): Promise<void> {
-  const data = readFileSync(new URL("../fixtures/HackNerdFontMono-Regular.ttf", import.meta.url)).toString("base64");
-  await page.evaluate(async ([name, base64]) => {
-    const font = new FontFace(name!, Uint8Array.from(atob(base64!), (character) => character.charCodeAt(0)));
-    document.fonts.add(await font.load());
-  }, [HACK, data]);
+/** Makes a font usable on a page as if it were installed, without installing it on the computer. */
+export async function provideFont(page: Page, name = HACK, names = [name]): Promise<void> {
+  const data = readFileSync(new URL(`../fixtures/${FONT_FILES[name]}`, import.meta.url)).toString("base64");
+  await page.evaluate(async ({ names, data }) => {
+    const bytes = Uint8Array.from(atob(data), (character) => character.charCodeAt(0));
+    const fonts = await Promise.all(names.map((name) => new FontFace(name, bytes).load()));
+    for (const font of fonts) document.fonts.add(font);
+  }, { names, data });
 }
 
 /** The font that the browser really draws an element's own text with, whatever the CSS says. */
 export async function drawnFont(page: Page, selector: string): Promise<string> {
+  // The browser answers from the last frame it drew, which can be older than the latest styles.
+  await page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))));
   const session = await page.context().newCDPSession(page);
   await session.send("DOM.enable");
   await session.send("CSS.enable");

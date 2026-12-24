@@ -29,17 +29,20 @@ Edge loads the extension from that folder each time it starts, so keep the folde
 
 Each theme in the list has a small preview: its page color, with dots for its text, keyword, string and function colors.
 
-On the **Themes** tab, click a theme to use it. Click it again to turn it off and see GitHub's own colors. Open GitHub tabs change immediately. Importing a newer version of a theme replaces the old one.
+On the **Themes** tab, click a theme to use it. Click it again to turn it off and see GitHub's own colors. Open GitHub tabs change immediately, and so does the popup, which always has the same colors as GitHub. Importing a newer version of a theme replaces the old one.
 
 ### Use your editor's font for code
 
 The popup's **Font** tab changes the font of code on GitHub, with or without a theme: files, blame, diffs, code blocks and the code editor. Everything else keeps GitHub's fonts.
 
-1. Enter the name of a font that is installed on your computer, such as `Cascadia Code`, and press Enter. To use the same font as VS Code, open its settings, search for `editor.fontFamily`, and copy the whole value.
-2. Turn on **Use for inline code** to also use it for `code` within sentences and titles.
-3. Turn on **Ligatures** to draw combinations such as `!=` as one symbol, if the font has them. VS Code leaves them off unless you change its settings.
+1. Choose **Add font…**. The page that opens lists the fixed-width fonts installed on your computer, each in its own font. Search for one, or turn on **Show all fonts** to see the others too.
+2. Click a font. It joins your list and is used right away.
+3. Turn on **Use for inline code** to also use it for `code` within sentences and titles.
+4. Turn on **Ligatures** to draw combinations such as `!=` as one symbol, if the font has them. VS Code leaves them off unless you change its settings.
 
-Clear the field to go back to GitHub's own font. The font has to be installed on every computer you use it on. A font made for text instead of code makes columns uneven.
+Your list works like the one for themes: click a font to use it, and click it again to go back to GitHub's own font. **Remove** only takes a font off the list, and leaves it installed.
+
+Only installed fonts can be used, so a font has to be installed on every computer you use it on. A font made for text instead of code makes columns uneven.
 
 ## What to expect
 
@@ -52,7 +55,7 @@ Clear the field to go back to GitHub's own font. The font has to be installed on
 
 ## Privacy
 
-Themes stay in your browser. The extension makes no network requests, not even for fonts, never runs code from a theme package, and can only access `https://github.com/`.
+Themes, and the names of the fonts you add, stay in your browser. So does whether your GitHub is light or dark, which the popup uses to match it. The extension makes no network requests, not even for fonts, never runs code from a theme package, and can only access `https://github.com/`. It asks the browser for the names of your installed fonts only to list them when you add one.
 
 ## Development
 
@@ -61,11 +64,11 @@ Themes stay in your browser. The extension makes no network requests, not even f
 | `npm run typecheck` | Checks types |
 | `npm test` | Runs the unit tests |
 | `npm run test:browser` | Builds the extension and tests it in Chromium |
-| `npm run check:live` | Opens public GitHub pages and saves screenshots to `live-check`. Fails if GitHub has removed a variable that Hubcoat sets, or has a fixed color that Hubcoat misses. Checks the code font there too. Also lists colors that are not from the theme, which can be intended |
+| `npm run check:live` | Opens public GitHub pages and saves screenshots to `live-check`. Fails if GitHub has removed a variable that Hubcoat sets, or has a fixed color that Hubcoat misses. Checks the code font there too, and that the popup still has GitHub's colors and text font. Also lists colors that are not from the theme, which can be intended |
 
 Run `npx playwright install chromium` once before the browser tests. To run them in Edge instead, set the environment variable `HUBCOAT_CHANNEL` to `msedge`.
 
-If GitHub changes its design, run `npm run check:live` and update `src/theme/github.ts`, which holds everything that depends on GitHub's markup. Increase `CSS_VERSION` in `src/theme/css.ts` whenever the generated CSS changes.
+If GitHub changes its design, run `npm run check:live` and update `src/theme/github.ts`, which holds everything that depends on GitHub's markup, or the colors at the top of `src/popup/popup.css`. Increase `CSS_VERSION` in `src/theme/css.ts` whenever the generated CSS changes.
 
 GitHub Actions runs two workflows, with results in the repository's **Actions** tab:
 
@@ -74,7 +77,7 @@ GitHub Actions runs two workflows, with results in the repository's **Actions** 
 
 In a public repository, GitHub turns the schedule off after 60 days without activity. To turn it back on, open **Live check** in the Actions tab and choose **Enable workflow**.
 
-The theme packages in `tests/fixtures` are MIT licensed. The font there, Hack Nerd Font Mono, is under the MIT and Bitstream Vera licenses, and the tests use it without installing it. The licenses are next to the files. Do not add proprietary themes to the repository.
+The theme packages in `tests/fixtures` are MIT licensed. Of the fonts there, Hack Nerd Font Mono is under the MIT and Bitstream Vera licenses, and Cascadia Code, which has ligatures, is under the SIL Open Font License. The tests use them without installing them. The licenses are next to the files. Do not add proprietary themes to the repository.
 
 ## Credits
 

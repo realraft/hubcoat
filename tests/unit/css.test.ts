@@ -26,12 +26,12 @@ test("contains only validated colors and fixed text", async () => {
   for (const theme of [imported[0]!.theme, ...themes]) {
     // A font that cannot be a name is left out, even if it was saved somehow.
     expect(buildCss(theme, { ...NO_FONT, family: evil })).toBe(buildCss(theme));
-    const css = buildCss(theme, { ...NO_FONT, family: "Hack Nerd Font Mono, monospace" });
+    const css = buildCss(theme, { ...NO_FONT, family: "Hack Nerd Font Mono" });
     expect(css).not.toMatch(/url|example|\/\*|@/);
     const declarations = css.split("\n").filter((line) => line.startsWith("  "));
     expect(declarations.length).toBeGreaterThan(150);
     const fonts = declarations.splice(-3);
-    const list = '"Hack Nerd Font Mono", monospace, ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
+    const list = '"Hack Nerd Font Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
     expect(fonts).toEqual([
       `  --fontStack-monospace: ${list} !important;`,
       `  font-family: ${list} !important;`,

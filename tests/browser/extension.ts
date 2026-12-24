@@ -14,6 +14,12 @@ export function launch(profile = ""): Promise<BrowserContext> {
   });
 }
 
+/** Opens the popup as a page, and waits until it shows the saved settings. */
+export async function openPopup(page: Page): Promise<void> {
+  await page.goto(`chrome-extension://${EXTENSION_ID}/popup.html`);
+  await base.expect(page.locator("body")).toBeVisible();
+}
+
 export const test = base.extend<{ context: BrowserContext; popup: Page }>({
   context: async ({}, use) => {
     const context = await launch();
@@ -22,7 +28,7 @@ export const test = base.extend<{ context: BrowserContext; popup: Page }>({
   },
   popup: async ({ context }, use) => {
     const popup = await context.newPage();
-    await popup.goto(`chrome-extension://${EXTENSION_ID}/popup.html`);
+    await openPopup(popup);
     await use(popup);
   },
 });

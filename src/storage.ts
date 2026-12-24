@@ -1,11 +1,13 @@
 import { buildCss, CSS_VERSION } from "./theme/css";
-import { type FontSettings, NO_FONT } from "./theme/font";
+import { type FontSettings, isFontName, NO_FONT } from "./theme/font";
 import type { Theme, ThemeType } from "./theme/types";
 
 export interface State {
   themes: Theme[];
   /** The theme in use, or null while GitHub uses its own colors. */
   activeId: string | null;
+  /** The names of the fonts that the user added. */
+  fonts: string[];
   font: FontSettings;
 }
 
@@ -21,7 +23,12 @@ export type StorageArea = Pick<chrome.storage.StorageArea, "get" | "set">;
 
 export const APPLIED_KEY = "applied";
 
-const EMPTY: State = { themes: [], activeId: null, font: NO_FONT };
+/** Whether the user's GitHub is light, dark, or follows the operating system. Saved by GitHub's pages. */
+export type GitHubMode = "light" | "dark" | "auto";
+
+const GITHUB_MODE_KEY = "githubMode";
+
+const EMPTY: State = { themes: [], activeId: null, fonts: [], font: NO_FONT };
 
 export async function loadState(storage: StorageArea): Promise<State> {
   const { state } = await storage.get("state");
@@ -56,10 +63,45 @@ export async function setFont(storage: StorageArea, change: Partial<FontSettings
   return update(storage, (state) => ({ ...state, font: { ...state.font, ...change } }));
 }
 
-/** Rebuilds the saved CSS if it was made by a different version of the extension. */
-export async function refreshApplied(storage: StorageArea): Promise<void> {
+/** Adds a font to the list, unless it is already there, and uses it. */
+export async function addFont(storage: StorageArea, name: string): Promise<State> {
+  return update(storage, (state) => ({
+    ...state,
+    fonts: state.fonts.includes(name) ? state.fonts : [...state.fonts, name],
+    font: { ...state.font, family: name },
+  }));
+}
+
+export async function removeFont(storage: StorageArea, name: string): Promise<State> {
+  return update(storage, (state) => ({
+    ...state,
+    fonts: state.fonts.filter((font) => font !== name),
+    font: { ...state.font, family: state.font.family === name ? "" : state.font.family },
+  }));
+}
+
+/** Brings what an earlier version of the extension saved up to date. */
+export async function upgrade(storage: StorageArea, isInstalled: (font: string) => boolean): Promise<void> {
+  const { state } = await storage.get("state");
+  const { font, fonts } = (state ?? {}) as Partial<State>;
+  // The font used to be typed, and could be a list as in VS Code's "editor.fontFamily".
+  if (font && !fonts) {
+    const typed = font.family.split(",").map((name) => name.trim().replace(/^(["'])(.*)\1$/, "$2").trim());
+    const family = typed.find((name) => isFontName(name) && isInstalled(name)) ?? "";
+    await update(storage, (state) => ({ ...state, fonts: family ? [family] : [], font: { ...state.font, family } }));
+    return;
+  }
   const { applied } = await storage.get(APPLIED_KEY);
   if (applied && (applied as Applied).version !== CSS_VERSION) await update(storage, (state) => state);
+}
+
+export async function loadGitHubMode(storage: StorageArea): Promise<GitHubMode> {
+  return ((await storage.get(GITHUB_MODE_KEY))[GITHUB_MODE_KEY] as GitHubMode | undefined) ?? "auto";
+}
+
+export async function saveGitHubMode(storage: StorageArea, mode: string | null): Promise<void> {
+  if (mode !== "light" && mode !== "dark" && mode !== "auto") return;
+  if ((await loadGitHubMode(storage)) !== mode) await storage.set({ [GITHUB_MODE_KEY]: mode });
 }
 
 let lastUpdate: Promise<unknown> = Promise.resolve();

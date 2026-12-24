@@ -11,7 +11,7 @@ await mkdir(dist, { recursive: true });
 await Promise.all([
   build({
     absWorkingDir: root,
-    entryPoints: { popup: "src/popup/popup.ts", content: "src/content/content.ts" },
+    entryPoints: { popup: "src/popup/popup.ts", first: "src/popup/first.ts", content: "src/content/content.ts" },
     outdir: dist,
     bundle: true,
     format: "iife",

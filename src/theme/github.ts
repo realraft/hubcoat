@@ -35,6 +35,11 @@ export const INPUT_SELECTORS = [
   "div:has(> .styled-input-container)",
 ];
 
+/** Marks the pages of someone who is signed in. */
+export const SIGNED_IN_SELECTOR = 'meta[name="user-login"]:not([content=""])';
+/** GitHub's product pages are always light or always dark, whatever the user has chosen. */
+export const FIXED_MODE_SELECTOR = "body.marketing-stack";
+
 export const DEFAULT_BUTTON_SELECTORS = ['[class*="prc-Button-ButtonBase"][data-variant="default"]', ".Button--secondary"];
 
 export function pageVariables(p: Palette): Variables {
@@ -317,10 +322,14 @@ export const CODE_SELECTORS = [
   ".diff-text-cell",
   ".diff-text",
   ".diff-line-number",
+  // "Files changed" in a pull request, which looks different to signed-in users.
+  '[class*="diffText__"]',
+  '[class*="diffHunkText__"]',
+  '[class*="newDiffLineNumber__"]',
   // Code blocks in comments and README files.
   ".markdown-body pre",
-  // Editors.
-  ".cm-editor",
+  // Editors. The first one leaves out the editor's search box and help text.
+  ".cm-scroller",
   ".CodeMirror",
   ".file-editor-textarea",
 ];

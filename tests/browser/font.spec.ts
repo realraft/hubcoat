@@ -1,23 +1,24 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./extension";
 import {
-  appliedFont, appliedTheme, background, drawnFont, fakeGitHub, fixtureFile, GITHUB_DARK, HACK, LATTE_PAGE, provideHack,
-  rootStyle, setApplied, theme,
+  appliedFont, appliedTheme, background, CASCADIA, drawnFont, fakeGitHub, GITHUB_DARK, HACK, LATTE_PAGE, provideFont,
+  rootStyle, setApplied,
 } from "./github";
 
 const URL_ = "https://github.com/owner/repo";
-const MISSING = "No Such Font 123";
 
 /** The elements and classes of GitHub's pages, with GitHub's own rules for fixed-width text. */
 const PAGE = `
   <style>
     :root { --fontStack-monospace: "Courier New", monospace; }
-    body { font-family: Arial, sans-serif; }
+    /* GitHub does this when signed in, and it turns ligatures off. */
+    body { font-family: Arial, sans-serif; text-rendering: optimizeSpeed; }
     code, tt, samp, pre { font-family: var(--fontStack-monospace); }
     .react-code-text, .blob-num, .blob-code-inner, .commit-ref, .commit-tease-sha, .file-info, .file-editor-textarea {
       font-family: var(--fontStack-monospace); }
     .react-blob-print-hide, .text-mono { font-family: var(--fontStack-monospace) !important; }
-    .cm-editor, .CodeMirror { font-family: monospace; }
+    .newDiffLineNumber__zAip2k { font-family: var(--fontStack-monospace); }
+    .cm-scroller, .CodeMirror { font-family: monospace; }
   </style>
   <textarea class="react-blob-print-hide" data-code>const a</textarea>
   <div class="react-line-number react-code-text" data-code>1</div>
@@ -29,7 +30,16 @@ const PAGE = `
     <td class="diff-line-number"><code data-code>1</code></td>
     <td><code class="diff-text-cell hunk" data-code>@@ -1 +1 @@</code><code class="diff-text" data-code>const a</code></td>
   </tr></table>
-  <div class="cm-editor" data-code>const a</div>
+  <table><tr>
+    <td class="diffHunkCell__gY06Xn"><code class="diffHunkText__ekEQZU" data-code><div class="diffTextInner__YYVuoH" data-code>@@ -1 +1 @@</div></code></td>
+  </tr><tr>
+    <td class="focusableGridCell__2EfBCc newDiffLineNumber__zAip2k" data-code>1</td>
+    <td><code class="diffText__zi7oZU syntaxHighlightedLine__EXaUlS" data-code><span class="diffTextMarker__-vA2jp" data-code>+</span>
+      <div class="diffTextInner__YYVuoH" data-code>const <span class="pl-k" data-code>a</span></div></code>
+      <div data-other>Comment on line R1</div></td>
+  </tr></table>
+  <div class="cm-editor" data-other><div class="cm-scroller" data-code>const a</div>
+    <div class="cm-help-panel" data-other>Use <kbd data-other>Control + Shift + m</kbd></div></div>
   <div class="CodeMirror" data-code>const a</div>
   <textarea class="file-editor-textarea" data-code>const a</textarea>
   <div class="markdown-body">
@@ -65,23 +75,8 @@ async function openGitHub(popup: Page, mode?: string): Promise<Page> {
   const page = await context.newPage();
   await page.goto(URL_);
   await page.evaluate((html) => { document.body.innerHTML = html; }, PAGE);
-  await provideHack(page);
+  await provideFont(page);
   return page;
-}
-
-async function openFontTab(popup: Page): Promise<void> {
-  await popup.bringToFront();
-  await popup.getByRole("tab", { name: "Font" }).click();
-}
-
-const family = (popup: Page) => popup.getByRole("textbox", { name: "Code font" });
-const inline = (popup: Page) => popup.getByRole("checkbox", { name: "Use for inline code" });
-const ligatureBox = (popup: Page) => popup.getByRole("checkbox", { name: "Ligatures" });
-const status = (popup: Page) => popup.getByRole("status");
-
-async function enterFont(popup: Page, text: string): Promise<void> {
-  await family(popup).fill(text);
-  await family(popup).press("Enter");
 }
 
 test.describe("on GitHub", () => {
@@ -136,133 +131,21 @@ test.describe("on GitHub", () => {
     expect(await fontsOf(page, "code")).not.toContain(HACK);
     expect(await page.locator("html > style").count()).toBe(0);
   });
-});
 
-test.describe("in the popup", () => {
-  test("a font can be set, changed and cleared without a theme", async ({ popup }) => {
+  test("ligatures are only drawn when they are turned on", async ({ popup }) => {
     const page = await openGitHub(popup);
-    await provideHack(popup);
-    await openFontTab(popup);
-    await expect(family(popup)).toHaveValue("");
-    await expect(inline(popup)).toBeDisabled();
-    await expect(ligatureBox(popup)).toBeDisabled();
-
-    await enterFont(popup, HACK);
-    await expect(status(popup)).toHaveText(`Code uses ${HACK}.`);
-    await expect.poll(() => fontsOf(page, "code")).toEqual([HACK]);
-    await expect(inline(popup)).not.toBeChecked();
-    await expect(ligatureBox(popup)).not.toBeChecked();
-
-    await inline(popup).check();
-    await expect.poll(() => fontsOf(page, "inline")).toEqual([HACK]);
-    await ligatureBox(popup).check();
-    await expect.poll(() => ligatures(page)).toEqual(["normal"]);
-
-    await enterFont(popup, "");
-    await expect(status(popup)).toHaveText("Code uses GitHub’s own font.");
-    await expect.poll(() => fontsOf(page, "code")).not.toContain(HACK);
-    await expect(inline(popup)).toBeDisabled();
-
-    // Leaving the field also saves it, and the other settings are as before.
-    await family(popup).fill(HACK);
-    await popup.keyboard.press("Tab");
-    await expect(inline(popup)).toBeFocused();
-    await expect.poll(() => fontsOf(page, "inline")).toEqual([HACK]);
-    await expect(inline(popup)).toBeChecked();
-    await expect(ligatureBox(popup)).toBeChecked();
-
-    await popup.reload();
-    await openFontTab(popup);
-    await expect(family(popup)).toHaveValue(HACK);
-    await expect(inline(popup)).toBeChecked();
-    await expect(ligatureBox(popup)).toBeChecked();
-  });
-
-  test("turning theming off keeps the font", async ({ popup }) => {
-    const page = await openGitHub(popup, "dark");
-    await popup.bringToFront();
-    await popup.getByLabel("Import theme…").setInputFiles(fixtureFile("catppuccin"));
-    await theme(popup, "Latte").click();
-    await openFontTab(popup);
-    await enterFont(popup, HACK);
-    await expect.poll(() => fontsOf(page, "code")).toEqual([HACK]);
-    expect(await background(page)).toBe(LATTE_PAGE);
-
-    await popup.getByRole("tab", { name: "Themes" }).click();
-    await theme(popup, "Latte").click();
-    await expect.poll(() => background(page)).toBe(GITHUB_DARK);
-    expect(await fontsOf(page, "code")).toEqual([HACK]);
-  });
-
-  test("says when no font is installed", async ({ popup }) => {
-    await provideHack(popup);
-    await openFontTab(popup);
-    await enterFont(popup, MISSING);
-    await expect(status(popup)).toContainText(`${MISSING} is not installed on this computer`);
-    await enterFont(popup, `'${MISSING}', "Another Missing Font"`);
-    await expect(status(popup)).toContainText("None of these fonts is installed");
-    await enterFont(popup, `'${MISSING}', "${HACK}"`);
-    await expect(status(popup)).toHaveText(`Code uses ${HACK}.`);
-  });
-
-  test("refuses text that is not a font name, and keeps the font before it", async ({ popup }) => {
-    const page = await openGitHub(popup);
-    await openFontTab(popup);
-    await enterFont(popup, HACK);
-    await expect.poll(() => fontsOf(page, "code")).toEqual([HACK]);
-
-    await enterFont(popup, "Hack; } body { display: none");
-    await expect(status(popup)).toContainText("cannot be used as a font name");
-    await expect(family(popup)).toHaveAttribute("aria-invalid", "true");
-    expect(await fontsOf(page, "code")).toEqual([HACK]);
-    await popup.reload();
-    await openFontTab(popup);
-    await expect(family(popup)).toHaveValue(HACK);
-  });
-
-  test("says when a font cannot be saved, and shows the one still in use", async ({ popup }) => {
-    await openFontTab(popup);
-    await enterFont(popup, HACK);
-    await expect(inline(popup)).toBeEnabled();
-    await popup.evaluate(() => {
-      chrome.storage.local.set = () => Promise.reject(new Error("Quota exceeded"));
-    });
-    await enterFont(popup, "Consolas");
-    await expect(status(popup)).toContainText("could not be saved");
-    await expect(family(popup)).toHaveValue(HACK);
-  });
-
-  test("tabs work with only the keyboard, and start on the themes", async ({ popup }) => {
-    const tab = (name: string) => popup.getByRole("tab", { name });
-    await expect(popup.getByRole("tabpanel", { name: "Themes" })).toBeVisible();
-    await expect(popup.getByRole("tabpanel", { name: "Font" })).toBeHidden();
-
-    await popup.keyboard.press("Tab");
-    await popup.keyboard.press("ArrowRight");
-    await expect(tab("Font")).toBeFocused();
-    await expect(tab("Font")).toHaveAttribute("aria-selected", "true");
-    await expect(popup.getByRole("tabpanel", { name: "Font" })).toBeVisible();
-    await expect(popup.getByRole("tabpanel", { name: "Themes" })).toBeHidden();
-
-    // The field is unavailable for the moment it takes to load the settings.
-    await expect(family(popup)).toBeEnabled();
-    await popup.keyboard.press("Tab");
-    await expect(family(popup)).toBeFocused();
-    await popup.keyboard.type(HACK);
-    await popup.keyboard.press("Enter");
-    await expect(status(popup)).toContainText(HACK);
-    await popup.keyboard.press("Tab");
-    await popup.keyboard.press("Space");
-    await expect(inline(popup)).toBeChecked();
-    await popup.keyboard.press("Tab");
-    await popup.keyboard.press("Space");
-    await expect(ligatureBox(popup)).toBeChecked();
-
-    for (const [key, name] of [["ArrowLeft", "Themes"], ["End", "Font"], ["Home", "Themes"], ["ArrowLeft", "Font"]] as const) {
-      await popup.locator("[role=tab][aria-selected=true]").focus();
-      await popup.keyboard.press(key);
-      await expect(tab(name)).toBeFocused();
-    }
-    await expect(status(popup)).toBeEmpty();
+    await provideFont(page, CASCADIA);
+    const line = page.locator(".react-file-line");
+    await line.evaluate((element) => { element.textContent = "a != b => c"; });
+    const drawing = async (settings: Parameters<typeof appliedFont>[0]) => {
+      const applied = appliedFont({ family: CASCADIA, ...settings });
+      await setApplied(popup, applied);
+      await expect.poll(() => page.locator("html > style").textContent()).toBe(applied.css);
+      return (await line.screenshot()).toString("base64");
+    };
+    const plain = await drawing({ ligatures: false });
+    expect(await drawnFont(page, ".react-file-line")).toBe(CASCADIA);
+    expect(await drawing({ ligatures: true })).not.toBe(plain);
+    expect(await drawing({ ligatures: false })).toBe(plain);
   });
 });

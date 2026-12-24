@@ -1,4 +1,4 @@
-import { type FontSettings, fontNames, isGeneric, NO_FONT } from "./font";
+import { type FontSettings, isFontName, NO_FONT } from "./font";
 import {
   CODE_SELECTORS,
   DEFAULT_BUTTON_SELECTORS,
@@ -16,7 +16,7 @@ import { buildPalette } from "./palette";
 import type { Theme } from "./types";
 
 /** Increase this when the generated CSS changes, so that saved CSS is rebuilt. */
-export const CSS_VERSION = 9;
+export const CSS_VERSION = 10;
 
 /** Builds the stylesheet for GitHub. It is empty without a theme and a font. */
 export function buildCss(theme: Theme | null, font: FontSettings = NO_FONT): string {
@@ -24,15 +24,15 @@ export function buildCss(theme: Theme | null, font: FontSettings = NO_FONT): str
 }
 
 function fontRules({ family, inline, ligatures }: FontSettings): string[] {
-  const names = fontNames(family);
-  if (!names?.length) return [];
-  const fonts = [...names.map((name) => (isGeneric(name) ? "monospace" : `"${name}"`)), GITHUB_CODE_FONTS].join(", ");
+  if (!isFontName(family)) return [];
+  const fonts = `"${family}", ${GITHUB_CODE_FONTS}`;
   return [
     rule(inPage(inline ? [...CODE_SELECTORS, ...INLINE_CODE_SELECTORS] : CODE_SELECTORS), {
       // Elements inside these ones set their font again, through this variable.
       "--fontStack-monospace": fonts,
       "font-family": fonts,
-      ...(!ligatures && { "font-variant-ligatures": "none" }),
+      // Signed-in pages are set to "optimizeSpeed", which leaves ligatures out.
+      ...(ligatures ? { "text-rendering": "auto" } : { "font-variant-ligatures": "none" }),
     }),
   ];
 }

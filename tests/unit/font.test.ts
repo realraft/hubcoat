@@ -1,29 +1,22 @@
 import { expect, test } from "vitest";
 import { buildCss } from "../../src/theme/css";
-import { type FontSettings, fontNames } from "../../src/theme/font";
+import { type FontSettings, isFontName } from "../../src/theme/font";
 import { fixtureTheme } from "./helpers";
 
 const HACK = "Hack Nerd Font Mono";
 const settings = (change: Partial<FontSettings> = {}): FontSettings => ({ family: HACK, inline: false, ligatures: false, ...change });
 
-test.each([
-  [HACK, [HACK]],
-  ["  Cascadia Code ", ["Cascadia Code"]],
-  ["'JetBrains Mono', Consolas, monospace", ["JetBrains Mono", "Consolas", "monospace"]],
-  [`"Fira Code",'M+ 1m', Input_Mono-1.0,`, ["Fira Code", "M+ 1m", "Input_Mono-1.0"]],
-  ["ＭＳ ゴシック, हिन्दी", ["ＭＳ ゴシック", "हिन्दी"]],
-  ["", []],
-  [" , '' ", []],
-])("reads the names in %j", (text, names) => {
-  expect(fontNames(text)).toEqual(names);
+test.each([HACK, "JetBrains Mono", "M+ 1m", "Input_Mono-1.0", "ＭＳ ゴシック", "हिन्दी"])("accepts %j", (name) => {
+  expect(isFontName(name)).toBe(true);
+  expect(buildCss(null, settings({ family: name }))).toContain(`font-family: "${name}", ui-monospace`);
 });
 
 test.each([
-  "Hack; color: red", "Hack} body {", "url(https://example.com)", "Hack\\", "\\22", `Hack"`, `"Hack`, "'Hack\"",
-  "Hack\nMono", "Hack\u0000", "<b>", "@import", "/* Hack */", "Hack: Mono", "a".repeat(101), Array(11).fill("Hack").join(),
-])("refuses %j", (text) => {
-  expect(fontNames(text)).toBeNull();
-  expect(buildCss(null, settings({ family: text }))).toBe("");
+  "", "Hack; color: red", "Hack} body {", "url(https://example.com)", "Hack\\", "\\22", `Hack"`, `"Hack"`, "'Hack'", "Hack, Consolas",
+  "Hack\nMono", "Hack\u0000", "<b>", "@import", "/* Hack */", "Hack: Mono", "a".repeat(101),
+])("refuses %j", (name) => {
+  expect(isFontName(name)).toBe(false);
+  expect(buildCss(null, settings({ family: name }))).toBe("");
 });
 
 test("is limited to code, and turns ligatures off", () => {
@@ -41,6 +34,7 @@ test("follows the settings for inline code and ligatures", () => {
   const both = buildCss(null, settings({ inline: true, ligatures: true }));
   expect(both).toContain("h1 code");
   expect(both).not.toContain("ligatures");
+  expect(both).toContain("  text-rendering: auto !important;");
 });
 
 test("does nothing without a name, whatever the other settings", () => {
@@ -50,8 +44,4 @@ test("does nothing without a name, whatever the other settings", () => {
 test("is added to a theme without changing it", async () => {
   const theme = await fixtureTheme("dracula", "Dracula Theme");
   expect(buildCss(theme, settings())).toBe(`${buildCss(theme)}\n${buildCss(null, settings())}`);
-});
-
-test("writes the browser's own font without quotes", () => {
-  expect(buildCss(null, settings({ family: "Hack, monospace" }))).toContain('font-family: "Hack", monospace, ui-monospace');
 });
