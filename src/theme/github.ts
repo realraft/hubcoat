@@ -19,6 +19,8 @@ export const SIDE_BAR_SELECTORS = [
   "#repos-file-tree-sidebar",
   '#diff-comparison-viewer-container [class*="PageLayout-PaneWrapper"]:not([data-position="end"])',
   "file-tree",
+  // The file tree of a commit.
+  '[class*="PageLayout-PaneWrapper"]:has(#diff_file_tree)',
   // The left column of the dashboard.
   ".feed-left-sidebar",
 ];
@@ -32,6 +34,8 @@ export const INPUT_SELECTORS = [
   ".QueryBuilder-StyledInput",
   "div:has(> .styled-input-container)",
 ];
+
+export const DEFAULT_BUTTON_SELECTORS = ['[class*="prc-Button-ButtonBase"][data-variant="default"]', ".Button--secondary"];
 
 export function pageVariables(p: Palette): Variables {
   const muted = (color: string) => mix(p.page, color, 0.15);
@@ -221,6 +225,8 @@ function otherButtonVariables(p: Palette): Variables {
     "--button-inactive-bgColor": mix(p.page, p.text, 0.12),
     "--button-inactive-fgColor": p.mutedText,
     "--button-star-iconColor": p.yellow,
+    // The theme's red is meant for its page, and can be hard to read on its button color.
+    "--button-danger-bgColor-rest": p.page,
     "--button-danger-fgColor-rest": p.red,
     "--button-danger-fgColor-hover": onRed,
     "--button-danger-fgColor-active": onRed,

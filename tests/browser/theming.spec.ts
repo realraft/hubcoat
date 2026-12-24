@@ -111,13 +111,15 @@ test("side columns use the side bar color, and the page around them does not", a
       <div class="d-md-flex feed-background"><aside class="feed-left-sidebar color-bg-default">Repositories</aside></div>
       <div id="diff-comparison-viewer-container"><div class="prc-PageLayout-PaneWrapper-pHPop Pane__6eabVg" data-position="start">Files</div></div>
       <div id="diff-comparison-viewer-container" class="conversation"><div class="prc-PageLayout-PaneWrapper-pHPop pane__noa343" data-position="end">Reviewers</div></div>
+      <div id="commit" class="prc-PageLayout-PaneWrapper-pHPop" data-position="start"><div id="diff_file_tree">Files</div></div>
       <div id="repos-file-tree-sidebar">Files</div>
       <div id="other"><div class="prc-PageLayout-PaneWrapper-pHPop">Not a file tree</div></div>`;
   });
   const SIDE = "rgb(230, 233, 239)";
   await expect.poll(() => background(page, ".feed-left-sidebar")).toBe(SIDE);
-  expect(await background(page, "[data-position=start]")).toBe(SIDE);
+  expect(await background(page, "#diff-comparison-viewer-container > [data-position=start]")).toBe(SIDE);
   expect(await background(page, ".conversation > div")).toBe("rgba(0, 0, 0, 0)");
+  expect(await background(page, "#commit")).toBe(SIDE);
   expect(await background(page, "#repos-file-tree-sidebar")).toBe(SIDE);
   expect(await background(page, ".feed-background")).toBe(LATTE_PAGE);
   expect(await background(page, "#other > div")).toBe("rgba(0, 0, 0, 0)");
@@ -148,6 +150,24 @@ test("text inputs use the input color, and keep GitHub's border for invalid ones
   const border = (selector: string) => page.locator(selector).evaluate((element) => getComputedStyle(element).borderTopColor);
   expect(await border("#issue")).toBe(await border("#field"));
   expect(await border("#invalid")).toBe("rgb(1, 2, 3)");
+});
+
+test("muted text on a button is as readable as the button's other text", async ({ context, popup }) => {
+  await fakeGitHub(context);
+  await setApplied(popup, latte);
+  const page = await context.newPage();
+  await page.goto(URL_);
+  await page.evaluate(() => {
+    document.body.innerHTML = `
+      <style>.color-fg-muted { color: var(--fgColor-muted); }</style>
+      <button id="new" class="prc-Button-ButtonBase-9n-Xk" data-variant="default"><span class="color-fg-muted">Period:</span></button>
+      <button id="old" class="Button--secondary Button"><span class="color-fg-muted">Sort by:</span></button>
+      <p class="color-fg-muted">Opened yesterday</p>`;
+  });
+  const color = (selector: string) => page.locator(selector).evaluate((element) => getComputedStyle(element).color);
+  await expect.poll(() => color("#new span")).toBe("rgb(76, 79, 105)");
+  expect(await color("#old span")).toBe("rgb(76, 79, 105)");
+  expect(await color("p")).toBe("rgb(109, 111, 133)");
 });
 
 test("updates every open tab without a reload", async ({ context, popup }) => {

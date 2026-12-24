@@ -102,6 +102,7 @@
   --button-inactive-bgColor: #383c51 !important;
   --button-inactive-fgColor: #a9b1d0 !important;
   --button-star-iconColor: #eed49f !important;
+  --button-danger-bgColor-rest: #24273a !important;
   --button-danger-fgColor-rest: #ed8796 !important;
   --button-danger-fgColor-hover: #000000 !important;
   --button-danger-fgColor-active: #000000 !important;
@@ -238,7 +239,7 @@
   background-color: #181926 !important;
   color: #cad3f5 !important;
 }
-:root #repos-file-tree-sidebar, :root #diff-comparison-viewer-container [class*="PageLayout-PaneWrapper"]:not([data-position="end"]), :root file-tree, :root .feed-left-sidebar {
+:root #repos-file-tree-sidebar, :root #diff-comparison-viewer-container [class*="PageLayout-PaneWrapper"]:not([data-position="end"]), :root file-tree, :root [class*="PageLayout-PaneWrapper"]:has(#diff_file_tree), :root .feed-left-sidebar {
   --bgColor-default: #1e2030 !important;
   --bgColor-neutral-muted: #cad3f51f !important;
   --fgColor-default: #cad3f5 !important;
@@ -272,6 +273,9 @@
   --borderColor-default: #5b6078 !important;
   --control-borderColor-rest: #5b6078 !important;
   color: #cad3f5 !important;
+}
+:root [class*="prc-Button-ButtonBase"][data-variant="default"], :root .Button--secondary {
+  --fgColor-muted: var(--control-fgColor-rest) !important;
 }
 .pl-c {
   font-style: italic !important;

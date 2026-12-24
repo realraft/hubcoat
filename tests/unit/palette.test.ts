@@ -10,6 +10,15 @@ function theme(colors: Record<string, string>, type: Theme["type"] = "light"): T
 }
 
 describe("areas", () => {
+  test.each([
+    ["catppuccin", "Catppuccin Latte"],
+    ["catppuccin", "Catppuccin Mocha"],
+    ["dracula", "Dracula Theme"],
+  ] as const)("the red text of dangerous buttons is readable: %s, %s", async (file, name) => {
+    const variables = pageVariables(buildPalette(await fixtureTheme(file, name)));
+    expect(contrast(variables["--button-danger-fgColor-rest"]!, variables["--button-danger-bgColor-rest"]!)).toBeGreaterThan(4);
+  });
+
   test("Latte uses its editor, title bar, side bar, widget, input and link colors", async () => {
     const palette = buildPalette(await fixtureTheme("catppuccin", "Catppuccin Latte"));
     expect(palette).toMatchObject({

@@ -1,4 +1,5 @@
 import {
+  DEFAULT_BUTTON_SELECTORS,
   HEADER_SELECTORS,
   headerVariables,
   INPUT_SELECTORS,
@@ -11,7 +12,7 @@ import { buildPalette } from "./palette";
 import type { Theme } from "./types";
 
 /** Increase this when the generated CSS changes, so that saved CSS is rebuilt. */
-export const CSS_VERSION = 6;
+export const CSS_VERSION = 8;
 
 /** Builds the stylesheet that makes GitHub look like the theme. */
 export function buildCss(theme: Theme): string {
@@ -42,6 +43,8 @@ export function buildCss(theme: Theme): string {
       "--control-borderColor-rest": palette.inputBorder,
       color: palette.inputText,
     }),
+    // The theme's muted text is meant for its page, and can be hard to read on a button.
+    rule(inPage(DEFAULT_BUTTON_SELECTORS), { "--fgColor-muted": "var(--control-fgColor-rest)" }),
     ...syntax.fontRules.map(({ selectors, declarations }) => rule(selectors, declarations)),
   ].join("\n");
 }

@@ -14,6 +14,7 @@ const PAGES = {
   issue: "https://github.com/cli/cli/issues/326",
   "pull-request": "https://github.com/cli/cli/pull/9000",
   diff: "https://github.com/cli/cli/pull/9000/files",
+  commit: "https://github.com/cli/cli/commit/2d910406c690af0ce2ad39f79f948a713321c2b1",
 };
 
 for (const [fixture, label] of THEMES) {
@@ -31,6 +32,12 @@ for (const [fixture, label] of THEMES) {
       if (name === "pull-request") {
         // The column with the reviewers and labels is part of the page, unlike the file tree in "Files changed".
         expect(await background(page, '[class*="PageLayout-PaneWrapper"]:has(#pr-conversation-sidebar)')).toBe("rgba(0, 0, 0, 0)");
+      }
+
+      if (["file", "diff", "commit"].includes(name)) {
+        const areaColor = (selector: string) =>
+          page.locator(selector).first().evaluate((element) => getComputedStyle(element).getPropertyValue("--bgColor-default"));
+        expect(await areaColor("[role=tree]"), "the file tree uses the side bar color").not.toBe(await areaColor("body"));
       }
 
       const { undefinedByGitHub, notCovered } = await compareVariables(page, applied.css);

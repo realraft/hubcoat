@@ -21,7 +21,7 @@ test("contains only validated colors and fixed text", async () => {
       tokenColors: [{ scope: ["comment", evil], settings: { foreground: "#123456", fontStyle: `italic ${evil}` } }],
     }),
   );
-  const value = /^(#[\da-f]{6}([\da-f]{2})?|none|light|dark|italic|bold|underline|line-through|underline line-through)$/;
+  const value = /^(#[\da-f]{6}([\da-f]{2})?|none|light|dark|italic|bold|underline|line-through|underline line-through|var\(--control-fgColor-rest\))$/;
   for (const theme of [imported[0]!.theme, ...themes]) {
     const css = buildCss(theme);
     expect(css).not.toMatch(/url|example|\/\*|@/);
