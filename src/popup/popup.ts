@@ -1,5 +1,6 @@
 import { activateTheme, addThemes, loadState, refreshApplied, removeTheme, setEnabled, type State } from "../storage";
 import { importFile } from "../theme/import";
+import { previewColors } from "../theme/preview";
 import { ImportError, type ImportResult, type Theme } from "../theme/types";
 
 const storage = chrome.storage.local;
@@ -85,6 +86,7 @@ function themeRow(theme: Theme, index: number, active: boolean): HTMLElement {
   const type = theme.type === "light" ? "Light" : "Dark";
   label.append(
     radio,
+    preview(theme),
     create("span", { className: "name", textContent: theme.name, title: theme.name }),
     create("span", { className: "type", textContent: type }),
   );
@@ -102,6 +104,20 @@ function themeRow(theme: Theme, index: number, active: boolean): HTMLElement {
   const row = create("li");
   row.append(label, remove);
   return row;
+}
+
+/** The theme's page color with dots in its code colors. The name and type already say it in words. */
+function preview(theme: Theme): HTMLElement {
+  const { page, code } = previewColors(theme);
+  const tile = create("span", { className: "preview" });
+  tile.setAttribute("aria-hidden", "true");
+  tile.style.backgroundColor = page;
+  for (const color of code) {
+    const dot = create("span");
+    dot.style.backgroundColor = color;
+    tile.append(dot);
+  }
+  return tile;
 }
 
 function describe({ imported, failed }: ImportResult): Message[] {

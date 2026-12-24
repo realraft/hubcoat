@@ -25,6 +25,24 @@ test("imports a package, lists its themes and activates the first", async ({ pop
   await expect(popup.getByText(/Choose a VS Code theme/)).toBeHidden();
 });
 
+test("previews the colors of every theme, including ones saved before previews existed", async ({ popup }) => {
+  const colors = () => popup.locator(".preview").evaluateAll((tiles) =>
+    tiles.map((tile) => [tile, ...tile.children].map((element) => getComputedStyle(element).backgroundColor)));
+
+  await file(popup).setInputFiles(fixtureFile("catppuccin"));
+  await expect(popup.locator(".preview")).toHaveCount(4);
+  const imported = await colors();
+  expect(imported[0]).toEqual(["rgb(30, 30, 46)", "rgb(205, 214, 244)", "rgb(203, 166, 247)", "rgb(166, 227, 161)", "rgb(137, 180, 250)"]);
+  expect(imported[3]![0]).toBe(LATTE_PAGE);
+  expect(new Set(imported.map(String)).size).toBe(4);
+
+  const saved = await popup.evaluate(() => chrome.storage.local.get());
+  expect(JSON.stringify(saved)).not.toContain("preview");
+  await popup.reload();
+  await expect(popup.locator(".preview")).toHaveCount(4);
+  expect(await colors()).toEqual(imported);
+});
+
 test("imports, switches, turns off and removes themes on an open GitHub page", async ({ context, popup }) => {
   await fakeGitHub(context);
   const page = await context.newPage();

@@ -27,6 +27,8 @@ Edge loads the extension from that folder each time it starts, so keep the folde
 2. Select the Hubcoat icon in the toolbar. If it is hidden, look under the **Extensions** button.
 3. Choose **Import theme…** and select the file. If no theme is active yet, the first one in the file is applied right away.
 
+Each theme in the list has a small preview: its page color, with dots for its text, keyword, string and function colors.
+
 In the popup you can also switch themes, remove them, or turn off **Theme GitHub** to see GitHub's own colors. Open GitHub tabs change immediately. Importing a newer version of a theme replaces the old one.
 
 ## What to expect
