@@ -57,7 +57,16 @@ export async function refreshApplied(storage: StorageArea): Promise<void> {
   if (applied && (applied as Applied).version !== CSS_VERSION) await update(storage, (state) => state);
 }
 
-async function update(storage: StorageArea, change: (state: State) => State): Promise<State> {
+let lastUpdate: Promise<unknown> = Promise.resolve();
+
+/** Changes are made one at a time, because one that starts before another is saved would undo it. */
+function update(storage: StorageArea, change: (state: State) => State): Promise<State> {
+  const result = lastUpdate.then(() => save(storage, change));
+  lastUpdate = result.catch(() => {});
+  return result;
+}
+
+async function save(storage: StorageArea, change: (state: State) => State): Promise<State> {
   const state = change(await loadState(storage));
   const active = state.enabled && state.themes.find((theme) => theme.id === state.activeId);
   const applied: Applied | null = active

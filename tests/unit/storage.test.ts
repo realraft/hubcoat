@@ -103,3 +103,19 @@ test("CSS from another version is rebuilt, current CSS is left alone", async () 
   await refreshApplied(storage);
   expect(applied(storage)).toEqual(current);
 });
+
+test("changes made at the same time are all kept", async () => {
+  const storage = fakeStorage();
+  await Promise.all([setEnabled(storage, false), addThemes(storage, [theme("a")]), addThemes(storage, [theme("b")])]);
+  const state = await loadState(storage);
+  expect(state.enabled).toBe(false);
+  expect(state.themes.map(({ id }) => id)).toEqual(["a", "b"]);
+});
+
+test("a change still works after one that could not be saved", async () => {
+  const storage = fakeStorage();
+  storage.fail = true;
+  await expect(setEnabled(storage, false)).rejects.toThrow("Quota exceeded");
+  storage.fail = false;
+  expect(await setEnabled(storage, false)).toMatchObject({ enabled: false });
+});
