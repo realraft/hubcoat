@@ -25,11 +25,11 @@ Edge loads the extension from that folder each time it starts, so keep the folde
    - a `.vsix` package, such as one downloaded from the Visual Studio Marketplace or [Open VSX](https://open-vsx.org), or
    - a `.json` color theme file.
 2. Select the Hubcoat icon in the toolbar. If it is hidden, look under the **Extensions** button.
-3. Choose **Import theme…** and select the file. If no theme is active yet, the first one in the file is applied right away.
+3. Choose **Import theme…** and select the file. If no theme is in use yet, the first one in the file is applied right away.
 
 Each theme in the list has a small preview: its page color, with dots for its text, keyword, string and function colors.
 
-On the **Themes** tab you can also switch themes, remove them, or turn off **Theme GitHub** to see GitHub's own colors. Open GitHub tabs change immediately. Importing a newer version of a theme replaces the old one.
+On the **Themes** tab, click a theme to use it. Click it again to turn it off and see GitHub's own colors. Open GitHub tabs change immediately. Importing a newer version of a theme replaces the old one.
 
 ### Use your editor's font for code
 

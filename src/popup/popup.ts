@@ -1,5 +1,5 @@
 import {
-  activateTheme, addThemes, loadState, refreshApplied, removeTheme, setEnabled, setFont, type State,
+  activateTheme, addThemes, loadState, refreshApplied, removeTheme, setFont, type State,
 } from "../storage";
 import { fontNames } from "../theme/font";
 import { importFile } from "../theme/import";
@@ -10,7 +10,6 @@ import { isInstalled } from "./installed";
 const storage = chrome.storage.local;
 
 const tabs = [element("themes-tab"), element("font-tab")];
-const enabledSwitch = element<HTMLInputElement>("enabled");
 const emptyMessage = element("empty");
 const library = element("library");
 const list = element("themes");
@@ -38,7 +37,6 @@ for (const tab of tabs) {
     next.focus();
   });
 }
-enabledSwitch.addEventListener("change", () => run(() => setEnabled(storage, enabledSwitch.checked)));
 fileInput.addEventListener("change", () => {
   const file = fileInput.files?.[0];
   if (file) void importTheme(file);
@@ -124,9 +122,8 @@ async function renderAfter(change: () => Promise<State>): Promise<void> {
   if (number === latestChange) render(state);
 }
 
-function render({ themes, activeId, enabled, font }: State): void {
+function render({ themes, activeId, font }: State): void {
   const focusedId = document.activeElement?.id;
-  enabledSwitch.checked = enabled;
   emptyMessage.hidden = themes.length > 0;
   library.hidden = themes.length === 0;
   list.replaceChildren(...themes.map((theme, index) => themeRow(theme, index, theme.id === activeId)));
@@ -140,13 +137,17 @@ function render({ themes, activeId, enabled, font }: State): void {
 }
 
 function themeRow(theme: Theme, index: number, active: boolean): HTMLElement {
-  const radio = create("input", { type: "radio", name: "theme", id: `theme-${index}`, checked: active });
-  radio.addEventListener("change", () => run(() => activateTheme(storage, theme.id)));
+  const use = create("button", { type: "button", className: "theme", id: `theme-${index}`, ariaPressed: String(active) });
+  use.addEventListener("click", async () => {
+    const turnOff = use.ariaPressed === "true";
+    // Shown before it is saved, so that a quick second click does the opposite of the first.
+    for (const other of list.querySelectorAll(".theme")) other.ariaPressed = String(other === use && !turnOff);
+    const saved = await run(() => activateTheme(storage, turnOff ? null : theme.id));
+    if (saved && turnOff) showStatus([{ text: "GitHub uses its own colors." }]);
+  });
 
-  const label = create("label");
   const type = theme.type === "light" ? "Light" : "Dark";
-  label.append(
-    radio,
+  use.append(
     preview(theme),
     create("span", { className: "name", textContent: theme.name, title: theme.name }),
     create("span", { className: "type", textContent: type }),
@@ -163,7 +164,7 @@ function themeRow(theme: Theme, index: number, active: boolean): HTMLElement {
   });
 
   const row = create("li");
-  row.append(label, remove);
+  row.append(use, remove);
   return row;
 }
 

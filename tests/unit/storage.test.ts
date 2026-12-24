@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import {
-  activateTheme, addThemes, loadState, refreshApplied, removeTheme, setEnabled, setFont, type StorageArea,
+  activateTheme, addThemes, loadState, refreshApplied, removeTheme, setFont, type StorageArea,
 } from "../../src/storage";
 import { CSS_VERSION } from "../../src/theme/css";
 import type { Theme } from "../../src/theme/types";
@@ -27,14 +27,14 @@ const applied = (storage: { data: Record<string, unknown> }) =>
 
 test("starts empty, with theming on", async () => {
   expect(await loadState(fakeStorage())).toEqual({
-    themes: [], activeId: null, enabled: true, font: { family: "", inline: false, ligatures: false },
+    themes: [], activeId: null, font: { family: "", inline: false, ligatures: false },
   });
 });
 
 test("the first theme of the first import becomes active", async () => {
   const storage = fakeStorage();
   await addThemes(storage, [theme("a", "#aaaaaa"), theme("b")]);
-  expect(await loadState(storage)).toMatchObject({ activeId: "a", enabled: true });
+  expect(await loadState(storage)).toMatchObject({ activeId: "a" });
   expect(applied(storage)).toMatchObject({ type: "light", version: CSS_VERSION });
   expect(applied(storage)!.css).toContain("--bgColor-default: #aaaaaa");
 });
@@ -46,12 +46,21 @@ test("later imports do not change the active theme", async () => {
   expect((await loadState(storage)).activeId).toBe("a");
 });
 
-test("importing while theming is off does not turn it on", async () => {
+test("an import while no theme is active turns its first theme on", async () => {
   const storage = fakeStorage();
-  await setEnabled(storage, false);
   await addThemes(storage, [theme("a")]);
-  expect(await loadState(storage)).toMatchObject({ activeId: null, enabled: false });
-  expect(applied(storage)).toBeNull();
+  await activateTheme(storage, null);
+  await addThemes(storage, [theme("b"), theme("c")]);
+  expect((await loadState(storage)).activeId).toBe("b");
+});
+
+test("a library saved with the separate on/off setting off has no active theme", async () => {
+  const saved = { themes: [theme("a"), theme("b")], activeId: "b" };
+  expect(await loadState(fakeStorage({ state: { ...saved, enabled: false } }))).toMatchObject({ ...saved, activeId: null });
+  const storage = fakeStorage({ state: { ...saved, enabled: true } });
+  expect(await loadState(storage)).toMatchObject(saved);
+  await activateTheme(storage, "a");
+  expect(storage.data.state).not.toHaveProperty("enabled");
 });
 
 test("importing a theme again updates it in place", async () => {
@@ -64,13 +73,13 @@ test("importing a theme again updates it in place", async () => {
   expect(applied(storage)!.css).toContain("--bgColor-default: #123456");
 });
 
-test("turning theming off and on keeps the themes and the choice", async () => {
+test("turning a theme off and on keeps the themes", async () => {
   const storage = fakeStorage();
   await addThemes(storage, [theme("a"), theme("b")]);
   await activateTheme(storage, "b");
-  await setEnabled(storage, false);
+  await activateTheme(storage, null);
   expect(applied(storage)).toBeNull();
-  await setEnabled(storage, true);
+  await activateTheme(storage, "b");
   expect(await loadState(storage)).toMatchObject({ activeId: "b", themes: [{ id: "a" }, { id: "b" }] });
   expect(applied(storage)).not.toBeNull();
 });
@@ -108,18 +117,18 @@ test("CSS from another version is rebuilt, current CSS is left alone", async () 
 
 test("changes made at the same time are all kept", async () => {
   const storage = fakeStorage();
-  await Promise.all([setEnabled(storage, false), addThemes(storage, [theme("a")]), addThemes(storage, [theme("b")])]);
+  await Promise.all([setFont(storage, { inline: true }), addThemes(storage, [theme("a")]), addThemes(storage, [theme("b")])]);
   const state = await loadState(storage);
-  expect(state.enabled).toBe(false);
+  expect(state.font.inline).toBe(true);
   expect(state.themes.map(({ id }) => id)).toEqual(["a", "b"]);
 });
 
 test("a change still works after one that could not be saved", async () => {
   const storage = fakeStorage();
   storage.fail = true;
-  await expect(setEnabled(storage, false)).rejects.toThrow("Quota exceeded");
+  await expect(setFont(storage, { inline: true })).rejects.toThrow("Quota exceeded");
   storage.fail = false;
-  expect(await setEnabled(storage, false)).toMatchObject({ enabled: false });
+  expect((await setFont(storage, { inline: true })).font.inline).toBe(true);
 });
 
 test("a font works without a theme, and keeps GitHub's appearance", async () => {
@@ -141,14 +150,14 @@ test("font settings survive every change to the themes", async () => {
     () => activateTheme(storage, "b"),
     () => addThemes(storage, [theme("b", "#123456")]),
     () => removeTheme(storage, "a"),
-    () => setEnabled(storage, false),
+    () => activateTheme(storage, null),
   ];
   for (const change of changes) {
     expect((await change()).font).toEqual(font);
     expect(applied(storage)!.css).toContain('font-family: "Hack"');
   }
   expect(applied(storage)!.type).toBeNull();
-  expect(await setEnabled(storage, true)).toMatchObject({ activeId: "b", font });
+  expect(await activateTheme(storage, "b")).toMatchObject({ activeId: "b", font });
   expect(applied(storage)).toMatchObject({ type: "light" });
   expect(applied(storage)!.css).toContain("--bgColor-default: #123456");
 });

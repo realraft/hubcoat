@@ -54,6 +54,11 @@ export async function appliedTheme(name: "catppuccin" | "dracula", label: string
   return { css: buildCss(theme), type: theme.type, version: CSS_VERSION };
 }
 
+/** The buttons that turn each theme on and off. */
+export const themes = (popup: Page) => popup.locator("button[aria-pressed]");
+export const theme = (popup: Page, name: string) => themes(popup).and(popup.getByRole("button", { name }));
+export const activeThemes = (popup: Page) => popup.getByRole("button", { pressed: true });
+
 export const HACK = "Hack Nerd Font Mono";
 
 export function appliedFont(font: Partial<FontSettings> = {}, theme: Applied | null = null): Applied {

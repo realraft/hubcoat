@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./extension";
 import {
   appliedFont, appliedTheme, background, drawnFont, fakeGitHub, fixtureFile, GITHUB_DARK, HACK, LATTE_PAGE, provideHack,
-  rootStyle, setApplied,
+  rootStyle, setApplied, theme,
 } from "./github";
 
 const URL_ = "https://github.com/owner/repo";
@@ -182,14 +182,14 @@ test.describe("in the popup", () => {
     const page = await openGitHub(popup, "dark");
     await popup.bringToFront();
     await popup.getByLabel("Import theme…").setInputFiles(fixtureFile("catppuccin"));
-    await popup.getByRole("radio", { name: "Latte" }).check();
+    await theme(popup, "Latte").click();
     await openFontTab(popup);
     await enterFont(popup, HACK);
     await expect.poll(() => fontsOf(page, "code")).toEqual([HACK]);
     expect(await background(page)).toBe(LATTE_PAGE);
 
     await popup.getByRole("tab", { name: "Themes" }).click();
-    await popup.getByRole("switch", { name: "Theme GitHub" }).uncheck();
+    await theme(popup, "Latte").click();
     await expect.poll(() => background(page)).toBe(GITHUB_DARK);
     expect(await fontsOf(page, "code")).toEqual([HACK]);
   });

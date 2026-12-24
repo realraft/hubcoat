@@ -52,10 +52,6 @@ input {
   gap: 6px;
 }
 
-#themes-panel > .check {
-  margin-bottom: 12px;
-}
-
 #font-panel > .check {
   width: fit-content;
   margin-top: 8px;
@@ -121,15 +117,6 @@ li:hover {
   background: var(--hover);
 }
 
-li label {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding: 8px;
-}
-
 .preview {
   display: flex;
   flex: none;
@@ -167,6 +154,35 @@ button {
   font: inherit;
   font-size: 12px;
   cursor: pointer;
+}
+
+.theme {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px;
+  color: CanvasText;
+  font-size: 14px;
+}
+
+.theme:hover {
+  text-decoration: none;
+}
+
+/* The words are for the eye only, because a pressed button is already announced as such. */
+.theme[aria-pressed="true"] .type::before {
+  content: "In use · " / "";
+}
+
+.theme[aria-pressed="true"] .name {
+  font-weight: 600;
+}
+
+li:has([aria-pressed="true"]) {
+  background: var(--hover);
+  box-shadow: inset 4px 0 var(--accent);
 }
 
 button:hover {

@@ -16,14 +16,11 @@
     </header>
     <main>
       <div role="tabpanel" id="themes-panel" aria-labelledby="themes-tab">
-        <label class="check">
-          <input type="checkbox" role="switch" id="enabled" checked />
-          Theme GitHub
-        </label>
         <p id="empty" hidden>Choose a VS Code theme to use on GitHub. You can import a <b>.vsix</b> package or a <b>.json</b> theme file.</p>
         <fieldset id="library" hidden>
           <legend>Themes</legend>
-          <ul id="themes"></ul>
+          <p id="themes-help" class="help">Click a theme to use it. Click it again to turn it off.</p>
+          <ul id="themes" aria-describedby="themes-help"></ul>
         </fieldset>
         <div class="import">
           <input type="file" id="file" accept=".vsix,.json" />
