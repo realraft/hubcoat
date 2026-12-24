@@ -96,6 +96,60 @@ test("stays applied when GitHub replaces the page's contents", async ({ context,
   await expect.poll(() => background(page)).toBe(DRACULA_PAGE);
 });
 
+test("side columns use the side bar color, and the page around them does not", async ({ context, popup }) => {
+  await fakeGitHub(context);
+  await setApplied(popup, latte);
+  const page = await context.newPage();
+  await page.goto(URL_);
+  // The same elements and classes as on GitHub's signed-in pages.
+  await page.evaluate(() => {
+    document.body.innerHTML = `
+      <style>
+        .color-bg-default { background-color: var(--bgColor-default) !important; }
+        .feed-background { background-color: var(--bgColor-inset); }
+      </style>
+      <div class="d-md-flex feed-background"><aside class="feed-left-sidebar color-bg-default">Repositories</aside></div>
+      <div id="diff-comparison-viewer-container"><div class="prc-PageLayout-PaneWrapper-pHPop Pane__6eabVg" data-position="start">Files</div></div>
+      <div id="diff-comparison-viewer-container" class="conversation"><div class="prc-PageLayout-PaneWrapper-pHPop pane__noa343" data-position="end">Reviewers</div></div>
+      <div id="repos-file-tree-sidebar">Files</div>
+      <div id="other"><div class="prc-PageLayout-PaneWrapper-pHPop">Not a file tree</div></div>`;
+  });
+  const SIDE = "rgb(230, 233, 239)";
+  await expect.poll(() => background(page, ".feed-left-sidebar")).toBe(SIDE);
+  expect(await background(page, "[data-position=start]")).toBe(SIDE);
+  expect(await background(page, ".conversation > div")).toBe("rgba(0, 0, 0, 0)");
+  expect(await background(page, "#repos-file-tree-sidebar")).toBe(SIDE);
+  expect(await background(page, ".feed-background")).toBe(LATTE_PAGE);
+  expect(await background(page, "#other > div")).toBe("rgba(0, 0, 0, 0)");
+});
+
+test("text inputs use the input color, and keep GitHub's border for invalid ones", async ({ context, popup }) => {
+  await fakeGitHub(context);
+  await setApplied(popup, latte);
+  const page = await context.newPage();
+  await page.goto(URL_);
+  // The classes GitHub uses for its search fields, issue comment box and pull request comment box.
+  await page.evaluate(() => {
+    document.body.innerHTML = `
+      <style>
+        [class*="TextInputBaseWrapper"], .FormControl-textarea {
+          background-color: var(--bgColor-default); border: 1px solid var(--control-borderColor-rest); }
+        [class*="TextInputBaseWrapper"][data-validation=error] { border-color: rgb(1, 2, 3); }
+      </style>
+      <span id="field" class="prc-components-TextInputWrapper-Hpdqi prc-components-TextInputBaseWrapper-wY-n0"><input></span>
+      <span id="issue" class="prc-components-TextInputBaseWrapper-wY-n0"><textarea class="prc-Textarea-TextArea-snlco"></textarea></span>
+      <span id="invalid" class="prc-components-TextInputBaseWrapper-wY-n0" data-validation="error"><textarea></textarea></span>
+      <textarea id="pull" class="FormControl-textarea"></textarea>`;
+  });
+  const INPUT = "rgb(204, 208, 218)";
+  await expect.poll(() => background(page, "#field")).toBe(INPUT);
+  expect(await background(page, "#issue")).toBe(INPUT);
+  expect(await background(page, "#pull")).toBe(INPUT);
+  const border = (selector: string) => page.locator(selector).evaluate((element) => getComputedStyle(element).borderTopColor);
+  expect(await border("#issue")).toBe(await border("#field"));
+  expect(await border("#invalid")).toBe("rgb(1, 2, 3)");
+});
+
 test("updates every open tab without a reload", async ({ context, popup }) => {
   await fakeGitHub(context);
   await setApplied(popup, latte);

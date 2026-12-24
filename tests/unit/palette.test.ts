@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { contrast, flatten } from "../../src/theme/color";
-import { pageVariables, headerVariables, fileTreeVariables } from "../../src/theme/github";
+import { pageVariables, headerVariables, sideBarVariables } from "../../src/theme/github";
 import { buildPalette } from "../../src/theme/palette";
 import type { Theme } from "../../src/theme/types";
 import { fixtureTheme } from "./helpers";
@@ -57,7 +57,7 @@ describe("areas", () => {
       "--borderColor-accent-emphasis": "#8839ef",
     });
     expect(headerVariables(palette)).toMatchObject({ "--bgColor-default": "#dce0e8", "--fgColor-default": "#4c4f69" });
-    expect(fileTreeVariables(palette)).toMatchObject({ "--bgColor-default": "#e6e9ef", "--fgColor-default": "#4c4f69" });
+    expect(sideBarVariables(palette)).toMatchObject({ "--bgColor-default": "#e6e9ef", "--fgColor-default": "#4c4f69" });
   });
 });
 

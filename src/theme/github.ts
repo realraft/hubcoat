@@ -2,7 +2,8 @@
  * Everything that depends on GitHub's variable names and markup. When GitHub changes, this is the
  * file to update. `npm run check:live` reports variables that no longer exist.
  *
- * GitHub's other color variables refer to the ones set here, so they do not need to be listed.
+ * GitHub's other color variables refer to the ones set here, so they do not need to be listed. That
+ * has to hold for all of GitHub's themes: some use a fixed color where others use a reference.
  */
 import { mix, readableOn, withAlpha } from "./color";
 import type { Palette } from "./palette";
@@ -12,13 +13,22 @@ import type { TokenRule } from "./types";
 export type Variables = Record<string, string>;
 
 export const HEADER_SELECTORS = [".AppHeader", ".GlobalNav"];
-export const FILE_TREE_SELECTORS = ["#repos-file-tree-sidebar", "file-tree"];
+export const SIDE_BAR_SELECTORS = [
+  // File trees: next to a file, and in the new and old versions of a pull request's changed files.
+  // The pull request's right column, with its reviewers and labels, is in the same container.
+  "#repos-file-tree-sidebar",
+  '#diff-comparison-viewer-container [class*="PageLayout-PaneWrapper"]:not([data-position="end"])',
+  "file-tree",
+  // The left column of the dashboard.
+  ".feed-left-sidebar",
+];
 export const INPUT_SELECTORS = [
   ".FormControl-input",
   ".FormControl-select",
   ".FormControl-textarea",
   ".form-control",
   '[class*="TextInputWrapper"]',
+  '[class*="TextInputBaseWrapper"]',
   ".QueryBuilder-StyledInput",
   "div:has(> .styled-input-container)",
 ];
@@ -123,6 +133,7 @@ export function pageVariables(p: Palette): Variables {
 
     ...primaryButtonVariables(p),
     ...otherButtonVariables(p),
+    ...variablesFixedBySomeThemes(p),
 
     "--diffBlob-additionLine-bgColor": p.addedLine,
     "--diffBlob-additionNum-bgColor": mix(p.addedLine, p.green, 0.15),
@@ -138,7 +149,7 @@ export function headerVariables(p: Palette): Variables {
   return areaWithControls(p.header, p.headerText);
 }
 
-export function fileTreeVariables(p: Palette): Variables {
+export function sideBarVariables(p: Palette): Variables {
   return areaWithControls(p.side, p.sideText);
 }
 
@@ -165,6 +176,8 @@ function areaWithControls(background: string, text: string): Variables {
     "--button-default-borderColor-rest": border,
     "--button-invisible-fgColor-rest": text,
     "--button-invisible-iconColor-rest": mix(text, background, 0.2),
+    "--button-invisible-fgColor-hover": text,
+    "--button-invisible-iconColor-hover": mix(text, background, 0.2),
   };
 }
 
@@ -235,6 +248,51 @@ function otherButtonVariables(p: Palette): Variables {
     "--reactionButton-selected-bgColor-rest": mix(p.page, p.link, 0.15),
     "--reactionButton-selected-bgColor-hover": mix(p.page, p.link, 0.25),
     "--reactionButton-selected-fgColor-hover": p.link,
+  };
+}
+
+/** GitHub's light theme makes these refer to other variables, but its dark or high-contrast ones do not. */
+function variablesFixedBySomeThemes(p: Palette): Variables {
+  const onRed = readableOn(p.red);
+  return {
+    "--focus-outline-color": p.focus,
+    "--borderColor-neutral-muted": withAlpha(p.border, 0.7),
+    "--overlay-borderColor": withAlpha(p.border, 0.7),
+    "--timelineBadge-bgColor": p.side,
+    "--menu-bgColor-active": withAlpha(p.text, 0.08),
+    "--progressBar-bgColor-neutral": p.mutedText,
+    "--progressBar-track-borderColor": withAlpha(p.border, 0),
+    "--codeMirror-selection-bgColor": p.selection,
+    "--diffBlob-hunkLine-bgColor": mix(p.page, p.link, 0.15),
+
+    "--control-borderColor-disabled": withAlpha(p.text, 0.1),
+    "--control-borderColor-selected": p.control,
+    "--control-danger-fgColor-hover": p.red,
+    "--control-checked-fgColor-disabled": p.onStatus,
+    "--control-checked-borderColor-rest": p.link,
+    "--control-checked-borderColor-hover": mix(p.link, p.onStatus, 0.1),
+    "--control-checked-borderColor-active": mix(p.link, p.onStatus, 0.2),
+    "--controlTrack-borderColor-rest": p.border,
+
+    "--button-primary-borderColor-rest": withAlpha(p.text, 0.15),
+    "--button-primary-borderColor-disabled": mix(p.page, p.green, 0.4),
+    "--button-danger-borderColor-hover": withAlpha(p.text, 0.15),
+    "--button-danger-borderColor-active": withAlpha(p.text, 0.15),
+    "--button-outline-fgColor-rest": p.link,
+    "--button-outline-bgColor-rest": p.control,
+    "--button-outline-borderColor-hover": withAlpha(p.text, 0.15),
+    "--button-invisible-bgColor-hover": withAlpha(p.text, 0.08),
+    "--button-invisible-bgColor-active": withAlpha(p.text, 0.14),
+    "--button-invisible-iconColor-hover": p.mutedText,
+    "--button-invisible-fgColor-hover": p.controlText,
+    "--buttonCounter-default-bgColor-rest": withAlpha(p.controlText, 0.12),
+    "--buttonCounter-outline-fgColor-rest": p.link,
+    "--buttonCounter-outline-fgColor-hover": readableOn(p.link),
+    "--buttonCounter-outline-fgColor-disabled": withAlpha(p.link, 0.5),
+    "--buttonKeybindingHint-primary-borderColor-rest": withAlpha(readableOn(p.green), 0.1),
+    "--buttonKeybindingHint-danger-bgColor-hover": withAlpha(onRed, 0.2),
+    "--buttonKeybindingHint-danger-bgColor-active": withAlpha(onRed, 0.4),
+    "--buttonKeybindingHint-danger-borderColor-hover": withAlpha(onRed, 0.1),
   };
 }
 

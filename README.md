@@ -49,10 +49,14 @@ Themes stay in your browser. The extension makes no network requests, never runs
 | `npm run typecheck` | Checks types |
 | `npm test` | Runs the unit tests |
 | `npm run test:browser` | Builds the extension and tests it in Chromium |
-| `npm run check:live` | Opens public GitHub pages, saves screenshots to `live-check`, and lists variables GitHub has removed and colors that are not from the theme |
+| `npm run check:live` | Opens public GitHub pages, saves screenshots to `live-check`, and lists variables GitHub has removed, variables the theme misses, and colors that are not from the theme |
 
 Run `npx playwright install chromium` once before the browser tests. To run them in Edge instead, set the environment variable `THEMEBRIDGE_CHANNEL` to `msedge`.
 
 If GitHub changes its design, run `npm run check:live` and update `src/theme/github.ts`, which holds everything that depends on GitHub's markup. Increase `CSS_VERSION` in `src/theme/css.ts` whenever the generated CSS changes.
 
 The theme packages in `tests/fixtures` are MIT licensed, and their licenses are next to them. Do not add proprietary themes to the repository.
+
+## Credits
+
+Created by [realraft](https://github.com/realraft) and built with [Claude Code](https://claude.com/claude-code), using Claude Opus 5.6 by Anthropic.

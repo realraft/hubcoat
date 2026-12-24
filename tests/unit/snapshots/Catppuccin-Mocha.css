@@ -129,6 +129,42 @@
   --reactionButton-selected-bgColor-rest: #2e344c !important;
   --reactionButton-selected-bgColor-hover: #394461 !important;
   --reactionButton-selected-fgColor-hover: #89b4fa !important;
+  --focus-outline-color: #cba6f7 !important;
+  --borderColor-neutral-muted: #585b70b3 !important;
+  --overlay-borderColor: #585b70b3 !important;
+  --timelineBadge-bgColor: #181825 !important;
+  --menu-bgColor-active: #cdd6f414 !important;
+  --progressBar-bgColor-neutral: #aab1cc !important;
+  --progressBar-track-borderColor: #585b7000 !important;
+  --codeMirror-selection-bgColor: #9399b240 !important;
+  --diffBlob-hunkLine-bgColor: #2e344c !important;
+  --control-borderColor-disabled: #cdd6f41a !important;
+  --control-borderColor-selected: #585b70 !important;
+  --control-danger-fgColor-hover: #f38ba8 !important;
+  --control-checked-fgColor-disabled: #000000 !important;
+  --control-checked-borderColor-rest: #89b4fa !important;
+  --control-checked-borderColor-hover: #7ba2e1 !important;
+  --control-checked-borderColor-active: #6e90c8 !important;
+  --controlTrack-borderColor-rest: #585b70 !important;
+  --button-primary-borderColor-rest: #cdd6f426 !important;
+  --button-primary-borderColor-disabled: #546d5c !important;
+  --button-danger-borderColor-hover: #cdd6f426 !important;
+  --button-danger-borderColor-active: #cdd6f426 !important;
+  --button-outline-fgColor-rest: #89b4fa !important;
+  --button-outline-bgColor-rest: #585b70 !important;
+  --button-outline-borderColor-hover: #cdd6f426 !important;
+  --button-invisible-bgColor-hover: #cdd6f414 !important;
+  --button-invisible-bgColor-active: #cdd6f424 !important;
+  --button-invisible-iconColor-hover: #aab1cc !important;
+  --button-invisible-fgColor-hover: #cdd6f4 !important;
+  --buttonCounter-default-bgColor-rest: #cdd6f41f !important;
+  --buttonCounter-outline-fgColor-rest: #89b4fa !important;
+  --buttonCounter-outline-fgColor-hover: #000000 !important;
+  --buttonCounter-outline-fgColor-disabled: #89b4fa80 !important;
+  --buttonKeybindingHint-primary-borderColor-rest: #0000001a !important;
+  --buttonKeybindingHint-danger-bgColor-hover: #00000033 !important;
+  --buttonKeybindingHint-danger-bgColor-active: #00000066 !important;
+  --buttonKeybindingHint-danger-borderColor-hover: #0000001a !important;
   --diffBlob-additionLine-bgColor: #323b3f !important;
   --diffBlob-additionNum-bgColor: #43544e !important;
   --diffBlob-additionWord-bgColor: #495d53 !important;
@@ -197,10 +233,12 @@
   --button-default-borderColor-rest: #373846 !important;
   --button-invisible-fgColor-rest: #cdd6f4 !important;
   --button-invisible-iconColor-rest: #a7afc9 !important;
+  --button-invisible-fgColor-hover: #cdd6f4 !important;
+  --button-invisible-iconColor-hover: #a7afc9 !important;
   background-color: #11111b !important;
   color: #cdd6f4 !important;
 }
-:root #repos-file-tree-sidebar, :root file-tree {
+:root #repos-file-tree-sidebar, :root #diff-comparison-viewer-container [class*="PageLayout-PaneWrapper"]:not([data-position="end"]), :root file-tree, :root .feed-left-sidebar {
   --bgColor-default: #181825 !important;
   --bgColor-neutral-muted: #cdd6f41f !important;
   --fgColor-default: #cdd6f4 !important;
@@ -224,12 +262,15 @@
   --button-default-borderColor-rest: #3c3e4e !important;
   --button-invisible-fgColor-rest: #cdd6f4 !important;
   --button-invisible-iconColor-rest: #a9b0cb !important;
+  --button-invisible-fgColor-hover: #cdd6f4 !important;
+  --button-invisible-iconColor-hover: #a9b0cb !important;
   background-color: #181825 !important;
   color: #cdd6f4 !important;
 }
-:root .FormControl-input, :root .FormControl-select, :root .FormControl-textarea, :root .form-control, :root [class*="TextInputWrapper"], :root .QueryBuilder-StyledInput, :root div:has(> .styled-input-container) {
+:root .FormControl-input, :root .FormControl-select, :root .FormControl-textarea, :root .form-control, :root [class*="TextInputWrapper"], :root [class*="TextInputBaseWrapper"], :root .QueryBuilder-StyledInput, :root div:has(> .styled-input-container) {
   background-color: #313244 !important;
-  border-color: #585b70 !important;
+  --borderColor-default: #585b70 !important;
+  --control-borderColor-rest: #585b70 !important;
   color: #cdd6f4 !important;
 }
 .pl-c {

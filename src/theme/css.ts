@@ -1,17 +1,17 @@
 import {
-  FILE_TREE_SELECTORS,
-  fileTreeVariables,
   HEADER_SELECTORS,
   headerVariables,
   INPUT_SELECTORS,
   pageVariables,
+  SIDE_BAR_SELECTORS,
+  sideBarVariables,
   syntaxStyles,
 } from "./github";
 import { buildPalette } from "./palette";
 import type { Theme } from "./types";
 
 /** Increase this when the generated CSS changes, so that saved CSS is rebuilt. */
-export const CSS_VERSION = 2;
+export const CSS_VERSION = 6;
 
 /** Builds the stylesheet that makes GitHub look like the theme. */
 export function buildCss(theme: Theme): string {
@@ -30,14 +30,16 @@ export function buildCss(theme: Theme): string {
       "background-color": palette.header,
       color: palette.headerText,
     }),
-    rule(inPage(FILE_TREE_SELECTORS), {
-      ...fileTreeVariables(palette),
+    rule(inPage(SIDE_BAR_SELECTORS), {
+      ...sideBarVariables(palette),
       "background-color": palette.side,
       color: palette.sideText,
     }),
     rule(inPage(INPUT_SELECTORS), {
       "background-color": palette.input,
-      "border-color": palette.inputBorder,
+      // Set through GitHub's variables, so its borders for invalid and focused inputs still show.
+      "--borderColor-default": palette.inputBorder,
+      "--control-borderColor-rest": palette.inputBorder,
       color: palette.inputText,
     }),
     ...syntax.fontRules.map(({ selectors, declarations }) => rule(selectors, declarations)),

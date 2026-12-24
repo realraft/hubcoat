@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../browser/extension";
-import { appliedTheme, setApplied } from "../browser/github";
+import { appliedTheme, background, setApplied } from "../browser/github";
 
 const THEMES = [
   ["catppuccin", "Catppuccin Latte"],
@@ -28,27 +28,44 @@ for (const [fixture, label] of THEMES) {
       await page.waitForTimeout(2500);
       await page.screenshot({ path: `live-check/${label.split(" ").at(-1) === "Latte" ? "latte" : "dracula"}-${name}.png` });
 
-      const undefinedByGitHub = await findUndefinedVariables(page, applied.css);
+      if (name === "pull-request") {
+        // The column with the reviewers and labels is part of the page, unlike the file tree in "Files changed".
+        expect(await background(page, '[class*="PageLayout-PaneWrapper"]:has(#pr-conversation-sidebar)')).toBe("rgba(0, 0, 0, 0)");
+      }
+
+      const { undefinedByGitHub, notCovered } = await compareVariables(page, applied.css);
       const foreign = await findForeignColors(page, applied.css);
       console.log(
         [`\n${label}: ${name}`, `  variables GitHub no longer defines: ${undefinedByGitHub.join(", ") || "none"}`,
+          `  variables with a fixed color that the theme does not set: ${notCovered.join(", ") || "none"}`,
           `  colors that are not from the theme:`, ...foreign.map((line) => `    ${line}`)].join("\n"),
       );
     });
   }
 }
 
-/** GitHub lists all of its theme stylesheets on every page, including the ones it has not loaded. */
-async function findUndefinedVariables(page: Page, css: string): Promise<string[]> {
+/** Meant to keep their own colors: black, white, avatars, shadows, labels, charts and terminal output. */
+const LEFT_TO_GITHUB = /^--(fgColor-(black|white)|bgColor-(black|white)|avatar|shadow|label|display|data|contribution|(color-)?ansi)/;
+
+/** Compares with all of GitHub's themes, which it lists on every page, including the ones it has not loaded. */
+async function compareVariables(page: Page, css: string) {
   const urls = await page
     .locator('link[rel="stylesheet"]')
     .evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? link.getAttribute("data-href")));
   const themeSheets = [...new Set(urls)].filter((url): url is string => /\/(light|dark)-\w+\.css$/.test(url ?? ""));
   expect(themeSheets.length).toBeGreaterThan(0);
   const sheets = await Promise.all(themeSheets.map(async (url) => (await page.request.get(url)).text()));
-  const defined = new Set(sheets.flatMap((text) => [...text.matchAll(/(--[\w-]+):/g)].map((match) => match[1])));
+  const definitions = sheets.flatMap((text) => [...text.matchAll(/(--[\w-]+):([^;}]*)/g)]);
+  const defined = new Set(definitions.map((match) => match[1]));
   const used = new Set([...css.matchAll(/^ {2}(--[\w-]+):/gm)].map((match) => match[1]!));
-  return [...used].filter((name) => !defined.has(name));
+  const fixed = definitions
+    // Fully transparent colors suit every theme.
+    .filter(([, , value]) => /^#([\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i.test(value!) && !/^#([\da-f]{3}0|[\da-f]{6}00)$/i.test(value!))
+    .map((match) => match[1]!);
+  return {
+    undefinedByGitHub: [...used].filter((name) => !defined.has(name)),
+    notCovered: [...new Set(fixed)].filter((name) => !used.has(name) && !LEFT_TO_GITHUB.test(name)),
+  };
 }
 
 /** Lists the visible colors that the generated CSS does not contain, with the elements using them most. */
