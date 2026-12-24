@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>GitHub ThemeBridge</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <h1>GitHub ThemeBridge</h1>
+      <label class="switch">
+        <input type="checkbox" role="switch" id="enabled" checked />
+        Theme GitHub
+      </label>
+    </header>
+    <main>
+      <p id="empty" hidden>Choose a VS Code theme to use on GitHub. You can import a <b>.vsix</b> package or a <b>.json</b> theme file.</p>
+      <fieldset id="library" hidden>
+        <legend>Themes</legend>
+        <ul id="themes"></ul>
+      </fieldset>
+      <div class="import">
+        <input type="file" id="file" accept=".vsix,.json" />
+        <label for="file">Import theme…</label>
+      </div>
+      <div id="status" role="status"></div>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

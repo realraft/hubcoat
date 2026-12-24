@@ -1,0 +1,135 @@
+import { activateTheme, addThemes, loadState, refreshApplied, removeTheme, setEnabled, type State } from "../storage";
+import { importFile } from "../theme/import";
+import { ImportError, type ImportResult, type Theme } from "../theme/types";
+
+const storage = chrome.storage.local;
+
+const enabledSwitch = element<HTMLInputElement>("enabled");
+const emptyMessage = element("empty");
+const library = element("library");
+const list = element("themes");
+const fileInput = element<HTMLInputElement>("file");
+const status = element("status");
+
+interface Message {
+  text: string;
+  problem?: boolean;
+}
+
+enabledSwitch.addEventListener("change", () => run(() => setEnabled(storage, enabledSwitch.checked)));
+fileInput.addEventListener("change", () => {
+  const file = fileInput.files?.[0];
+  if (file) void importTheme(file);
+});
+void run(async () => {
+  await refreshApplied(storage);
+  return loadState(storage);
+});
+
+async function importTheme(file: File): Promise<void> {
+  fileInput.disabled = true;
+  showStatus([{ text: "Importing…" }]);
+  try {
+    const result = await importFile(file);
+    if (result.imported.length > 0) {
+      render(await addThemes(storage, result.imported.map(({ theme }) => theme)));
+    }
+    showStatus(describe(result));
+  } catch (error) {
+    showStatus([{ text: errorText(error), problem: true }]);
+  } finally {
+    fileInput.disabled = false;
+    // Lets the same file be chosen again.
+    fileInput.value = "";
+    fileInput.focus();
+  }
+}
+
+/** Makes a change and shows the result, or shows the saved state again and returns false if it fails. */
+async function run(change: () => Promise<State>): Promise<boolean> {
+  showStatus([]);
+  try {
+    render(await change());
+    return true;
+  } catch (error) {
+    render(await loadState(storage));
+    showStatus([{ text: errorText(error), problem: true }]);
+    return false;
+  }
+}
+
+function render({ themes, activeId, enabled }: State): void {
+  const focusedId = document.activeElement?.id;
+  enabledSwitch.checked = enabled;
+  emptyMessage.hidden = themes.length > 0;
+  library.hidden = themes.length === 0;
+  list.replaceChildren(...themes.map((theme, index) => themeRow(theme, index, theme.id === activeId)));
+  if (focusedId) document.getElementById(focusedId)?.focus();
+}
+
+function themeRow(theme: Theme, index: number, active: boolean): HTMLElement {
+  const radio = create("input", { type: "radio", name: "theme", id: `theme-${index}`, checked: active });
+  radio.addEventListener("change", () => run(() => activateTheme(storage, theme.id)));
+
+  const label = create("label");
+  const type = theme.type === "light" ? "Light" : "Dark";
+  label.append(
+    radio,
+    create("span", { className: "name", textContent: theme.name, title: theme.name }),
+    create("span", { className: "type", textContent: type }),
+  );
+
+  const remove = create("button", { type: "button", id: `remove-${index}`, textContent: "Remove" });
+  remove.setAttribute("aria-label", `Remove ${theme.name}`);
+  remove.addEventListener("click", async () => {
+    const removed = await run(() => removeTheme(storage, theme.id));
+    if (!removed) return;
+    // Focus moves to the row that took this one's place. After the last row, it goes to importing.
+    if (!document.getElementById(remove.id)) fileInput.focus();
+    showStatus([{ text: `Removed ${theme.name}.` }]);
+  });
+
+  const row = create("li");
+  row.append(label, remove);
+  return row;
+}
+
+function describe({ imported, failed }: ImportResult): Message[] {
+  const messages: Message[] = [];
+  if (imported.length === 1) messages.push({ text: `Imported ${imported[0]!.theme.name}.` });
+  if (imported.length > 1) {
+    messages.push({ text: `Imported ${imported.length} themes: ${imported.map(({ theme }) => theme.name).join(", ")}.` });
+  }
+  for (const { theme, skipped, notes } of imported) {
+    if (skipped > 0) {
+      const values = skipped === 1 ? "1 unusable value was" : `${skipped} unusable values were`;
+      messages.push({ text: `${theme.name}: ${values} skipped.` });
+    }
+    for (const note of notes) messages.push({ text: `${theme.name}: ${note}`, problem: true });
+  }
+  for (const { name, reason } of failed) messages.push({ text: `${name} was not imported. ${reason}`, problem: true });
+  return messages;
+}
+
+function errorText(error: unknown): string {
+  if (error instanceof ImportError) return error.message;
+  console.error(error);
+  return "Your changes could not be saved. Nothing was changed.";
+}
+
+function showStatus(messages: Message[]): void {
+  status.replaceChildren(
+    ...messages.map(({ text, problem }) => create("p", { textContent: text, className: problem ? "problem" : "" })),
+  );
+}
+
+function create<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  properties: Partial<HTMLElementTagNameMap[K]> = {},
+): HTMLElementTagNameMap[K] {
+  return Object.assign(document.createElement(tag), properties);
+}
+
+function element<T extends HTMLElement = HTMLElement>(id: string): T {
+  return document.getElementById(id) as T;
+}

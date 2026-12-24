@@ -1,0 +1,105 @@
+import { expect, test } from "vitest";
+import {
+  activateTheme, addThemes, loadState, refreshApplied, removeTheme, setEnabled, type StorageArea,
+} from "../../src/storage";
+import { CSS_VERSION } from "../../src/theme/css";
+import type { Theme } from "../../src/theme/types";
+
+const theme = (id: string, background = "#ffffff"): Theme => ({
+  id, name: id, type: "light", colors: { "editor.background": background }, tokenRules: [],
+});
+
+function fakeStorage(data: Record<string, unknown> = {}) {
+  const storage = {
+    data,
+    fail: false,
+    get: async (key: string) => structuredClone({ [key]: storage.data[key] }),
+    set: async (items: Record<string, unknown>) => {
+      if (storage.fail) throw new Error("Quota exceeded");
+      storage.data = { ...storage.data, ...structuredClone(items) };
+    },
+  };
+  return storage as typeof storage & StorageArea;
+}
+
+const applied = (storage: { data: Record<string, unknown> }) =>
+  storage.data.applied as { css: string; type: string; version: number } | null;
+
+test("starts empty, with theming on", async () => {
+  expect(await loadState(fakeStorage())).toEqual({ themes: [], activeId: null, enabled: true });
+});
+
+test("the first theme of the first import becomes active", async () => {
+  const storage = fakeStorage();
+  await addThemes(storage, [theme("a", "#aaaaaa"), theme("b")]);
+  expect(await loadState(storage)).toMatchObject({ activeId: "a", enabled: true });
+  expect(applied(storage)).toMatchObject({ type: "light", version: CSS_VERSION });
+  expect(applied(storage)!.css).toContain("--bgColor-default: #aaaaaa");
+});
+
+test("later imports do not change the active theme", async () => {
+  const storage = fakeStorage();
+  await addThemes(storage, [theme("a")]);
+  await addThemes(storage, [theme("b")]);
+  expect((await loadState(storage)).activeId).toBe("a");
+});
+
+test("importing while theming is off does not turn it on", async () => {
+  const storage = fakeStorage();
+  await setEnabled(storage, false);
+  await addThemes(storage, [theme("a")]);
+  expect(await loadState(storage)).toMatchObject({ activeId: null, enabled: false });
+  expect(applied(storage)).toBeNull();
+});
+
+test("importing a theme again updates it in place", async () => {
+  const storage = fakeStorage();
+  await addThemes(storage, [theme("a"), theme("b")]);
+  await addThemes(storage, [theme("a", "#123456")]);
+  const state = await loadState(storage);
+  expect(state.themes.map(({ id }) => id)).toEqual(["a", "b"]);
+  expect(state.activeId).toBe("a");
+  expect(applied(storage)!.css).toContain("--bgColor-default: #123456");
+});
+
+test("turning theming off and on keeps the themes and the choice", async () => {
+  const storage = fakeStorage();
+  await addThemes(storage, [theme("a"), theme("b")]);
+  await activateTheme(storage, "b");
+  await setEnabled(storage, false);
+  expect(applied(storage)).toBeNull();
+  await setEnabled(storage, true);
+  expect(await loadState(storage)).toMatchObject({ activeId: "b", themes: [{ id: "a" }, { id: "b" }] });
+  expect(applied(storage)).not.toBeNull();
+});
+
+test("removing the active theme stops theming, removing another does not", async () => {
+  const storage = fakeStorage();
+  await addThemes(storage, [theme("a"), theme("b"), theme("c")]);
+  await removeTheme(storage, "b");
+  expect(await loadState(storage)).toMatchObject({ activeId: "a", themes: [{ id: "a" }, { id: "c" }] });
+  await removeTheme(storage, "a");
+  expect(await loadState(storage)).toMatchObject({ activeId: null, themes: [{ id: "c" }] });
+  expect(applied(storage)).toBeNull();
+});
+
+test("a failed save leaves everything as it was", async () => {
+  const storage = fakeStorage();
+  await addThemes(storage, [theme("a")]);
+  const before = structuredClone(storage.data);
+  storage.fail = true;
+  await expect(addThemes(storage, [theme("b")])).rejects.toThrow("Quota exceeded");
+  expect(storage.data).toEqual(before);
+});
+
+test("CSS from another version is rebuilt, current CSS is left alone", async () => {
+  const storage = fakeStorage();
+  await addThemes(storage, [theme("a")]);
+  const current = applied(storage)!;
+  storage.data.applied = { ...current, css: "current" };
+  await refreshApplied(storage);
+  expect(applied(storage)!.css).toBe("current");
+  storage.data.applied = { ...current, css: "old", version: CSS_VERSION - 1 };
+  await refreshApplied(storage);
+  expect(applied(storage)).toEqual(current);
+});

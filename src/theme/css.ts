@@ -1,0 +1,56 @@
+import {
+  FILE_TREE_SELECTORS,
+  fileTreeVariables,
+  HEADER_SELECTORS,
+  headerVariables,
+  INPUT_SELECTORS,
+  pageVariables,
+  syntaxStyles,
+} from "./github";
+import { buildPalette } from "./palette";
+import type { Theme } from "./types";
+
+/** Increase this when the generated CSS changes, so that saved CSS is rebuilt. */
+export const CSS_VERSION = 2;
+
+/** Builds the stylesheet that makes GitHub look like the theme. */
+export function buildCss(theme: Theme): string {
+  const palette = buildPalette(theme);
+  const syntax = syntaxStyles(theme.tokenRules, palette);
+
+  return [
+    // Matching every element with a color mode also covers sections that set their own.
+    rule([":root", "[data-color-mode]"], {
+      "color-scheme": theme.type,
+      ...pageVariables(palette),
+      ...syntax.variables,
+    }),
+    rule(inPage(HEADER_SELECTORS), {
+      ...headerVariables(palette),
+      "background-color": palette.header,
+      color: palette.headerText,
+    }),
+    rule(inPage(FILE_TREE_SELECTORS), {
+      ...fileTreeVariables(palette),
+      "background-color": palette.side,
+      color: palette.sideText,
+    }),
+    rule(inPage(INPUT_SELECTORS), {
+      "background-color": palette.input,
+      "border-color": palette.inputBorder,
+      color: palette.inputText,
+    }),
+    ...syntax.fontRules.map(({ selectors, declarations }) => rule(selectors, declarations)),
+  ].join("\n");
+}
+
+/** Makes the selectors more specific than the page-wide rule. */
+function inPage(selectors: string[]): string[] {
+  return selectors.map((selector) => `:root ${selector}`);
+}
+
+/** Everything is !important, so the result does not depend on GitHub's selectors or load order. */
+function rule(selectors: string[], declarations: Record<string, string>): string {
+  const lines = Object.entries(declarations).map(([name, value]) => `  ${name}: ${value} !important;`);
+  return `${selectors.join(", ")} {\n${lines.join("\n")}\n}`;
+}
