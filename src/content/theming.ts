@@ -10,7 +10,7 @@ const COLOR_MODE = "data-color-mode";
 /** The longest the page may stay hidden while the theme is being read. */
 const MAX_HIDDEN_MS = 150;
 
-/** Shows the active theme on the page, from before it is first painted until it is closed. */
+/** Shows the active theme and code font on the page, from before it is first painted until it is closed. */
 export function startTheming(root: HTMLElement, source: AppliedSource): void {
   const style = document.createElement("style");
   let applied: Applied | null | undefined;
@@ -26,15 +26,17 @@ export function startTheming(root: HTMLElement, source: AppliedSource): void {
     if (!applied) return;
     // Outside <head>, because GitHub removes styles it does not recognize from there.
     if (style.parentNode !== root) root.append(style);
-    if (root.getAttribute(COLOR_MODE) !== applied.type) root.setAttribute(COLOR_MODE, applied.type);
+    if (applied.type && root.getAttribute(COLOR_MODE) !== applied.type) root.setAttribute(COLOR_MODE, applied.type);
     observer.observe(root, { childList: true, attributeFilter: [COLOR_MODE] });
     // Forget the changes made here, so that the observer only sees GitHub's.
     observer.takeRecords();
   }
 
   function apply(next: Applied | null | undefined): void {
+    // A font alone leaves GitHub's color mode as it is.
+    if (next?.type && !applied?.type) githubMode = root.getAttribute(COLOR_MODE);
+    if (!next?.type && applied?.type) restoreMode();
     if (next) {
-      if (!applied) githubMode = root.getAttribute(COLOR_MODE);
       applied = next;
       style.textContent = next.css;
       show();
@@ -42,9 +44,12 @@ export function startTheming(root: HTMLElement, source: AppliedSource): void {
       applied = null;
       observer.disconnect();
       style.remove();
-      if (githubMode === null) root.removeAttribute(COLOR_MODE);
-      else root.setAttribute(COLOR_MODE, githubMode);
     }
+  }
+
+  function restoreMode(): void {
+    if (githubMode === null) root.removeAttribute(COLOR_MODE);
+    else root.setAttribute(COLOR_MODE, githubMode);
   }
 
   const cover = document.createElement("style");

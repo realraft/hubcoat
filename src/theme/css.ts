@@ -1,7 +1,11 @@
+import { type FontSettings, fontNames, isGeneric, NO_FONT } from "./font";
 import {
+  CODE_SELECTORS,
   DEFAULT_BUTTON_SELECTORS,
   HEADER_SELECTORS,
+  GITHUB_CODE_FONTS,
   headerVariables,
+  INLINE_CODE_SELECTORS,
   INPUT_SELECTORS,
   pageVariables,
   SIDE_BAR_SELECTORS,
@@ -12,10 +16,28 @@ import { buildPalette } from "./palette";
 import type { Theme } from "./types";
 
 /** Increase this when the generated CSS changes, so that saved CSS is rebuilt. */
-export const CSS_VERSION = 8;
+export const CSS_VERSION = 9;
 
-/** Builds the stylesheet that makes GitHub look like the theme. */
-export function buildCss(theme: Theme): string {
+/** Builds the stylesheet for GitHub. It is empty without a theme and a font. */
+export function buildCss(theme: Theme | null, font: FontSettings = NO_FONT): string {
+  return [...(theme ? themeRules(theme) : []), ...fontRules(font)].join("\n");
+}
+
+function fontRules({ family, inline, ligatures }: FontSettings): string[] {
+  const names = fontNames(family);
+  if (!names?.length) return [];
+  const fonts = [...names.map((name) => (isGeneric(name) ? "monospace" : `"${name}"`)), GITHUB_CODE_FONTS].join(", ");
+  return [
+    rule(inPage(inline ? [...CODE_SELECTORS, ...INLINE_CODE_SELECTORS] : CODE_SELECTORS), {
+      // Elements inside these ones set their font again, through this variable.
+      "--fontStack-monospace": fonts,
+      "font-family": fonts,
+      ...(!ligatures && { "font-variant-ligatures": "none" }),
+    }),
+  ];
+}
+
+function themeRules(theme: Theme): string[] {
   const palette = buildPalette(theme);
   const syntax = syntaxStyles(theme.tokenRules, palette);
 
@@ -46,7 +68,7 @@ export function buildCss(theme: Theme): string {
     // The theme's muted text is meant for its page, and can be hard to read on a button.
     rule(inPage(DEFAULT_BUTTON_SELECTORS), { "--fgColor-muted": "var(--control-fgColor-rest)" }),
     ...syntax.fontRules.map(({ selectors, declarations }) => rule(selectors, declarations)),
-  ].join("\n");
+  ];
 }
 
 /** Makes the selectors more specific than the page-wide rule. */

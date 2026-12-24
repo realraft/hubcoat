@@ -1,21 +1,12 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../browser/extension";
 import { appliedTheme, background, setApplied } from "../browser/github";
+import { PAGES } from "./pages";
 
 const THEMES = [
   ["catppuccin", "Catppuccin Latte"],
   ["dracula", "Dracula Theme"],
 ] as const;
-
-const PAGES = {
-  repository: "https://github.com/cli/cli",
-  file: "https://github.com/cli/cli/blob/trunk/cmd/gen-docs/main.go",
-  issues: "https://github.com/cli/cli/issues",
-  issue: "https://github.com/cli/cli/issues/326",
-  "pull-request": "https://github.com/cli/cli/pull/9000",
-  diff: "https://github.com/cli/cli/pull/9000/files",
-  commit: "https://github.com/cli/cli/commit/2d910406c690af0ce2ad39f79f948a713321c2b1",
-};
 
 for (const [fixture, label] of THEMES) {
   for (const [name, url] of Object.entries(PAGES)) {

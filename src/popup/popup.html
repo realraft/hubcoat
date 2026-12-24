@@ -9,20 +9,39 @@
   <body>
     <header>
       <h1>Hubcoat</h1>
-      <label class="switch">
-        <input type="checkbox" role="switch" id="enabled" checked />
-        Theme GitHub
-      </label>
+      <div role="tablist" aria-label="Settings">
+        <button type="button" role="tab" id="themes-tab" aria-controls="themes-panel" aria-selected="true">Themes</button>
+        <button type="button" role="tab" id="font-tab" aria-controls="font-panel" aria-selected="false" tabindex="-1">Font</button>
+      </div>
     </header>
     <main>
-      <p id="empty" hidden>Choose a VS Code theme to use on GitHub. You can import a <b>.vsix</b> package or a <b>.json</b> theme file.</p>
-      <fieldset id="library" hidden>
-        <legend>Themes</legend>
-        <ul id="themes"></ul>
-      </fieldset>
-      <div class="import">
-        <input type="file" id="file" accept=".vsix,.json" />
-        <label for="file">Import theme…</label>
+      <div role="tabpanel" id="themes-panel" aria-labelledby="themes-tab">
+        <label class="check">
+          <input type="checkbox" role="switch" id="enabled" checked />
+          Theme GitHub
+        </label>
+        <p id="empty" hidden>Choose a VS Code theme to use on GitHub. You can import a <b>.vsix</b> package or a <b>.json</b> theme file.</p>
+        <fieldset id="library" hidden>
+          <legend>Themes</legend>
+          <ul id="themes"></ul>
+        </fieldset>
+        <div class="import">
+          <input type="file" id="file" accept=".vsix,.json" />
+          <label for="file">Import theme…</label>
+        </div>
+      </div>
+      <div role="tabpanel" id="font-panel" aria-labelledby="font-tab" hidden>
+        <label for="family">Code font</label>
+        <input type="text" id="family" placeholder="GitHub’s own font" aria-describedby="family-help" autocomplete="off" spellcheck="false" disabled />
+        <p id="family-help" class="help">The name of a font installed on this computer, or the value of <b>editor.fontFamily</b> in your VS Code settings. Press Enter to save.</p>
+        <label class="check">
+          <input type="checkbox" id="inline" disabled />
+          Use for inline code
+        </label>
+        <label class="check">
+          <input type="checkbox" id="ligatures" disabled />
+          Ligatures
+        </label>
       </div>
       <div id="status" role="status"></div>
     </main>

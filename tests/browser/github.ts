@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import type { BrowserContext, Page } from "@playwright/test";
 import type { Applied } from "../../src/storage";
 import { buildCss, CSS_VERSION } from "../../src/theme/css";
+import type { FontSettings } from "../../src/theme/font";
 import { importFile } from "../../src/theme/import";
 
 export const GITHUB_LIGHT = "rgb(255, 255, 255)";
@@ -51,6 +52,34 @@ export async function appliedTheme(name: "catppuccin" | "dracula", label: string
   const { imported } = await importFile(new File([fixtureFile(name).buffer], `${name}.vsix`));
   const theme = imported.find((entry) => entry.theme.name === label)!.theme;
   return { css: buildCss(theme), type: theme.type, version: CSS_VERSION };
+}
+
+export const HACK = "Hack Nerd Font Mono";
+
+export function appliedFont(font: Partial<FontSettings> = {}, theme: Applied | null = null): Applied {
+  const css = buildCss(null, { family: HACK, inline: false, ligatures: false, ...font });
+  return { css: theme ? `${theme.css}\n${css}` : css, type: theme?.type ?? null, version: CSS_VERSION };
+}
+
+/** Makes the Hack font usable on a page as if it were installed, without installing it on the computer. */
+export async function provideHack(page: Page): Promise<void> {
+  const data = readFileSync(new URL("../fixtures/HackNerdFontMono-Regular.ttf", import.meta.url)).toString("base64");
+  await page.evaluate(async ([name, base64]) => {
+    const font = new FontFace(name!, Uint8Array.from(atob(base64!), (character) => character.charCodeAt(0)));
+    document.fonts.add(await font.load());
+  }, [HACK, data]);
+}
+
+/** The font that the browser really draws an element's own text with, whatever the CSS says. */
+export async function drawnFont(page: Page, selector: string): Promise<string> {
+  const session = await page.context().newCDPSession(page);
+  await session.send("DOM.enable");
+  await session.send("CSS.enable");
+  const { root } = await session.send("DOM.getDocument");
+  const { nodeId } = await session.send("DOM.querySelector", { nodeId: root.nodeId, selector });
+  const { fonts } = await session.send("CSS.getPlatformFontsForNode", { nodeId });
+  await session.detach();
+  return fonts.map((font) => font.familyName).join(", ");
 }
 
 export async function setApplied(popup: Page, applied: Applied | null): Promise<void> {

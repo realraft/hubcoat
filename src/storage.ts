@@ -1,16 +1,19 @@
 import { buildCss, CSS_VERSION } from "./theme/css";
+import { type FontSettings, NO_FONT } from "./theme/font";
 import type { Theme, ThemeType } from "./theme/types";
 
 export interface State {
   themes: Theme[];
   activeId: string | null;
   enabled: boolean;
+  font: FontSettings;
 }
 
 /** What GitHub pages need: finished CSS, so that they can show it without any further work. */
 export interface Applied {
   css: string;
-  type: ThemeType;
+  /** Empty when there is only a font, so that GitHub keeps its own light or dark appearance. */
+  type: ThemeType | null;
   version: number;
 }
 
@@ -18,7 +21,7 @@ export type StorageArea = Pick<chrome.storage.StorageArea, "get" | "set">;
 
 export const APPLIED_KEY = "applied";
 
-const EMPTY: State = { themes: [], activeId: null, enabled: true };
+const EMPTY: State = { themes: [], activeId: null, enabled: true, font: NO_FONT };
 
 export async function loadState(storage: StorageArea): Promise<State> {
   const { state } = await storage.get("state");
@@ -51,6 +54,10 @@ export async function removeTheme(storage: StorageArea, id: string): Promise<Sta
   }));
 }
 
+export async function setFont(storage: StorageArea, change: Partial<FontSettings>): Promise<State> {
+  return update(storage, (state) => ({ ...state, font: { ...state.font, ...change } }));
+}
+
 /** Rebuilds the saved CSS if it was made by a different version of the extension. */
 export async function refreshApplied(storage: StorageArea): Promise<void> {
   const { applied } = await storage.get(APPLIED_KEY);
@@ -68,10 +75,9 @@ function update(storage: StorageArea, change: (state: State) => State): Promise<
 
 async function save(storage: StorageArea, change: (state: State) => State): Promise<State> {
   const state = change(await loadState(storage));
-  const active = state.enabled && state.themes.find((theme) => theme.id === state.activeId);
-  const applied: Applied | null = active
-    ? { css: buildCss(active), type: active.type, version: CSS_VERSION }
-    : null;
+  const active = (state.enabled && state.themes.find((theme) => theme.id === state.activeId)) || null;
+  const css = buildCss(active, state.font);
+  const applied: Applied | null = css ? { css, type: active?.type ?? null, version: CSS_VERSION } : null;
   // Saved in one step, so a failure cannot leave the two out of step with each other.
   await storage.set({ state, [APPLIED_KEY]: applied });
   return state;

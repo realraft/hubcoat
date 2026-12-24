@@ -165,6 +165,8 @@ test("can be used with only the keyboard", async ({ popup }) => {
   popup.on("filechooser", (chooser) => chooser.setFiles(fixtureFile("dracula")));
 
   await press("Tab");
+  expect(await popup.evaluate(() => document.activeElement?.id)).toBe("themes-tab");
+  await press("Tab");
   expect(await focused()).toBe("Theme GitHub");
   await press("Tab");
   expect(await focused()).toBe("Import theme…");
@@ -198,8 +200,8 @@ test("can be used with only the keyboard", async ({ popup }) => {
 test("every control has a name", async ({ popup }) => {
   await file(popup).setInputFiles(fixtureFile("catppuccin"));
   await expect(popup.getByRole("radio")).toHaveCount(4);
-  const controls = await popup.locator("input, button").all();
-  expect(controls).toHaveLength(10);
+  const controls = await popup.locator("input:visible, button:visible").all();
+  expect(controls).toHaveLength(12);
   for (const control of controls) await expect(control).toHaveAccessibleName(/\w/);
   await expect(popup.getByRole("group", { name: "Themes" })).toBeVisible();
   await expect(popup.getByRole("button", { name: "Remove Catppuccin Latte" })).toBeVisible();

@@ -26,14 +26,62 @@ h1 {
   font-size: 15px;
 }
 
+[role="tablist"] {
+  display: flex;
+  gap: 4px;
+}
+
+[role="tab"] {
+  padding: 4px 12px;
+  font-size: 14px;
+}
+
+[role="tab"][aria-selected="true"] {
+  background: var(--hover);
+  color: CanvasText;
+  font-weight: 600;
+}
+
 input {
   accent-color: var(--accent);
 }
 
-.switch {
+.check {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+#themes-panel > .check {
+  margin-bottom: 12px;
+}
+
+#font-panel > .check {
+  width: fit-content;
+  margin-top: 8px;
+}
+
+.check:has(:disabled) {
+  color: var(--muted);
+}
+
+input[type="text"] {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: Canvas;
+  color: CanvasText;
+  font: inherit;
+}
+
+.help {
+  margin: 4px 0 12px;
+  color: var(--muted);
+  font-size: 12px;
 }
 
 fieldset {

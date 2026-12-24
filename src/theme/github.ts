@@ -302,6 +302,38 @@ function variablesFixedBySomeThemes(p: Palette): Variables {
   };
 }
 
+/** GitHub's own fonts for code, used when none of the chosen ones is installed. */
+export const GITHUB_CODE_FONTS = 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
+
+/** Code and its line numbers. File paths, hashes and branch names have other classes. */
+export const CODE_SELECTORS = [
+  // Files and blame. The second one is the invisible layer that text is selected in.
+  ".react-code-text",
+  ".react-blob-print-hide",
+  // Diffs, in the older and the newer version of GitHub's pages.
+  ".blob-code",
+  ".blob-code-inner",
+  ".blob-num",
+  ".diff-text-cell",
+  ".diff-text",
+  ".diff-line-number",
+  // Code blocks in comments and README files.
+  ".markdown-body pre",
+  // Editors.
+  ".cm-editor",
+  ".CodeMirror",
+  ".file-editor-textarea",
+];
+
+/** Code within sentences and titles, but not hashes, which are links, or titles of commits, which are code elements. */
+export const INLINE_CODE_SELECTORS = [
+  ".markdown-body :is(code, tt, samp):not(.commit-link *)",
+  "h1 code",
+  ".markdown-title code:not(code code)",
+  '[class*="inlineCodeTitle__"] code',
+  '[class*="titleLink__"] code',
+];
+
 interface SyntaxCategory {
   /** The end of the variable name, after "--prettylights-syntax-". */
   variable: string;
