@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GitHub ThemeBridge</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main>
+      <h1>GitHub ThemeBridge</h1>
+      <p>Import Visual Studio Code color themes and choose how GitHub looks.</p>
+      <form id="import-form">
+        <label for="theme-file">Theme file (.json or .vsix)</label>
+        <input id="theme-file" name="theme-file" type="file" accept=".json,.vsix,application/json" required />
+        <button id="import-button" type="submit">Import theme</button>
+      </form>
+      <p id="status" role="status" aria-live="polite"></p>
+      <section aria-labelledby="themes-heading">
+        <h2 id="themes-heading">Imported themes</h2>
+        <label for="active-theme">Theme used on GitHub</label>
+        <select id="active-theme">
+          <option value="">No theme selected</option>
+        </select>
+        <ul id="theme-list"></ul>
+      </section>
+    </main>
+    <script src="options.js"></script>
+  </body>
+</html>

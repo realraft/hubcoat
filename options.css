@@ -1,0 +1,47 @@
+body {
+  color: #24292f;
+  font: 16px/1.5 system-ui, sans-serif;
+  margin: 0;
+  padding: 2rem;
+}
+
+main {
+  margin: 0 auto;
+  max-width: 48rem;
+}
+
+form,
+section {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  justify-self: start;
+  padding: 0.4rem 0.8rem;
+}
+
+#status:empty {
+  display: none;
+}
+
+#theme-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+#theme-list li {
+  align-items: center;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+}
