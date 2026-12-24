@@ -42,11 +42,11 @@ for (const [fixture, label] of THEMES) {
 
       const { undefinedByGitHub, notCovered } = await compareVariables(page, applied.css);
       const foreign = await findForeignColors(page, applied.css);
-      console.log(
-        [`\n${label}: ${name}`, `  variables GitHub no longer defines: ${undefinedByGitHub.join(", ") || "none"}`,
-          `  variables with a fixed color that the theme does not set: ${notCovered.join(", ") || "none"}`,
-          `  colors that are not from the theme:`, ...foreign.map((line) => `    ${line}`)].join("\n"),
-      );
+      // Only printed, because some are meant to be there, such as issue labels.
+      console.log([`\n${label}: ${name}`, "  colors that are not from the theme:", ...foreign.map((line) => `    ${line}`)].join("\n"));
+
+      expect.soft(undefinedByGitHub, "variables that GitHub no longer defines").toEqual([]);
+      expect.soft(notCovered, "variables with a fixed color that the theme does not set").toEqual([]);
     });
   }
 }
