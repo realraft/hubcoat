@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "GitHub ThemeBridge",
+  "name": "Hubcoat",
   "version": "0.1.0",
   "minimum_chrome_version": "123",
   "description": "Use VS Code color themes on GitHub.",
@@ -9,7 +9,7 @@
     "storage"
   ],
   "action": {
-    "default_title": "GitHub ThemeBridge",
+    "default_title": "Hubcoat",
     "default_popup": "popup.html"
   },
   "content_scripts": [

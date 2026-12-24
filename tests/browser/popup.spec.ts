@@ -104,7 +104,7 @@ test("shows theme names as plain text", async ({ popup }) => {
   const name = `<img src=x onerror="document.title='broken'">`;
   await file(popup).setInputFiles(json("x.json", { name, colors: { "editor.background": "#ffffff" } }));
   await expect(popup.getByRole("listitem")).toContainText(name);
-  await expect(popup).toHaveTitle("GitHub ThemeBridge");
+  await expect(popup).toHaveTitle("Hubcoat");
 });
 
 test("makes no network requests", async ({ context, popup }) => {

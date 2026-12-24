@@ -1,4 +1,4 @@
-# GitHub ThemeBridge
+# Hubcoat
 
 Use your Visual Studio Code color theme on GitHub. Import a theme file, and `github.com` takes on its colors: page, header, side bars, menus, buttons, statuses, diffs and code.
 
@@ -24,7 +24,7 @@ Edge loads the extension from that folder each time it starts, so keep the folde
 1. Get a theme file:
    - a `.vsix` package, such as one downloaded from the Visual Studio Marketplace or [Open VSX](https://open-vsx.org), or
    - a `.json` color theme file.
-2. Select the GitHub ThemeBridge icon in the toolbar. If it is hidden, look under the **Extensions** button.
+2. Select the Hubcoat icon in the toolbar. If it is hidden, look under the **Extensions** button.
 3. Choose **Import theme…** and select the file. If no theme is active yet, the first one in the file is applied right away.
 
 In the popup you can also switch themes, remove them, or turn off **Theme GitHub** to see GitHub's own colors. Open GitHub tabs change immediately. Importing a newer version of a theme replaces the old one.
@@ -51,7 +51,7 @@ Themes stay in your browser. The extension makes no network requests, never runs
 | `npm run test:browser` | Builds the extension and tests it in Chromium |
 | `npm run check:live` | Opens public GitHub pages, saves screenshots to `live-check`, and lists variables GitHub has removed, variables the theme misses, and colors that are not from the theme |
 
-Run `npx playwright install chromium` once before the browser tests. To run them in Edge instead, set the environment variable `THEMEBRIDGE_CHANNEL` to `msedge`.
+Run `npx playwright install chromium` once before the browser tests. To run them in Edge instead, set the environment variable `HUBCOAT_CHANNEL` to `msedge`.
 
 If GitHub changes its design, run `npm run check:live` and update `src/theme/github.ts`, which holds everything that depends on GitHub's markup. Increase `CSS_VERSION` in `src/theme/css.ts` whenever the generated CSS changes.
 
