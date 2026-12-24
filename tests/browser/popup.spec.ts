@@ -14,6 +14,7 @@ test("explains what to do before anything is imported", async ({ popup }) => {
   await expect(popup.getByText(/Choose a VS Code theme/)).toBeVisible();
   await expect(popup.getByRole("radio")).toHaveCount(0);
   await expect(file(popup)).toBeEnabled();
+  await expect(status(popup)).toBeEmpty();
 });
 
 test("imports a package, lists its themes and activates the first", async ({ popup }) => {
@@ -64,6 +65,24 @@ test("importing while theming is off leaves it off", async ({ popup }) => {
   await expect(popup.getByRole("radio")).toHaveCount(2);
   await expect(themeSwitch(popup)).not.toBeChecked();
   await expect(popup.getByRole("radio", { checked: true })).toHaveCount(0);
+});
+
+test("the switch does not jump back when it is used right after choosing a theme", async ({ popup }) => {
+  await file(popup).setInputFiles(fixtureFile("catppuccin"));
+  await expect(theme(popup, "Mocha")).toBeChecked();
+  const seen = await popup.evaluate(async () => {
+    const box = document.getElementById("enabled") as HTMLInputElement;
+    document.querySelectorAll<HTMLInputElement>("input[type=radio]")[3]!.click();
+    box.click();
+    const states: boolean[] = [];
+    for (let i = 0; i < 40; i++) {
+      states.push(box.checked);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    return states;
+  });
+  expect(new Set(seen)).toEqual(new Set([false]));
+  await expect(theme(popup, "Latte")).toBeChecked();
 });
 
 test("importing the same package again updates it without duplicates", async ({ popup }) => {
@@ -181,7 +200,9 @@ test("keeps themes, the choice and the switch after the browser restarts", async
   await file(before.popup).setInputFiles(fixtureFile("catppuccin"));
   await theme(before.popup, "Latte").check();
   await themeSwitch(before.popup).uncheck();
-  await expect(themeSwitch(before.popup)).not.toBeChecked();
+  // The switch moves right away, but the browser must not close before the change is saved.
+  const enabled = () => before.popup.evaluate(async () => (await chrome.storage.local.get<{ state: { enabled: boolean } }>("state")).state.enabled);
+  await expect.poll(enabled).toBe(false);
   await before.context.close();
 
   const after = await open();

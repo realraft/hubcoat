@@ -49,11 +49,18 @@ Themes stay in your browser. The extension makes no network requests, never runs
 | `npm run typecheck` | Checks types |
 | `npm test` | Runs the unit tests |
 | `npm run test:browser` | Builds the extension and tests it in Chromium |
-| `npm run check:live` | Opens public GitHub pages, saves screenshots to `live-check`, and lists variables GitHub has removed, variables the theme misses, and colors that are not from the theme |
+| `npm run check:live` | Opens public GitHub pages and saves screenshots to `live-check`. Fails if GitHub has removed a variable that Hubcoat sets, or has a fixed color that Hubcoat misses. Also lists colors that are not from the theme, which can be intended |
 
 Run `npx playwright install chromium` once before the browser tests. To run them in Edge instead, set the environment variable `HUBCOAT_CHANNEL` to `msedge`.
 
 If GitHub changes its design, run `npm run check:live` and update `src/theme/github.ts`, which holds everything that depends on GitHub's markup. Increase `CSS_VERSION` in `src/theme/css.ts` whenever the generated CSS changes.
+
+GitHub Actions runs two workflows, with results in the repository's **Actions** tab:
+
+- **Checks** runs the type check, unit tests and browser tests on every push.
+- **Live check** runs `check:live` every Monday, or when you choose **Run workflow** on its page. Each run keeps its screenshots for 14 days, under **Artifacts**. If the check fails, GitHub notifies whoever last edited its schedule.
+
+In a public repository, GitHub turns the schedule off after 60 days without activity. To turn it back on, open **Live check** in the Actions tab and choose **Enable workflow**.
 
 The theme packages in `tests/fixtures` are MIT licensed, and their licenses are next to them. Do not add proprietary themes to the repository.
 

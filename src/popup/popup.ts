@@ -11,6 +11,9 @@ const list = element("themes");
 const fileInput = element<HTMLInputElement>("file");
 const status = element("status");
 
+/** Counts the changes made, to tell which one is the newest. */
+let latestChange = 0;
+
 interface Message {
   text: string;
   problem?: boolean;
@@ -32,7 +35,7 @@ async function importTheme(file: File): Promise<void> {
   try {
     const result = await importFile(file);
     if (result.imported.length > 0) {
-      render(await addThemes(storage, result.imported.map(({ theme }) => theme)));
+      await renderAfter(() => addThemes(storage, result.imported.map(({ theme }) => theme)));
     }
     showStatus(describe(result));
   } catch (error) {
@@ -49,13 +52,20 @@ async function importTheme(file: File): Promise<void> {
 async function run(change: () => Promise<State>): Promise<boolean> {
   showStatus([]);
   try {
-    render(await change());
+    await renderAfter(change);
     return true;
   } catch (error) {
-    render(await loadState(storage));
+    await renderAfter(() => loadState(storage));
     showStatus([{ text: errorText(error), problem: true }]);
     return false;
   }
+}
+
+/** Shows the result of a change, unless a newer one is on its way. That one's result includes this one. */
+async function renderAfter(change: () => Promise<State>): Promise<void> {
+  const number = ++latestChange;
+  const state = await change();
+  if (number === latestChange) render(state);
 }
 
 function render({ themes, activeId, enabled }: State): void {
