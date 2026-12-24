@@ -151,13 +151,16 @@ test("a font that is already in the list is used, and not listed twice", async (
 });
 
 test("marks a font that is no longer installed", async ({ popup }) => {
+  // A made-up name, because Hack can really be installed on the computer that runs this.
+  const name = "Test Mono";
   await openFontTab(popup);
-  await add(popup, HACK);
+  await provideFont(popup, HACK, [name]);
+  await popup.evaluate((fontId) => { chrome.fontSettings.getFontList = async () => [{ fontId, displayName: fontId }]; }, name);
+  await add(popup, name);
   await expect(popup.getByText("Not installed")).toHaveCount(0);
-  await popup.evaluate(() => document.fonts.clear());
   await popup.reload();
   await tab(popup, "Font").click();
-  await expect(font(popup, HACK)).toContainText("Not installed");
+  await expect(font(popup, name)).toContainText("Not installed");
 });
 
 test("says when a font cannot be saved, and shows the one still in use", async ({ popup }) => {

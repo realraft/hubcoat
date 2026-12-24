@@ -322,10 +322,14 @@ export const CODE_SELECTORS = [
   ".diff-text-cell",
   ".diff-text",
   ".diff-line-number",
+  // "Files changed" in a pull request, which looks different to signed-in users.
+  '[class*="diffText__"]',
+  '[class*="diffHunkText__"]',
+  '[class*="newDiffLineNumber__"]',
   // Code blocks in comments and README files.
   ".markdown-body pre",
-  // Editors.
-  ".cm-editor",
+  // Editors. The first one leaves out the editor's search box and help text.
+  ".cm-scroller",
   ".CodeMirror",
   ".file-editor-textarea",
 ];

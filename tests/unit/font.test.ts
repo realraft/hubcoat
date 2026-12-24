@@ -34,6 +34,7 @@ test("follows the settings for inline code and ligatures", () => {
   const both = buildCss(null, settings({ inline: true, ligatures: true }));
   expect(both).toContain("h1 code");
   expect(both).not.toContain("ligatures");
+  expect(both).toContain("  text-rendering: auto !important;");
 });
 
 test("does nothing without a name, whatever the other settings", () => {

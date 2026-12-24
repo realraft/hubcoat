@@ -11,12 +11,14 @@ const URL_ = "https://github.com/owner/repo";
 const PAGE = `
   <style>
     :root { --fontStack-monospace: "Courier New", monospace; }
-    body { font-family: Arial, sans-serif; }
+    /* GitHub does this when signed in, and it turns ligatures off. */
+    body { font-family: Arial, sans-serif; text-rendering: optimizeSpeed; }
     code, tt, samp, pre { font-family: var(--fontStack-monospace); }
     .react-code-text, .blob-num, .blob-code-inner, .commit-ref, .commit-tease-sha, .file-info, .file-editor-textarea {
       font-family: var(--fontStack-monospace); }
     .react-blob-print-hide, .text-mono { font-family: var(--fontStack-monospace) !important; }
-    .cm-editor, .CodeMirror { font-family: monospace; }
+    .newDiffLineNumber__zAip2k { font-family: var(--fontStack-monospace); }
+    .cm-scroller, .CodeMirror { font-family: monospace; }
   </style>
   <textarea class="react-blob-print-hide" data-code>const a</textarea>
   <div class="react-line-number react-code-text" data-code>1</div>
@@ -28,7 +30,16 @@ const PAGE = `
     <td class="diff-line-number"><code data-code>1</code></td>
     <td><code class="diff-text-cell hunk" data-code>@@ -1 +1 @@</code><code class="diff-text" data-code>const a</code></td>
   </tr></table>
-  <div class="cm-editor" data-code>const a</div>
+  <table><tr>
+    <td class="diffHunkCell__gY06Xn"><code class="diffHunkText__ekEQZU" data-code><div class="diffTextInner__YYVuoH" data-code>@@ -1 +1 @@</div></code></td>
+  </tr><tr>
+    <td class="focusableGridCell__2EfBCc newDiffLineNumber__zAip2k" data-code>1</td>
+    <td><code class="diffText__zi7oZU syntaxHighlightedLine__EXaUlS" data-code><span class="diffTextMarker__-vA2jp" data-code>+</span>
+      <div class="diffTextInner__YYVuoH" data-code>const <span class="pl-k" data-code>a</span></div></code>
+      <div data-other>Comment on line R1</div></td>
+  </tr></table>
+  <div class="cm-editor" data-other><div class="cm-scroller" data-code>const a</div>
+    <div class="cm-help-panel" data-other>Use <kbd data-other>Control + Shift + m</kbd></div></div>
   <div class="CodeMirror" data-code>const a</div>
   <textarea class="file-editor-textarea" data-code>const a</textarea>
   <div class="markdown-body">
