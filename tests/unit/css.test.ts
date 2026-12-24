@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { buildCss } from "../../src/theme/css";
+import { NO_FONT } from "../../src/theme/font";
 import { importFile } from "../../src/theme/import";
 import { fixture, jsonFile } from "./helpers";
 
@@ -23,10 +24,19 @@ test("contains only validated colors and fixed text", async () => {
   );
   const value = /^(#[\da-f]{6}([\da-f]{2})?|none|light|dark|italic|bold|underline|line-through|underline line-through|var\(--control-fgColor-rest\))$/;
   for (const theme of [imported[0]!.theme, ...themes]) {
-    const css = buildCss(theme);
+    // A font that cannot be a name is left out, even if it was saved somehow.
+    expect(buildCss(theme, { ...NO_FONT, family: evil })).toBe(buildCss(theme));
+    const css = buildCss(theme, { ...NO_FONT, family: "Hack Nerd Font Mono, monospace" });
     expect(css).not.toMatch(/url|example|\/\*|@/);
     const declarations = css.split("\n").filter((line) => line.startsWith("  "));
     expect(declarations.length).toBeGreaterThan(150);
+    const fonts = declarations.splice(-3);
+    const list = '"Hack Nerd Font Mono", monospace, ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
+    expect(fonts).toEqual([
+      `  --fontStack-monospace: ${list} !important;`,
+      `  font-family: ${list} !important;`,
+      "  font-variant-ligatures: none !important;",
+    ]);
     for (const line of declarations) {
       const [, content] = /^  [\w-]+: (.+) !important;$/.exec(line) ?? [];
       expect(content, line).toMatch(value);
