@@ -181,7 +181,9 @@ test("keeps themes, the choice and the switch after the browser restarts", async
   await file(before.popup).setInputFiles(fixtureFile("catppuccin"));
   await theme(before.popup, "Latte").check();
   await themeSwitch(before.popup).uncheck();
-  await expect(themeSwitch(before.popup)).not.toBeChecked();
+  // The switch moves right away, but the browser must not close before the change is saved.
+  const enabled = () => before.popup.evaluate(async () => (await chrome.storage.local.get<{ state: { enabled: boolean } }>("state")).state.enabled);
+  await expect.poll(enabled).toBe(false);
   await before.context.close();
 
   const after = await open();
