@@ -1,14 +1,12 @@
 import { expect, test } from "vitest";
 import {
-  activateTheme, addFont, addThemes, loadGitHubMode, loadState, removeFont, removeTheme, saveGitHubMode, setFont,
-  type StorageArea, upgrade,
+  activateTheme, addFont, addThemes, loadGitHubMode, loadState, rebuildCss, removeFont, removeTheme, saveGitHubMode,
+  setFont, type StorageArea,
 } from "../../src/storage";
 import { CSS_VERSION } from "../../src/theme/css";
-import type { Theme } from "../../src/theme/types";
+import { makeTheme } from "./helpers";
 
-const theme = (id: string, background = "#ffffff"): Theme => ({
-  id, name: id, type: "light", colors: { "editor.background": background }, tokenRules: [],
-});
+const theme = (id: string, background = "#ffffff") => ({ ...makeTheme({ "editor.background": background }), id, name: id });
 
 function fakeStorage(data: Record<string, unknown> = {}) {
   const storage = {
@@ -26,7 +24,7 @@ function fakeStorage(data: Record<string, unknown> = {}) {
 const applied = (storage: { data: Record<string, unknown> }) =>
   storage.data.applied as { css: string; type: string | null; version: number } | null;
 
-test("starts empty, with theming on", async () => {
+test("starts empty", async () => {
   expect(await loadState(fakeStorage())).toEqual({
     themes: [], activeId: null, fonts: [], font: { family: "", inline: false, ligatures: false },
   });
@@ -53,15 +51,6 @@ test("an import while no theme is active turns its first theme on", async () => 
   await activateTheme(storage, null);
   await addThemes(storage, [theme("b"), theme("c")]);
   expect((await loadState(storage)).activeId).toBe("b");
-});
-
-test("a library saved with the separate on/off setting off has no active theme", async () => {
-  const saved = { themes: [theme("a"), theme("b")], activeId: "b" };
-  expect(await loadState(fakeStorage({ state: { ...saved, enabled: false } }))).toMatchObject({ ...saved, activeId: null });
-  const storage = fakeStorage({ state: { ...saved, enabled: true } });
-  expect(await loadState(storage)).toMatchObject(saved);
-  await activateTheme(storage, "a");
-  expect(storage.data.state).not.toHaveProperty("enabled");
 });
 
 test("importing a theme again updates it in place", async () => {
@@ -109,10 +98,10 @@ test("CSS from another version is rebuilt, current CSS is left alone", async () 
   await addThemes(storage, [theme("a")]);
   const current = applied(storage)!;
   storage.data.applied = { ...current, css: "current" };
-  await upgrade(storage, () => true);
+  await rebuildCss(storage);
   expect(applied(storage)!.css).toBe("current");
   storage.data.applied = { ...current, css: "old", version: CSS_VERSION - 1 };
-  await upgrade(storage, () => true);
+  await rebuildCss(storage);
   expect(applied(storage)).toEqual(current);
 });
 
@@ -163,7 +152,7 @@ test("font settings survive every change to the themes", async () => {
   expect(applied(storage)!.css).toContain("--bgColor-default: #123456");
 });
 
-test("clearing the font keeps the other font settings", async () => {
+test("turning the font off keeps the other font settings", async () => {
   const storage = fakeStorage();
   await setFont(storage, { family: "Hack", inline: true });
   await setFont(storage, { family: "" });
@@ -172,10 +161,10 @@ test("clearing the font keeps the other font settings", async () => {
 
 test("a library saved before font settings existed still loads", async () => {
   const storage = fakeStorage({
-    state: { themes: [theme("a")], activeId: "a", enabled: true },
+    state: { themes: [theme("a")], activeId: "a" },
     applied: { css: "", type: "light", version: CSS_VERSION - 1 },
   });
-  await upgrade(storage, () => true);
+  await rebuildCss(storage);
   expect(await loadState(storage)).toMatchObject({ activeId: "a", fonts: [], font: { family: "" } });
   expect(applied(storage)).toMatchObject({ type: "light", version: CSS_VERSION });
   expect(applied(storage)!.css).not.toContain("font-family");
@@ -213,27 +202,6 @@ test("a font that cannot be saved leaves the list as it was", async () => {
   await expect(addFont(storage, "Consolas")).rejects.toThrow("Quota exceeded");
   await expect(removeFont(storage, "Hack")).rejects.toThrow("Quota exceeded");
   expect(storage.data).toEqual(before);
-});
-
-test.each([
-  ["Hack", ["Hack"]],
-  ["'Fira Code', \"Hack\", Consolas, monospace", ["Hack"]],
-  ["Fira Code", []],
-  ["monospace", []],
-  ["", []],
-])("a font typed in an earlier version as %j becomes the list %j", async (family, fonts) => {
-  const storage = fakeStorage({
-    state: { themes: [theme("a")], activeId: "a", font: { family, inline: true, ligatures: true } },
-    applied: { css: `font-family: ${family}`, type: "light", version: CSS_VERSION },
-  });
-  await upgrade(storage, (name) => ["Hack", "Consolas"].includes(name));
-  const state = await loadState(storage);
-  expect(state).toMatchObject({ activeId: "a", fonts, font: { family: fonts[0] ?? "", inline: true, ligatures: true } });
-  expect(applied(storage)!.css.includes("font-family: ")).toBe(fonts.length > 0);
-
-  // Only once: a font that is uninstalled later stays in the list.
-  await upgrade(storage, () => false);
-  expect(await loadState(storage)).toEqual(state);
 });
 
 test("GitHub's mode is saved only when it is known and has changed", async () => {

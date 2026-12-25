@@ -165,11 +165,11 @@ li > :not(.use) {
   margin-right: 6px;
 }
 
-/* Hundreds of fonts are only loaded and drawn when they scroll into view. */
 #installed {
   margin-top: 12px;
 }
 
+/* Hundreds of fonts are only loaded and drawn when they scroll into view. */
 #installed li {
   content-visibility: auto;
   contain-intrinsic-height: auto 37px;

@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
+import { previewColors } from "../../src/popup/preview";
 import { buildCss } from "../../src/theme/css";
-import { previewColors } from "../../src/theme/preview";
 import type { Theme } from "../../src/theme/types";
-import { fixtureTheme } from "./helpers";
+import { fixtureTheme, makeTheme } from "./helpers";
 
 const VARIABLES = [
   "--bgColor-default", "--fgColor-default",
@@ -31,8 +31,7 @@ test("uses the theme's own colors", async () => {
 });
 
 test("is complete for a theme with only two colors", () => {
-  const colors = { "editor.background": "#fdf6e3", "editor.foreground": "#586e75" };
-  const theme: Theme = { id: "a", name: "a", type: "light", colors, tokenRules: [] };
+  const theme = makeTheme({ "editor.background": "#fdf6e3", "editor.foreground": "#586e75" });
   expectSameAsOnGitHub(theme);
   expect(previewColors(theme)).toEqual({ page: "#fdf6e3", code: Array(4).fill("#586e75") });
 });

@@ -7,7 +7,7 @@ const dist = fileURLToPath(new URL("../../dist", import.meta.url));
 export const EXTENSION_ID = "ldjcbohekfndokobnamhmpmefkbiahmn";
 
 /** Set HUBCOAT_CHANNEL=msedge to run the same tests in Microsoft Edge. */
-export function launch(profile = ""): Promise<BrowserContext> {
+function launch(profile = ""): Promise<BrowserContext> {
   return chromium.launchPersistentContext(profile, {
     channel: process.env.HUBCOAT_CHANNEL ?? "chromium",
     args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`],
@@ -18,6 +18,14 @@ export function launch(profile = ""): Promise<BrowserContext> {
 export async function openPopup(page: Page): Promise<void> {
   await page.goto(`chrome-extension://${EXTENSION_ID}/popup.html`);
   await base.expect(page.locator("body")).toBeVisible();
+}
+
+/** Opens the popup in a browser that keeps its data in the profile folder, so that it can be closed and opened again. */
+export async function openProfile(profile: string): Promise<{ context: BrowserContext; popup: Page }> {
+  const context = await launch(profile);
+  const popup = await context.newPage();
+  await openPopup(popup);
+  return { context, popup };
 }
 
 export const test = base.extend<{ context: BrowserContext; popup: Page }>({

@@ -29,7 +29,6 @@ export const INPUT_SELECTORS = [
   ".FormControl-select",
   ".FormControl-textarea",
   ".form-control",
-  '[class*="TextInputWrapper"]',
   '[class*="TextInputBaseWrapper"]',
   ".QueryBuilder-StyledInput",
   "div:has(> .styled-input-container)",
@@ -307,7 +306,7 @@ function variablesFixedBySomeThemes(p: Palette): Variables {
   };
 }
 
-/** GitHub's own fonts for code, used when none of the chosen ones is installed. */
+/** GitHub's own fonts for code, used when the chosen one is not installed. */
 export const GITHUB_CODE_FONTS = 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 /** Code and its line numbers. File paths, hashes and branch names have other classes. */

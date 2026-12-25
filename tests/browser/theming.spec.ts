@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import type { Page } from "@playwright/test";
 import { build } from "esbuild";
 import { expect, test } from "./extension";
 import {
@@ -10,7 +11,7 @@ const dracula = await appliedTheme("dracula", "Dracula Theme");
 const URL_ = "https://github.com/owner/repo";
 
 type Frame = { visible: boolean; page: string };
-const frames = (page: import("@playwright/test").Page) =>
+const frames = (page: Page) =>
   page.evaluate(() => (window as unknown as { frames_: Frame[] }).frames_);
 
 test("shows the theme from the first visible frame", async ({ context, popup }) => {

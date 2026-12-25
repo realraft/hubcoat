@@ -268,7 +268,7 @@
   background-color: #e6e9ef !important;
   color: #4c4f69 !important;
 }
-:root .FormControl-input, :root .FormControl-select, :root .FormControl-textarea, :root .form-control, :root [class*="TextInputWrapper"], :root [class*="TextInputBaseWrapper"], :root .QueryBuilder-StyledInput, :root div:has(> .styled-input-container) {
+:root .FormControl-input, :root .FormControl-select, :root .FormControl-textarea, :root .form-control, :root [class*="TextInputBaseWrapper"], :root .QueryBuilder-StyledInput, :root div:has(> .styled-input-container) {
   background-color: #ccd0da !important;
   --borderColor-default: #acb0be !important;
   --control-borderColor-rest: #acb0be !important;

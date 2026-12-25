@@ -134,12 +134,13 @@ test("opens in its final colors, without showing others first", async ({ context
   expect(new Set(visible.map(({ color }) => color))).toEqual(new Set([GITHUB_DARK]));
 });
 
-test("still opens when the settings cannot be read", async ({ context }) => {
+test("still opens and says so when the settings cannot be read", async ({ context }) => {
   await context.addInitScript(() => {
     if (globalThis.chrome?.storage) chrome.storage.local.get = () => Promise.reject(new Error("Broken"));
   });
   const popup = await context.newPage();
   await openPopup(popup);
+  await expect(popup.getByRole("status")).toContainText("could not be read");
   await expect(popup.getByLabel("Import theme…")).toBeEnabled();
 });
 

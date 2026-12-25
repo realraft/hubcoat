@@ -1,6 +1,6 @@
 # Hubcoat
 
-Use your Visual Studio Code color theme on GitHub. Import a theme file, and `github.com` takes on its colors: page, header, side bars, menus, buttons, statuses, diffs and code.
+Use your Visual Studio Code color theme and code font on GitHub. Import a theme file, and `github.com` takes on its colors: page, header, side bars, menus, buttons, statuses, diffs and code. Add a font, and GitHub shows code in it.
 
 It works in Microsoft Edge and other Chromium browsers, version 123 or later.
 

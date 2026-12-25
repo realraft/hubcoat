@@ -1,6 +1,6 @@
-import { syntaxStyles } from "./github";
-import { buildPalette } from "./palette";
-import type { Theme } from "./types";
+import { syntaxStyles } from "../theme/github";
+import { buildPalette } from "../theme/palette";
+import type { Theme } from "../theme/types";
 
 export interface Preview {
   page: string;

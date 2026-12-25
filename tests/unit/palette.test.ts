@@ -2,12 +2,7 @@ import { describe, expect, test } from "vitest";
 import { contrast, flatten } from "../../src/theme/color";
 import { pageVariables, headerVariables, sideBarVariables } from "../../src/theme/github";
 import { buildPalette } from "../../src/theme/palette";
-import type { Theme } from "../../src/theme/types";
-import { fixtureTheme } from "./helpers";
-
-function theme(colors: Record<string, string>, type: Theme["type"] = "light"): Theme {
-  return { id: "t", name: "T", type, colors, tokenRules: [] };
-}
+import { fixtureTheme, makeTheme } from "./helpers";
 
 describe("areas", () => {
   test.each([
@@ -75,7 +70,7 @@ describe("missing colors", () => {
     ["light", "#fdf6e3", "#586e75"],
     ["dark", "#101820", "#d0d8e0"],
   ] as const)("a %s theme with two colors stays readable and consistent", (type, background, foreground) => {
-    const p = buildPalette(theme({ "editor.background": background, "editor.foreground": foreground }, type));
+    const p = buildPalette(makeTheme({ "editor.background": background, "editor.foreground": foreground }, type));
     const surfaces: [string, string][] = [
       [p.text, p.page], [p.sideText, p.side], [p.headerText, p.header],
       [p.text, p.overlay], [p.inputText, p.input], [p.controlText, p.control],
@@ -90,36 +85,36 @@ describe("missing colors", () => {
 
   test.each([["light", "#ffffff", "#333333"], ["dark", "#1e1e1e", "#cccccc"]] as const)(
     "a %s theme without interface colors uses VS Code's defaults",
-    (type, page, text) => expect(buildPalette(theme({}, type))).toMatchObject({ page, text }),
+    (type, page, text) => expect(buildPalette(makeTheme({}, type))).toMatchObject({ page, text }),
   );
 
   test("invisible colors count as missing", () => {
-    const p = buildPalette(theme({ "editor.background": "#ffffff", "panel.border": "#00000000", "sideBar.border": "#c0c8d0" }));
+    const p = buildPalette(makeTheme({ "editor.background": "#ffffff", "panel.border": "#00000000", "sideBar.border": "#c0c8d0" }));
     expect(p.border).toBe("#c0c8d0");
   });
 
   test("accent-colored borders are passed over, except in high-contrast themes", () => {
     const colors = { "editor.background": "#282a36", "panel.border": "#bd93f9" };
-    expect(contrast(buildPalette(theme(colors, "dark")).border, "#282a36")).toBeLessThan(2);
-    expect(buildPalette(theme({ ...colors, contrastBorder: "#6fc3df" }, "dark")).border).toBe("#6fc3df");
+    expect(contrast(buildPalette(makeTheme(colors, "dark")).border, "#282a36")).toBeLessThan(2);
+    expect(buildPalette(makeTheme({ ...colors, contrastBorder: "#6fc3df" }, "dark")).border).toBe("#6fc3df");
   });
 
   test("transparent surfaces are flattened onto the page", () => {
-    const p = buildPalette(theme({ "editor.background": "#ffffff", "editorWidget.background": "#00000080" }));
+    const p = buildPalette(makeTheme({ "editor.background": "#ffffff", "editorWidget.background": "#00000080" }));
     expect(p.overlay).toBe("#7f7f7f");
   });
 });
 
 describe("buttons and statuses", () => {
   test("the primary button uses the theme's green, not its faint button color", () => {
-    const p = buildPalette(theme({ "editor.background": "#f8efe7", "button.background": "#ded5d0", "terminal.ansiGreen": "#218871" }));
+    const p = buildPalette(makeTheme({ "editor.background": "#f8efe7", "button.background": "#ded5d0", "terminal.ansiGreen": "#218871" }));
     const variables = pageVariables(p);
     expect(variables["--button-primary-bgColor-rest"]).toBe("#218871");
     expect(contrast(variables["--button-primary-bgColor-rest"]!, p.page)).toBeGreaterThan(3);
   });
 
   test.each([["#218871"], ["#40a02b"], ["#50fa7b"], ["#0b5b20"]])("button text on %s is the more readable of black and white", (green) => {
-    const variables = pageVariables(buildPalette(theme({ "editor.background": "#ffffff", "terminal.ansiGreen": green })));
+    const variables = pageVariables(buildPalette(makeTheme({ "editor.background": "#ffffff", "terminal.ansiGreen": green })));
     const text = variables["--button-primary-fgColor-rest"]!;
     const other = text === "#000000" ? "#ffffff" : "#000000";
     expect(["#000000", "#ffffff"]).toContain(text);
@@ -155,7 +150,7 @@ describe("diffs", () => {
     [{}],
     [{ "diffEditor.insertedTextBackground": "#21887119", "diffEditor.removedTextBackground": "#ce477019" }],
   ])("stay distinguishable with %j", (colors) => {
-    const p = buildPalette(theme({ "editor.background": "#f8efe7", "editor.foreground": "#2c232e", ...colors }));
+    const p = buildPalette(makeTheme({ "editor.background": "#f8efe7", "editor.foreground": "#2c232e", ...colors }));
     expect(new Set([p.page, p.addedLine, p.addedWord, p.removedLine, p.removedWord]).size).toBe(5);
     for (const background of [p.addedLine, p.addedWord, p.removedLine, p.removedWord]) {
       expect(contrast(p.text, background)).toBeGreaterThan(4.5);
