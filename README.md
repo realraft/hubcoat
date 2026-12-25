@@ -21,15 +21,25 @@ Edge loads the extension from that folder each time it starts, so keep the folde
 
 ## Use
 
-1. Get a theme file:
-   - a `.vsix` package, such as one downloaded from the Visual Studio Marketplace or [Open VSX](https://open-vsx.org), or
-   - a `.json` color theme file.
+1. Get the theme's `.vsix` package, as described [below](#get-a-theme-file). A `.json` color theme file works too.
 2. Select the Hubcoat icon in the toolbar. If it is hidden, look under the **Extensions** button.
 3. Choose **Import theme…** and select the file. If no theme is in use yet, the first one in the file is applied right away.
 
 Each theme in the list has a small preview, like a tiny GitHub page: the menu bar on top, and below it the page color with dots for text, links and folders, the merge button, and closed or deleted items, always in that order.
 
 On the **Themes** tab, click a theme to use it, or **Primer**, the name of GitHub's own design, to go back to GitHub's colors. Open GitHub tabs change immediately, and so does the popup, which uses the same colors and only strengthens text that would be hard to read. The **×** button removes a theme. Importing a newer version of a theme replaces the old one.
+
+### Get a theme file
+
+**From VS Code.** This works for every theme in the Visual Studio Marketplace. The Marketplace website itself no longer offers the download.
+
+1. In VS Code, open the **Extensions** view (`Ctrl+Shift+X`) and search for the theme.
+2. Right-click it in the results and choose **Download VSIX**. You do not have to install it.
+3. Choose a folder to save it in.
+
+Microsoft describes this under [Common questions](https://code.visualstudio.com/docs/configure/extensions/extension-marketplace#_common-questions) in its guide to extensions.
+
+**From the theme's GitHub repository.** Many themes attach the package to their releases. Look under **Assets** for a file that ends in `.vsix`, for example at [Catppuccin](https://github.com/catppuccin/vscode/releases) or [Dracula](https://github.com/dracula/visual-studio-code/releases).
 
 ### Use your editor's font for code
 
