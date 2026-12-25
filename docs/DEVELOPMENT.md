@@ -11,6 +11,7 @@ You need [Node.js](https://nodejs.org) 22 or later. Run `npm ci` once, and `npx 
 | `npm test` | Runs the unit tests |
 | `npm run test:browser` | Builds the extension and tests it in Chromium |
 | `npm run check:live` | Builds the extension and checks it on real GitHub pages |
+| `npm run screenshots` | Builds the extension and retakes the pictures in `docs/images` |
 
 To run the browser tests in Edge instead, set the environment variable `HUBCOAT_CHANNEL` to `msedge`.
 
@@ -30,6 +31,12 @@ It also lists colors that are not from the theme, which can be intended.
 1. Run `npm run check:live` to see what changed.
 2. Update `src/theme/github.ts`, which holds everything that depends on GitHub's markup, or the colors at the top of `src/popup/popup.css`.
 3. Increase `CSS_VERSION` in `src/theme/css.ts` whenever the generated CSS changes.
+
+## Screenshots
+
+Run `npm run screenshots` after a change to how the popup or the themed pages look. It opens a public file on GitHub, so it needs a network connection. The fonts Cascadia Code and Hack Nerd Font Mono have to be installed.
+
+Look at the pictures before you commit them. `docs/images/banner.png` is not a screenshot and stays as it is.
 
 ## Automatic checks
 

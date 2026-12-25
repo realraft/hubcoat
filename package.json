@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:browser": "npm run build && playwright test",
-    "check:live": "npm run build && playwright test --config playwright.live.config.ts"
+    "check:live": "npm run build && playwright test --config playwright.live.config.ts",
+    "screenshots": "npm run build && node scripts/screenshots.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
