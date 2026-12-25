@@ -1,97 +1,99 @@
-# Hubcoat
+<h1 align="center">
+  <img src="docs/images/banner.png" width="640" alt="hubcoat">
+</h1>
 
-Use your Visual Studio Code color theme and code font on GitHub. Import a theme file, and `github.com` takes on its colors: page, header, side bars, menus, buttons, statuses, diffs and code. Add a font, and GitHub shows code in it.
+<p align="center">
+  <strong>Give GitHub a fresh coat.</strong><br>
+  Your VS Code color theme and code font, on github.com.
+</p>
 
-It works in Microsoft Edge and other Chromium browsers, version 123 or later.
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#get-started">Get started</a> ·
+  <a href="#what-it-does">Features</a> ·
+  <a href="#privacy">Privacy</a> ·
+  <a href="docs/GUIDE.md">Guide</a> ·
+  <a href="docs/DEVELOPMENT.md">Development</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/realraft/hubcoat/actions/workflows/checks.yml"><img src="https://github.com/realraft/hubcoat/actions/workflows/checks.yml/badge.svg?branch=main" alt="Status of the checks"></a>
+  <a href="#install"><img src="https://img.shields.io/badge/Edge%20%26%20Chromium-123%2B-1f2a44" alt="Edge and Chromium 123 or later"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-1f2a44" alt="License: GPL 3.0"></a>
+</p>
+
+<p align="center">
+  <img src="docs/images/popup-themes.png" width="270" alt="The Themes tab, with a color preview beside each theme and Catppuccin Mocha in use">
+  <img src="docs/images/popup-fonts.png" width="270" alt="The Code fonts tab, with Cascadia Code in use and a sample of code below">
+  <img src="docs/images/popup-add-font.png" width="270" alt="The page for adding a font, with a list of installed fonts">
+</p>
+
+hubcoat is a browser extension that makes GitHub look like your editor. Import a VS Code theme, and the whole page takes on its colors. Add your code font, and GitHub shows code in it.
+
+## See the difference
+
+| GitHub's own dark theme | Catppuccin Mocha |
+|:---:|:---:|
+| ![A file on GitHub in GitHub's own dark colors](docs/images/github-dark.png) | ![The same file in the colors of Catppuccin Mocha](docs/images/catppuccin-mocha.png) |
+| **Catppuccin Latte** | **Dracula** |
+| ![The same file in the colors of Catppuccin Latte](docs/images/catppuccin-latte.png) | ![The same file in the colors of Dracula](docs/images/dracula.png) |
+
+The themed pages also use Cascadia Code, with ligatures turned on.
+
+## What it does
+
+- **Uses your VS Code themes.** Import a `.vsix` package or a `.json` theme file, light or dark.
+- **Themes the whole page.** Menus, side bars, buttons, statuses, diffs and code all get the theme's colors.
+- **Shows code in your font.** Pick any font installed on your computer, with or without a theme. Ligatures and inline code are optional.
+- **Switches in one click.** Each theme has a small color preview, and open GitHub tabs change without a reload.
+- **Respects color blindness settings.** If you use one of GitHub's themes for color blindness, added and removed lines stay easy to tell apart.
 
 ## Install
 
-You need [Node.js](https://nodejs.org) 22 or later to build the extension.
+hubcoat works in Microsoft Edge and other Chromium browsers, version 123 or later. It is not in an extension store, so you build it once with [Node.js](https://nodejs.org) 22 or later:
 
-1. Run `npm ci`.
-2. Run `npm run build`. This creates the `dist` folder.
-3. Open `edge://extensions` and turn on **Developer mode**.
-4. Choose **Load unpacked** and select the `dist` folder.
+```sh
+git clone https://github.com/realraft/hubcoat.git
+cd hubcoat
+npm ci
+npm run build
+```
 
-Edge loads the extension from that folder each time it starts, so keep the folder where it is.
+Then add it to your browser:
 
-**On a computer without Node.js,** copy the built `dist` folder there and follow steps 3 and 4.
+1. Open `edge://extensions`, or `chrome://extensions` in other browsers.
+2. Turn on **Developer mode**.
+3. Choose **Load unpacked** and select the new `dist` folder.
 
-**To update,** build again, choose **Reload** on the extension's card in `edge://extensions`, open the extension's popup once, and reload any open GitHub tabs.
+The browser loads the extension from that folder each time it starts, so keep it where it is. The guide explains how to [update hubcoat](docs/GUIDE.md#update-hubcoat) and how to [use it on a computer without Node.js](docs/GUIDE.md#use-it-on-a-computer-without-nodejs).
 
-## Use
+## Get started
 
-1. Get the theme's `.vsix` package, as described [below](#get-a-theme-file). A `.json` color theme file works too.
-2. Select the Hubcoat icon in the toolbar. If it is hidden, look under the **Extensions** button.
-3. Choose **Import theme…** and select the file. If no theme is in use yet, the first one in the file is applied right away.
+1. In VS Code, open the **Extensions** view, right-click a theme and choose **Download VSIX**.
+2. Select the hubcoat icon in your browser's toolbar. If it is hidden, look under the **Extensions** button.
+3. Choose **Import theme…** and select the file.
 
-Each theme in the list has a small preview, like a tiny GitHub page: the menu bar on top, and below it the page color with dots for text, links and folders, the merge button, and closed or deleted items, always in that order.
-
-On the **Themes** tab, click a theme to use it, or **Primer**, the name of GitHub's own design, to go back to GitHub's colors. Open GitHub tabs change immediately, and so does the popup, which uses the same colors and only strengthens text that would be hard to read. The **×** button removes a theme. Importing a newer version of a theme replaces the old one.
-
-### Get a theme file
-
-**From VS Code.** This works for every theme in the Visual Studio Marketplace. The Marketplace website itself no longer offers the download.
-
-1. In VS Code, open the **Extensions** view (`Ctrl+Shift+X`) and search for the theme.
-2. Right-click it in the results and choose **Download VSIX**. You do not have to install it.
-3. Choose a folder to save it in.
-
-Microsoft describes this under [Common questions](https://code.visualstudio.com/docs/configure/extensions/extension-marketplace#_common-questions) in its guide to extensions.
-
-**From the theme's GitHub repository.** Many themes attach the package to their releases. Look under **Assets** for a file that ends in `.vsix`, for example at [Catppuccin](https://github.com/catppuccin/vscode/releases) or [Dracula](https://github.com/dracula/visual-studio-code/releases).
-
-### Use your editor's font for code
-
-The popup's **Code fonts** tab changes the font of code on GitHub, with or without a theme: files, blame, diffs, code blocks and the code editor. Everything else keeps GitHub's fonts.
-
-1. Choose **Add font…**. The page that opens lists the fixed-width fonts installed on your computer, each in its own font. Search for one, or turn off **Only show fixed-width fonts** to see the others too.
-2. Click a font. It joins your list and is used right away.
-3. Turn on **Use for inline code** to also use it for `code` within sentences and titles.
-4. Turn on **Ligatures** to draw combinations such as `!=` as one symbol. This is only available for fonts that have them. VS Code leaves them off unless you change its settings.
-
-The code sample below the settings shows the result, in your theme's colors.
-
-Your list works like the one for themes. Its first font is the one GitHub uses on your computer, marked **GitHub default**. The **×** button only takes a font off the list, and leaves it installed.
-
-Only installed fonts can be used, so a font has to be installed on every computer you use it on. A font made for text instead of code makes columns uneven.
-
-## What to expect
-
-- **Syntax colors are close, not identical.** GitHub sorts code into about 20 colored categories, while VS Code themes can have hundreds of rules. For example, GitHub does not distinguish numbers from many method names.
-- **Main buttons use the theme's green,** and statuses use its green, red, and purple or magenta, so that they keep their meaning.
-- **GitHub's themes for color blindness still count.** If you have chosen one in GitHub's appearance settings, the theme's blue stands for green, and its orange for red where red is hard to see.
-- **Issue labels keep their own colors,** because each repository chooses them.
-- **Strongly colored borders are toned down,** because GitHub draws many more borders than VS Code.
-- **Unusable values are skipped.** The popup tells you when a theme contains some.
-- **Only `github.com` is themed,** and only its signed-in pages are fully covered. `gist.github.com` and GitHub Enterprise addresses are not.
+The first theme you import is applied right away. The [guide](docs/GUIDE.md) covers other places to get themes, using your code font, and what to expect.
 
 ## Privacy
 
-Themes, and the names of the fonts you add, stay in your browser. So does whether your GitHub is light or dark, which the popup uses to match it. The extension makes no network requests, not even for fonts, never runs code from a theme package, and can only access `https://github.com/`. It asks the browser for the names of your installed fonts only to list them when you add one.
+- Your themes, fonts and settings stay in your browser.
+- hubcoat makes no network requests and never runs code from a theme package.
+- It can only access `https://github.com/`.
 
-## Development
+The guide lists [everything it stores](docs/GUIDE.md#what-hubcoat-stores).
 
-| Command | What it does |
-|---|---|
-| `npm run typecheck` | Checks types |
-| `npm test` | Runs the unit tests |
-| `npm run test:browser` | Builds the extension and tests it in Chromium |
-| `npm run check:live` | Opens public GitHub pages and saves screenshots to `live-check`. Fails if GitHub has removed a variable that Hubcoat sets, or has a fixed color that Hubcoat misses. Checks the code font there too, and that the popup still has GitHub's colors and text font. Also lists colors that are not from the theme, which can be intended |
+## Documentation
 
-Run `npx playwright install chromium` once before the browser tests. To run them in Edge instead, set the environment variable `HUBCOAT_CHANNEL` to `msedge`.
-
-If GitHub changes its design, run `npm run check:live` and update `src/theme/github.ts`, which holds everything that depends on GitHub's markup, or the colors at the top of `src/popup/popup.css`. Increase `CSS_VERSION` in `src/theme/css.ts` whenever the generated CSS changes.
-
-GitHub Actions runs two workflows, with results in the repository's **Actions** tab:
-
-- **Checks** runs the type check, unit tests and browser tests on every push.
-- **Live check** runs `check:live` every Monday, or when you choose **Run workflow** on its page. Each run keeps its screenshots for 14 days, under **Artifacts**. If the check fails, GitHub notifies whoever last edited its schedule.
-
-In a public repository, GitHub turns the schedule off after 60 days without activity. To turn it back on, open **Live check** in the Actions tab and choose **Enable workflow**.
-
-The theme packages in `tests/fixtures` are MIT licensed. Of the fonts there, Hack Nerd Font Mono is under the MIT and Bitstream Vera licenses, and Cascadia Code, which has ligatures, is under the SIL Open Font License. The tests use them without installing them. The licenses are next to the files. Do not add proprietary themes to the repository.
+- [Guide](docs/GUIDE.md): themes, code fonts, updating and what to expect
+- [Development](docs/DEVELOPMENT.md): commands, tests and automatic checks
 
 ## Credits
 
 Created by [realraft](https://github.com/realraft) and built with [Claude Code](https://claude.com/claude-code), using Claude Opus 5.6 by Anthropic.
+
+The screenshots show [Catppuccin](https://github.com/catppuccin/vscode) and [Dracula](https://github.com/dracula/visual-studio-code), both MIT licensed.
+
+## License
+
+[GPL 3.0](LICENSE)

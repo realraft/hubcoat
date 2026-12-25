@@ -1,0 +1,53 @@
+# Development
+
+You need [Node.js](https://nodejs.org) 22 or later. Run `npm ci` once, and `npx playwright install chromium` before the first browser test.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm run build` | Builds the extension in `dist` |
+| `npm run typecheck` | Checks types |
+| `npm test` | Runs the unit tests |
+| `npm run test:browser` | Builds the extension and tests it in Chromium |
+| `npm run check:live` | Builds the extension and checks it on real GitHub pages |
+
+To run the browser tests in Edge instead, set the environment variable `HUBCOAT_CHANNEL` to `msedge`.
+
+## Live check
+
+`npm run check:live` opens public GitHub pages and saves screenshots to `live-check`. It fails if:
+
+- GitHub has removed a variable that hubcoat sets
+- GitHub has a fixed color that hubcoat misses
+- the code font is not used where it should be
+- the popup no longer has GitHub's colors and text font
+
+It also lists colors that are not from the theme, which can be intended.
+
+## When GitHub changes its design
+
+1. Run `npm run check:live` to see what changed.
+2. Update `src/theme/github.ts`, which holds everything that depends on GitHub's markup, or the colors at the top of `src/popup/popup.css`.
+3. Increase `CSS_VERSION` in `src/theme/css.ts` whenever the generated CSS changes.
+
+## Automatic checks
+
+GitHub Actions runs two workflows, with results in the repository's **Actions** tab:
+
+- **Checks** runs the type check, unit tests and browser tests on every push.
+- **Live check** runs `check:live` every Monday, or when you choose **Run workflow** on its page. Each run keeps its screenshots for 14 days, under **Artifacts**. If the check fails, GitHub notifies whoever last edited its schedule.
+
+In a public repository, GitHub turns the schedule off after 60 days without activity. To turn it back on, open **Live check** in the Actions tab and choose **Enable workflow**.
+
+## Test files
+
+The tests use the themes and fonts in `tests/fixtures` without installing them. Their licenses are next to the files.
+
+| Files | License |
+|---|---|
+| Catppuccin and Dracula themes | MIT |
+| Hack Nerd Font Mono | MIT and Bitstream Vera |
+| Cascadia Code, which has ligatures | SIL Open Font License |
+
+Do not add proprietary themes to the repository.
