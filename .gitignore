@@ -6,7 +6,9 @@ test-results/
 playwright-report/
 live-check/
 
-# Theme packages may be proprietary. Only these MIT-licensed ones are tracked.
+# Theme and icon packages may be proprietary. Only these MIT-licensed ones are tracked.
 *.vsix
 !tests/fixtures/catppuccin.vsix
+!tests/fixtures/catppuccin-icons.vsix
 !tests/fixtures/dracula.vsix
+!tests/fixtures/material-icons.vsix

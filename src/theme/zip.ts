@@ -37,6 +37,19 @@ export class ZipReader {
   }
 
   async readText(path: string, maxBytes: number): Promise<string> {
+    const decoder = new TextDecoder();
+    let text = "";
+    for await (const chunk of this.read(path, maxBytes)) text += decoder.decode(chunk, { stream: true });
+    return text + decoder.decode();
+  }
+
+  async readBytes(path: string, maxBytes: number): Promise<Uint8Array> {
+    const chunks: Uint8Array<ArrayBuffer>[] = [];
+    for await (const chunk of this.read(path, maxBytes)) chunks.push(chunk);
+    return new Uint8Array(await new Blob(chunks).arrayBuffer());
+  }
+
+  private async *read(path: string, maxBytes: number): AsyncGenerator<Uint8Array<ArrayBuffer>> {
     const entry = this.entries.get(path.toLowerCase());
     if (!entry) throw new ImportError(`${path} is missing from the package.`);
     const tooLarge = () =>
@@ -50,17 +63,15 @@ export class ZipReader {
       throw new ImportError(`${path} uses a compression method that is not supported.`);
     }
 
-    const decoder = new TextDecoder();
     const reader = stream.getReader();
-    let text = "";
     let length = 0;
     try {
       for (;;) {
         const { done, value } = await reader.read();
-        if (done) return text + decoder.decode();
+        if (done) return;
         length += value.byteLength;
         if (length > maxBytes) throw tooLarge();
-        text += decoder.decode(value, { stream: true });
+        yield value;
       }
     } catch (error) {
       void reader.cancel().catch(() => {});

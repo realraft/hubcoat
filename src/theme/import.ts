@@ -1,3 +1,5 @@
+import { readIconPack } from "../file-icons/pack";
+import { directory, PACKAGE_ROOT, resolvePath } from "./package-path";
 import {
   guessThemeType,
   isObject,
@@ -13,10 +15,9 @@ import { ZipReader } from "./zip";
 const MB = 1024 * 1024;
 export const MAX_FILE_BYTES = 50 * MB;
 export const MAX_THEME_BYTES = 5 * MB;
+/** Color themes and icon packs, each. */
 export const MAX_THEMES = 100;
 const MAX_INCLUDES = 10;
-
-const PACKAGE_ROOT = "extension";
 
 export async function importFile(file: File): Promise<ImportResult> {
   const extension = /\.(vsix|json)$/i.exec(file.name)?.[1]?.toLowerCase();
@@ -34,55 +35,79 @@ export async function importFile(file: File): Promise<ImportResult> {
 
 function importThemeJson(text: string, fileName: string): ImportResult {
   const theme = parseThemeFile(text);
+  if (theme.isIconTheme) {
+    throw new ImportError("This file is a list of file icons without their pictures. Import the .vsix package that it is from.");
+  }
   if (theme.include) theme.notes.push(includeNote(theme.include));
   const imported = toImportedTheme(theme, {
     id: `file:${fileName}`,
     name: theme.name ?? fileName.replace(/\.json$/i, ""),
   });
-  return { imported: [imported], failed: [] };
+  return { imported: [imported], iconPacks: [], failed: [] };
 }
 
 async function importPackage(bytes: Uint8Array<ArrayBuffer>): Promise<ImportResult> {
   const zip = new ZipReader(bytes);
   const manifest = parseJson(await zip.readText(`${PACKAGE_ROOT}/package.json`, MAX_THEME_BYTES));
   const contributes = isObject(manifest) ? manifest.contributes : undefined;
-  const declared = isObject(contributes) ? contributes.themes : undefined;
-  if (!isObject(manifest) || !Array.isArray(declared) || declared.length === 0) {
-    throw new ImportError("This package contains no color themes.");
+  const declared = (key: string) => {
+    const entries = isObject(contributes) ? contributes[key] : undefined;
+    return Array.isArray(entries) ? entries : [];
+  };
+  const themes = declared("themes");
+  const iconThemes = declared("iconThemes");
+  if (!isObject(manifest) || themes.length + iconThemes.length === 0) {
+    throw new ImportError("This package contains no color themes or file icons.");
   }
-  if (declared.length > MAX_THEMES) {
+  if (Math.max(themes.length, iconThemes.length) > MAX_THEMES) {
     throw new ImportError(`This package declares more than ${MAX_THEMES} themes, which is the limit.`);
   }
 
   const packageId = `${String(manifest.publisher)}.${String(manifest.name)}`;
   const translate = await readTranslations(zip);
-  const result: ImportResult = { imported: [], failed: [] };
+  const result: ImportResult = { imported: [], iconPacks: [], failed: [] };
   const usedIds = new Set<string>();
-
-  for (const [index, entry] of declared.entries()) {
-    const label = isObject(entry) ? translate(entry.label) : undefined;
-    try {
-      const path = isObject(entry) ? nonEmptyString(entry.path) : undefined;
-      if (!isObject(entry) || !path) throw new ImportError("The package does not say where this theme is.");
-      const fullPath = resolvePath(PACKAGE_ROOT, path);
-      if (!fullPath) throw new ImportError("Its file path points outside the package.");
-
-      const theme = await readPackagedTheme(zip, fullPath);
-      let id = `${packageId}:${fullPath}`;
-      while (usedIds.has(id)) id += "+";
-      usedIds.add(id);
-      result.imported.push(
-        toImportedTheme(theme, {
-          id,
-          name: label ?? theme.name ?? baseName(fullPath),
-          type: toThemeType(entry.uiTheme),
-        }),
-      );
-    } catch (error) {
-      if (!(error instanceof ImportError)) throw error;
-      result.failed.push({ name: label ?? `Theme ${index + 1}`, reason: error.message });
+  const uniqueId = (path: string) => {
+    let id = `${packageId}:${path}`;
+    while (usedIds.has(id)) id += "+";
+    usedIds.add(id);
+    return id;
+  };
+  /** Reads what the package declares, one after the other, and goes on after one that cannot be used. */
+  const readAll = async (
+    entries: unknown[],
+    kind: string,
+    read: (path: string, label: string | undefined, entry: Record<string, unknown>) => Promise<void>,
+  ) => {
+    for (const [index, entry] of entries.entries()) {
+      const label = isObject(entry) ? translate(entry.label) : undefined;
+      try {
+        const path = isObject(entry) ? nonEmptyString(entry.path) : undefined;
+        if (!isObject(entry) || !path) throw new ImportError("The package does not say where it is.");
+        const fullPath = resolvePath(PACKAGE_ROOT, path);
+        if (!fullPath) throw new ImportError("Its file path points outside the package.");
+        await read(fullPath, label, entry);
+      } catch (error) {
+        if (!(error instanceof ImportError)) throw error;
+        result.failed.push({ name: label ?? `${kind} ${index + 1}`, reason: error.message });
+      }
     }
-  }
+  };
+
+  await readAll(themes, "Theme", async (path, label, entry) => {
+    const theme = await readPackagedTheme(zip, path);
+    result.imported.push(
+      toImportedTheme(theme, {
+        id: uniqueId(path),
+        name: label ?? theme.name ?? baseName(path),
+        type: toThemeType(entry.uiTheme),
+      }),
+    );
+  });
+  await readAll(iconThemes, "Icon pack", async (path, label) => {
+    const { pack, leftOut } = await readIconPack(zip, path);
+    result.iconPacks.push({ id: uniqueId(path), name: label ?? baseName(path), pack, leftOut });
+  });
   return result;
 }
 
@@ -153,21 +178,6 @@ async function readTranslations(zip: ZipReader): Promise<(label: unknown) => str
     const message = messages[key];
     return nonEmptyString(isObject(message) ? message.message : message);
   };
-}
-
-/** Returns undefined for paths that leave the package's extension folder. */
-function resolvePath(from: string, path: string): string | undefined {
-  const parts = from.split("/");
-  for (const part of path.replaceAll("\\", "/").split("/")) {
-    if (part === "..") parts.pop();
-    else if (part !== "" && part !== ".") parts.push(part);
-    if (parts.length === 0) return undefined;
-  }
-  return parts[0] === PACKAGE_ROOT ? parts.join("/") : undefined;
-}
-
-function directory(path: string): string {
-  return path.slice(0, path.lastIndexOf("/"));
 }
 
 function baseName(path: string): string {
