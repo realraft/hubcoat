@@ -299,7 +299,8 @@ test("a folder with 500 files takes hardly any longer", async ({ popup }) => {
       await new Promise((resolve) => setTimeout(resolve));
       times.push(performance.now() - start);
     }
-    return times.sort((a, b) => a - b)[3]!;
+    // Other tests run at the same time and can only make it slower, so the fastest run says the most.
+    return Math.min(...times);
   }, rows);
   await expect.poll(() => page.evaluate(() => document.querySelectorAll("html > style").length)).toBeGreaterThan(0);
   const withPack = await time();
@@ -308,6 +309,6 @@ test("a folder with 500 files takes hardly any longer", async ({ popup }) => {
   await expect(page.locator("svg[data-hubcoat-icon]")).toHaveCount(0);
   const without = await time();
   test.info().annotations.push({ type: "milliseconds", description: `${withPack.toFixed(1)} with a pack, ${without.toFixed(1)} without` });
-  // Generous, because other tests run at the same time.
-  expect(withPack - without).toBeLessThan(100);
+  // Compared with the time that the browser needs for the rows, which also depends on the computer.
+  expect(withPack / without).toBeLessThan(2);
 });
