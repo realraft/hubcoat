@@ -23,6 +23,7 @@ To run the browser tests in Edge instead, set the environment variable `HUBCOAT_
 - GitHub has a fixed color that hubcoat misses
 - the code font is not used where it should be
 - a file or folder does not get its icon, or an icon that should stay GitHub's changes
+- a changed file has no sign for its change
 - the popup no longer has GitHub's colors and text font
 
 It also lists colors that are not from the theme, which can be intended.
