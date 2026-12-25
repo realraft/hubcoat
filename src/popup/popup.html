@@ -41,8 +41,10 @@
       </div>
       <section id="font-picker" class="view" aria-labelledby="picker-title" hidden>
         <header>
+          <button type="button" id="back" aria-label="Back" title="Back">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13 8H3m4.5-4.5L3 8l4.5 4.5" /></svg>
+          </button>
           <h1 id="picker-title">Add a code font</h1>
-          <button type="button" id="back">Back</button>
         </header>
         <p id="picker-help" class="help">Only fonts installed on this computer can be used.</p>
         <input type="search" id="search" placeholder="Search installed fonts…" aria-label="Search installed fonts" aria-describedby="picker-help" autocomplete="off" spellcheck="false" />

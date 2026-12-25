@@ -67,7 +67,8 @@ main {
 header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
+  height: 32px;
   margin: 0 -16px;
   padding: 8px 16px;
   border-bottom: 1px solid var(--borderColor-default);
@@ -95,20 +96,16 @@ button {
   cursor: pointer;
 }
 
-[role="tablist"],
-#back {
+[role="tablist"] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-left: auto;
   border-radius: 6px;
   background: color-mix(in srgb, var(--menuBar-fgColor) 12%, var(--menuBar-bgColor));
 }
 
-[role="tablist"] {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-}
-
-/* The same width for both, so that they stay in place when the bold one changes. The back button takes the place of the second. */
-[role="tab"],
-#back {
+/* The same width for both, so that they stay in place when the bold one changes. */
+[role="tab"] {
   box-sizing: border-box;
   width: 96px;
   height: 32px;
@@ -120,6 +117,20 @@ button {
   background: var(--bgColor-default);
   color: var(--fgColor-default);
   font-weight: 600;
+}
+
+/* The arrow lines up with what is below the title. */
+#back {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: -8px;
+}
+
+/* As strong as the bold title beside it. */
+#back path {
+  stroke-width: 1.5;
 }
 
 #back:hover {
@@ -247,9 +258,11 @@ li:has([aria-current="true"]) {
   color: var(--fgColor-danger);
 }
 
-.remove path {
+path {
+  fill: none;
   stroke: currentColor;
   stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .preview {
