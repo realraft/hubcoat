@@ -212,7 +212,7 @@ async function run(change: () => Promise<State>): Promise<boolean> {
       await renderAfter(() => loadState(storage));
     } catch (error) {
       console.error(error);
-      text = "Your themes and fonts could not be read. Close Hubcoat and open it again.";
+      text = "Your themes and fonts could not be read. Close hubcoat and open it again.";
     }
     showStatus([{ text, problem: true }]);
     return false;

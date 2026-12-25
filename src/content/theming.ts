@@ -75,7 +75,7 @@ export function startTheming(root: HTMLElement, source: AppliedSource): () => st
       // A change that arrived while reading is newer than what was read.
       if (!changed) apply(saved);
     })
-    .catch((error: unknown) => console.error("Hubcoat could not read the active theme.", error))
+    .catch((error: unknown) => console.error("hubcoat could not read the active theme.", error))
     .finally(() => {
       clearTimeout(timer);
       cover.remove();

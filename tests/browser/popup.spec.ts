@@ -295,7 +295,7 @@ test("shows theme names as plain text", async ({ popup }) => {
   const name = `<img src=x onerror="document.title='broken'">`;
   await file(popup).setInputFiles(json("x.json", { name, colors: { "editor.background": "#ffffff" } }));
   await expect(themes(popup)).toContainText(name);
-  await expect(popup).toHaveTitle("Hubcoat");
+  await expect(popup).toHaveTitle("hubcoat");
 });
 
 test("makes no network requests", async ({ context, popup }) => {
