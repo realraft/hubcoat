@@ -1,0 +1,106 @@
+// Takes the screenshots in docs/images from the built extension. Run it with `npm run screenshots`.
+import { fileURLToPath } from "node:url";
+import { chromium } from "@playwright/test";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const images = `${root}docs/images`;
+
+/** Shown in the pictures, so both have to be installed. */
+const FONTS = ["Hack Nerd Font Mono", "Cascadia Code"];
+
+const REPOSITORY = "https://github.com/microsoft/vscode";
+
+/** A fixed version of a file, from a line where many kinds of code and ligatures follow each other. */
+const FILE = `${REPOSITORY}/blob/99a3a61ca15f75b41260dbe238204d6b0e458549/extensions/ipynb/src/helper.ts`;
+const FIRST_LINE = 8;
+
+const context = await chromium.launchPersistentContext("", {
+  channel: "chromium",
+  viewport: { width: 1120, height: 700 },
+  deviceScaleFactor: 1.5,
+  colorScheme: "dark",
+  ignoreDefaultArgs: ["--hide-scrollbars"],
+  args: [`--disable-extensions-except=${root}dist`, `--load-extension=${root}dist`],
+});
+
+context.setDefaultTimeout(15_000);
+
+try {
+  const file = await context.newPage();
+  await file.goto(FILE);
+  await file.locator(`#LC${FIRST_LINE}`).waitFor();
+  await file.waitForTimeout(2000);
+  // The bar above the code stays in place while the page scrolls below it.
+  await file.locator(`#LC${FIRST_LINE}`).evaluate((line) => window.scrollBy(0, line.getBoundingClientRect().top - 91));
+
+  const repository = await context.newPage();
+  await repository.goto(REPOSITORY);
+  await repository.waitForTimeout(2000);
+  // Leaves out the menu that GitHub only shows to visitors who are not signed in.
+  await repository.locator("main").evaluate((main) => window.scrollBy(0, main.getBoundingClientRect().top + 1));
+
+  const popup = await context.newPage();
+  // Fixed by the "key" in the manifest.
+  await popup.goto("chrome-extension://ldjcbohekfndokobnamhmpmefkbiahmn/popup.html");
+
+  const takePage = async (page, name, width, height) => {
+    await page.bringToFront();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `${images}/${name}.png`, clip: { x: 0, y: 0, width, height } });
+  };
+  const takeFile = (theme) => takePage(file, `file-${theme}`, 920, 460);
+  const takeRepository = (theme) => takePage(repository, `repository-${theme}`, 1120, 640);
+  const takePopup = async (name) => {
+    await popup.bringToFront();
+    await popup.mouse.move(0, 0);
+    await popup.waitForTimeout(500);
+    await popup.locator("main").screenshot({ path: `${images}/${name}.png` });
+  };
+  const openTab = (name) => popup.getByRole("tab", { name }).click();
+  const useTheme = async (name) => {
+    await openTab("Themes");
+    await popup.locator("#themes").getByRole("button", { name }).first().click();
+  };
+
+  for (const fixture of ["catppuccin", "dracula"]) {
+    await popup.setInputFiles("#file", `${root}tests/fixtures/${fixture}.vsix`);
+    await popup.locator("#themes").getByText(fixture === "dracula" ? "Dracula Theme Soft" : "Catppuccin Mocha").waitFor();
+  }
+  // With GitHub's own font.
+  await useTheme("Catppuccin Mocha");
+  await takePopup("popup-themes");
+  await takeFile("catppuccin-mocha");
+  await takeRepository("catppuccin-mocha");
+
+  await openTab("Code fonts");
+  for (const font of FONTS) {
+    await popup.locator("#add-font").click();
+    // The list fills up while the browser measures the fonts.
+    const choice = popup.locator("#installed").getByText(font, { exact: true });
+    await choice.waitFor().catch(() => {
+      throw new Error(`Install the font "${font}" to take the screenshots.`);
+    });
+    await choice.click();
+  }
+  // The font added last is in use.
+  await popup.locator("#ligatures").check();
+
+  await useTheme("Catppuccin Latte");
+  await openTab("Code fonts");
+  await takePopup("popup-fonts");
+  await takeFile("catppuccin-latte");
+  await takeRepository("catppuccin-latte");
+
+  await useTheme("Dracula Theme");
+  await openTab("Code fonts");
+  await popup.locator("#fonts").getByText(FONTS[0], { exact: true }).click();
+  await takeFile("dracula");
+  await takeRepository("dracula");
+  await popup.locator("#add-font").click();
+  await popup.locator("#installed").getByText(FONTS[0], { exact: true }).waitFor();
+  await takePopup("popup-add-font");
+} finally {
+  await context.close();
+}
+
+console.log("Took the screenshots in docs/images/");

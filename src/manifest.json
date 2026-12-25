@@ -1,16 +1,22 @@
 {
   "manifest_version": 3,
-  "name": "Hubcoat",
+  "name": "hubcoat",
   "version": "0.1.0",
   "minimum_chrome_version": "123",
-  "description": "Use VS Code color themes and your code font on GitHub.",
+  "description": "Give GitHub a fresh coat: your IDE's color theme and code font on github.com.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqfl70YjZbMOf4i/QZkNC7RnHLIKcEnsbGGRRYHH666tXc/p3PxBKRTAGeFjzFvYobHa9cO4osV33GhgNy1FmiMX/0aVXuZ6T9OF6WFNIy/OUR7xilR2tOcn3ZMRti1zPJ2fTE/HeZrnUcUjmMUfbDv5yGtnWFCfkENI7nG4N7G6Mbw/FBYsddbIx5+r38KD3mEKDQj9T67WaUR3UBnw2quHiS+k/X3T/BbbyhUjVa1TUZpM9xi/IvrffbAz4dT0mHSjqKtwF/omJDafoXlQJxDhdT9h2oEgoyhvdT5iZfPH8FONuBDQutuWhWPdtoSWeCi0uKLCg8SR27A4Ysc4eUwIDAQAB",
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
   "permissions": [
     "storage",
     "fontSettings"
   ],
   "action": {
-    "default_title": "Hubcoat",
+    "default_title": "hubcoat",
     "default_popup": "popup.html"
   },
   "content_scripts": [

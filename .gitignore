@@ -1,4 +1,5 @@
 openspec/
+CLAUDE.md
 node_modules/
 dist/
 test-results/

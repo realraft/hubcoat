@@ -27,6 +27,6 @@ async function rememberMode(): Promise<void> {
   try {
     await saveGitHubMode(storage, githubMode());
   } catch (error) {
-    console.error("Hubcoat could not save whether GitHub is light or dark.", error);
+    console.error("hubcoat could not save whether GitHub is light or dark.", error);
   }
 }
