@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, EXTENSION_ID, launch, test } from "./extension";
+import { expect, EXTENSION_ID, openProfile, test } from "./extension";
 import { activeThemes, background, DRACULA_PAGE, fakeGitHub, fixtureFile, GITHUB_LIGHT, LATTE_PAGE, theme, themes } from "./github";
 
 const file = (popup: Page) => popup.getByLabel("Import theme…");
@@ -204,14 +204,7 @@ test("every control has a name", async ({ popup }) => {
 
 test("keeps themes and the one in use, or none, after the browser restarts", async ({}, testInfo) => {
   const profile = testInfo.outputPath("profile");
-  const open = async () => {
-    const context = await launch(profile);
-    const popup = await context.newPage();
-    await popup.goto(`chrome-extension://${EXTENSION_ID}/popup.html`);
-    return { context, popup };
-  };
-
-  const before = await open();
+  const before = await openProfile(profile);
   await file(before.popup).setInputFiles(fixtureFile("catppuccin"));
   await theme(before.popup, "Latte").click();
   // The click shows right away, but the browser must not close before it is saved.
@@ -219,14 +212,14 @@ test("keeps themes and the one in use, or none, after the browser restarts", asy
   await expect.poll(() => saved(before.popup)).toContain("latte");
   await before.context.close();
 
-  const after = await open();
+  const after = await openProfile(profile);
   await expect(themes(after.popup)).toHaveCount(4);
   await expect(theme(after.popup, "Latte")).toHaveAttribute("aria-pressed", "true");
   await theme(after.popup, "Latte").click();
   await expect.poll(() => saved(after.popup)).toBeNull();
   await after.context.close();
 
-  const last = await open();
+  const last = await openProfile(profile);
   await expect(themes(last.popup)).toHaveCount(4);
   await expect(activeThemes(last.popup)).toHaveCount(0);
   await last.context.close();

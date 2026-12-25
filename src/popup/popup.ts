@@ -1,12 +1,12 @@
 import {
-  activateTheme, addFont, addThemes, type GitHubMode, loadGitHubMode, loadState, removeFont, removeTheme, setFont,
-  type State, upgrade,
+  activateTheme, addFont, addThemes, type GitHubMode, loadGitHubMode, loadState, rebuildCss, removeFont, removeTheme,
+  setFont, type State,
 } from "../storage";
 import { importFile } from "../theme/import";
-import { previewColors } from "../theme/preview";
 import { ImportError, type ImportResult, type Theme } from "../theme/types";
 import { LAST_COLORS_KEY, POPUP_VARIABLES, popupVariables } from "./colors";
 import { type InstalledFont, installedFonts, isInstalled } from "./installed";
+import { previewColors } from "./preview";
 
 const storage = chrome.storage.local;
 
@@ -62,7 +62,7 @@ searchInput.addEventListener("input", filterFonts);
 showAllBox.addEventListener("change", filterFonts);
 void run(async () => {
   githubMode = await loadGitHubMode(storage);
-  await upgrade(storage, isInstalled);
+  await rebuildCss(storage);
   return loadState(storage);
 }).finally(() => document.body.classList.remove("loading"));
 
@@ -169,8 +169,14 @@ async function run(change: () => Promise<State>): Promise<boolean> {
     await renderAfter(change);
     return true;
   } catch (error) {
-    await renderAfter(() => loadState(storage));
-    showStatus([{ text: errorText(error), problem: true }]);
+    let text = errorText(error);
+    try {
+      await renderAfter(() => loadState(storage));
+    } catch (error) {
+      console.error(error);
+      text = "Your themes and fonts could not be read. Close Hubcoat and open it again.";
+    }
+    showStatus([{ text, problem: true }]);
     return false;
   }
 }

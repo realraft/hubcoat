@@ -2,7 +2,7 @@
   "name": "hubcoat",
   "version": "0.1.0",
   "private": true,
-  "description": "Use VS Code color themes on GitHub.",
+  "description": "Use VS Code color themes and your code font on GitHub.",
   "license": "GPL-3.0-only",
   "type": "module",
   "scripts": {

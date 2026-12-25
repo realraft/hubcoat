@@ -13,6 +13,10 @@ export async function fixtureTheme(name: "catppuccin" | "dracula", label: string
   return imported.find(({ theme }) => theme.name === label)!.theme;
 }
 
+export function makeTheme(colors: Record<string, string>, type: Theme["type"] = "light"): Theme {
+  return { id: "a", name: "a", type, colors, tokenRules: [] };
+}
+
 export function jsonFile(content: unknown, name = "theme.json"): File {
   return new File([typeof content === "string" ? content : JSON.stringify(content)], name);
 }

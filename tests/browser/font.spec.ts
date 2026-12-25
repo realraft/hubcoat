@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./extension";
 import {
-  appliedFont, appliedTheme, background, CASCADIA, drawnFont, fakeGitHub, GITHUB_DARK, HACK, LATTE_PAGE, provideFont,
+  appliedFont, appliedTheme, background, CASCADIA, drawnFont, fakeGitHub, firstFonts, GITHUB_DARK, HACK, LATTE_PAGE, provideFont,
   rootStyle, setApplied,
 } from "./github";
 
@@ -59,10 +59,7 @@ const PAGE = `
   <code data-other>Fix <a class="markdown-title"><code data-other>npm test</code></a> in a commit's title</code>`;
 
 /** The first font of every marked element, without repeats. */
-const fontsOf = (page: Page, kind: "code" | "inline" | "other") =>
-  page.locator(`[data-${kind}]`).evaluateAll((elements) => [
-    ...new Set(elements.map((element) => getComputedStyle(element).fontFamily.split(",")[0]!.replaceAll('"', ""))),
-  ]);
+const fontsOf = async (page: Page, kind: "code" | "inline" | "other") => [...new Set(await firstFonts(page.locator(`[data-${kind}]`)))];
 
 const ligatures = (page: Page) =>
   page.locator("[data-code]").evaluateAll((elements) => [

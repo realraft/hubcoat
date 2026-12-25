@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import type { BrowserContext, Page } from "@playwright/test";
+import type { BrowserContext, Locator, Page } from "@playwright/test";
 import type { Applied } from "../../src/storage";
 import { buildCss, CSS_VERSION } from "../../src/theme/css";
 import type { FontSettings } from "../../src/theme/font";
@@ -78,6 +78,11 @@ export async function provideFont(page: Page, name = HACK, names = [name]): Prom
     const fonts = await Promise.all(names.map((name) => new FontFace(name, bytes).load()));
     for (const font of fonts) document.fonts.add(font);
   }, { names, data });
+}
+
+/** The first font that the CSS gives each of the elements. */
+export function firstFonts(elements: Locator): Promise<string[]> {
+  return elements.evaluateAll((all) => all.map((element) => getComputedStyle(element).fontFamily.split(",")[0]!.replaceAll('"', "")));
 }
 
 /** The font that the browser really draws an element's own text with, whatever the CSS says. */

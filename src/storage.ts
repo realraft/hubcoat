@@ -1,5 +1,5 @@
 import { buildCss, CSS_VERSION } from "./theme/css";
-import { type FontSettings, isFontName, NO_FONT } from "./theme/font";
+import { type FontSettings, NO_FONT } from "./theme/font";
 import type { Theme, ThemeType } from "./theme/types";
 
 export interface State {
@@ -14,7 +14,7 @@ export interface State {
 /** What GitHub pages need: finished CSS, so that they can show it without any further work. */
 export interface Applied {
   css: string;
-  /** Empty when there is only a font, so that GitHub keeps its own light or dark appearance. */
+  /** Null when there is only a font, so that GitHub keeps its own light or dark appearance. */
   type: ThemeType | null;
   version: number;
 }
@@ -32,9 +32,7 @@ const EMPTY: State = { themes: [], activeId: null, fonts: [], font: NO_FONT };
 
 export async function loadState(storage: StorageArea): Promise<State> {
   const { state } = await storage.get("state");
-  // Earlier versions had a separate setting for turning the active theme off.
-  const { enabled = true, ...saved } = (state ?? {}) as Partial<State> & { enabled?: boolean };
-  return { ...EMPTY, ...saved, ...(!enabled && { activeId: null }) };
+  return { ...EMPTY, ...(state as Partial<State> | undefined) };
 }
 
 /** Replaces themes imported before. The first new theme becomes active if none is. */
@@ -80,17 +78,8 @@ export async function removeFont(storage: StorageArea, name: string): Promise<St
   }));
 }
 
-/** Brings what an earlier version of the extension saved up to date. */
-export async function upgrade(storage: StorageArea, isInstalled: (font: string) => boolean): Promise<void> {
-  const { state } = await storage.get("state");
-  const { font, fonts } = (state ?? {}) as Partial<State>;
-  // The font used to be typed, and could be a list as in VS Code's "editor.fontFamily".
-  if (font && !fonts) {
-    const typed = font.family.split(",").map((name) => name.trim().replace(/^(["'])(.*)\1$/, "$2").trim());
-    const family = typed.find((name) => isFontName(name) && isInstalled(name)) ?? "";
-    await update(storage, (state) => ({ ...state, fonts: family ? [family] : [], font: { ...state.font, family } }));
-    return;
-  }
+/** Builds the saved CSS again if another version of the extension made it. */
+export async function rebuildCss(storage: StorageArea): Promise<void> {
   const { applied } = await storage.get(APPLIED_KEY);
   if (applied && (applied as Applied).version !== CSS_VERSION) await update(storage, (state) => state);
 }

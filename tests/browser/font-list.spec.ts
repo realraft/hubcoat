@@ -1,8 +1,8 @@
 import type { Page } from "@playwright/test";
-import { expect, launch, openPopup, test } from "./extension";
-import { background, CASCADIA, fakeGitHub, fixtureFile, GITHUB_DARK, HACK, LATTE_PAGE, provideFont, theme } from "./github";
+import { expect, openProfile, test } from "./extension";
+import { background, CASCADIA, fakeGitHub, firstFonts, fixtureFile, GITHUB_DARK, HACK, LATTE_PAGE, provideFont, theme } from "./github";
 
-const ARIAL = "Test Sans";
+const SANS = "Test Sans";
 const EVIL = `Evil"; } body { display: none } <b>`;
 
 const tab = (popup: Page, name: string) => popup.getByRole("tab", { name });
@@ -15,8 +15,6 @@ const addButton = (popup: Page) => popup.getByRole("button", { name: "Add fontâ€
 const search = (popup: Page) => popup.getByRole("searchbox", { name: "Search installed fonts" });
 const showAll = (popup: Page) => popup.getByRole("checkbox", { name: "Show all fonts" });
 const installed = (popup: Page) => popup.locator("#installed button:visible");
-const family = (popup: Page, selector: string) =>
-  popup.locator(selector).evaluateAll((elements) => elements.map((element) => getComputedStyle(element).fontFamily.split(",")[0]!.replaceAll('"', "")));
 const saveFails = (popup: Page) =>
   popup.evaluate(() => { chrome.storage.local.set = () => Promise.reject(new Error("Quota exceeded")); });
 
@@ -29,8 +27,8 @@ async function openFontTab(popup: Page): Promise<void> {
     // Drawn with an unequal width, by a font that is on every computer.
     document.fonts.add(new FontFace(sans, "local(Arial), local('Liberation Sans'), local('DejaVu Sans')"));
     chrome.fontSettings.getFontList = async () => names.map((fontId) => ({ fontId, displayName: fontId }));
-  }, { names: [HACK, "Not Really There", ARIAL, CASCADIA, "Marlett", EVIL, CASCADIA], sans: ARIAL });
-  await popup.evaluate((name) => document.fonts.load(`14px "${name}"`), ARIAL);
+  }, { names: [HACK, "Not Really There", SANS, CASCADIA, "Marlett", EVIL, CASCADIA], sans: SANS });
+  await popup.evaluate((name) => document.fonts.load(`14px "${name}"`), SANS);
   await tab(popup, "Font").click();
 }
 
@@ -47,7 +45,7 @@ async function openCode(popup: Page, mode?: string) {
   await page.evaluate(() => {
     document.body.innerHTML = `<pre class="react-code-text">a</pre><p class="markdown-body"><code>b</code></p>`;
   });
-  const first = (selector: string) => page.locator(selector).evaluate((element) => getComputedStyle(element).fontFamily.split(",")[0]!.replaceAll('"', ""));
+  const first = async (selector: string) => (await firstFonts(page.locator(selector)))[0]!;
   return { page, code: () => first(".react-code-text"), inlineCode: () => first(".markdown-body code") };
 }
 
@@ -76,7 +74,7 @@ test("adds, switches, turns off and removes fonts on an open GitHub page", async
   await expect.poll(code).toBe(CASCADIA);
   await expect(fonts(popup)).toHaveCount(2);
   await expect(font(popup, HACK)).toHaveAttribute("aria-pressed", "false");
-  expect(await family(popup, "#fonts .name")).toEqual([HACK, CASCADIA]);
+  expect(await firstFonts(popup.locator("#fonts .name"))).toEqual([HACK, CASCADIA]);
 
   await font(popup, HACK).click();
   await expect.poll(code).toBe(HACK);
@@ -105,13 +103,13 @@ test("offers installed fixed-width fonts by name, each in its own font", async (
   await expect(popup.getByText("Only fonts installed on this computer can be used.")).toBeVisible();
   await expect(tab(popup, "Font")).toBeHidden();
   await expect(installed(popup)).toHaveText([CASCADIA, HACK]);
-  expect(await family(popup, "#installed button:not([hidden] *) .name")).toEqual([CASCADIA, HACK]);
+  expect(await firstFonts(popup.locator("#installed button:not([hidden] *) .name"))).toEqual([CASCADIA, HACK]);
 
   // Missing fonts, symbols and names that could change the CSS are never offered.
   await showAll(popup).check();
-  await expect(installed(popup)).toHaveText([CASCADIA, HACK, ARIAL]);
-  await installed(popup).filter({ hasText: ARIAL }).click();
-  await expect(font(popup, ARIAL)).toHaveAttribute("aria-pressed", "true");
+  await expect(installed(popup)).toHaveText([CASCADIA, HACK, SANS]);
+  await installed(popup).filter({ hasText: SANS }).click();
+  await expect(font(popup, SANS)).toHaveAttribute("aria-pressed", "true");
 });
 
 test("searches installed fonts, and says what to do when one is missing", async ({ popup }) => {
@@ -125,7 +123,7 @@ test("searches installed fonts, and says what to do when one is missing", async 
   await expect(installed(popup)).toHaveCount(0);
   await expect(status(popup)).toContainText("No fixed-width font has this name");
   await showAll(popup).check();
-  await expect(installed(popup)).toHaveText([ARIAL]);
+  await expect(installed(popup)).toHaveText([SANS]);
 
   for (const text of ["Fira Code", EVIL, "</style><b>"]) {
     await search(popup).fill(text);
@@ -213,19 +211,6 @@ test("the page for adding a font can be used right away with 500 fonts", async (
   await expect(installed(popup)).toHaveCount(10);
 });
 
-test("a font typed in an earlier version is in the list and still in use", async ({ popup }) => {
-  await popup.evaluate(() => chrome.storage.local.set({
-    // Every browser has a font by one of these names.
-    state: { themes: [], activeId: null, font: { family: "'No Such Font 123', Arial, 'Liberation Sans', 'DejaVu Sans'", inline: true, ligatures: false } },
-  }));
-  await popup.reload();
-  await tab(popup, "Font").click();
-  await expect(fonts(popup)).toHaveCount(1);
-  await expect(fonts(popup)).toHaveAttribute("aria-pressed", "true");
-  await expect(fonts(popup)).toHaveText(/^(Arial|Liberation Sans|DejaVu Sans)$/);
-  await expect(inline(popup)).toBeChecked();
-});
-
 test("themes and fonts are independent", async ({ popup }) => {
   const { page, code } = await openCode(popup, "dark");
   await popup.bringToFront();
@@ -244,13 +229,7 @@ test("themes and fonts are independent", async ({ popup }) => {
 
 test("keeps the fonts and their settings after the browser restarts", async ({}, testInfo) => {
   const profile = testInfo.outputPath("profile");
-  const open = async () => {
-    const context = await launch(profile);
-    const popup = await context.newPage();
-    await openPopup(popup);
-    return { context, popup };
-  };
-  const before = await open();
+  const before = await openProfile(profile);
   await openFontTab(before.popup);
   await add(before.popup, HACK);
   await add(before.popup, CASCADIA);
@@ -260,7 +239,7 @@ test("keeps the fonts and their settings after the browser restarts", async ({},
     .toBe(true);
   await before.context.close();
 
-  const after = await open();
+  const after = await openProfile(profile);
   await openFontTab(after.popup);
   await expect(fonts(after.popup)).toHaveCount(2);
   await expect(font(after.popup, CASCADIA)).toHaveAttribute("aria-pressed", "true");

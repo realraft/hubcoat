@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { syntaxStyles } from "../../src/theme/github";
 import { buildPalette } from "../../src/theme/palette";
 import { findTokenStyle } from "../../src/theme/syntax";
-import { fixtureTheme } from "./helpers";
+import { fixtureTheme, makeTheme } from "./helpers";
 
 const rule = (scope: string, foreground?: string, fontStyle?: string) => ({ scopes: scope.split(","), foreground, fontStyle });
 
@@ -45,14 +45,14 @@ describe("GitHub syntax colors", () => {
   });
 
   test("keeps italic comments and low-contrast colors as they are", () => {
-    const palette = buildPalette({ id: "", name: "", type: "light", colors: { "editor.background": "#ffffff" }, tokenRules: [] });
+    const palette = buildPalette(makeTheme({ "editor.background": "#ffffff" }));
     const { variables, fontRules } = syntaxStyles([rule("comment", "#eeeeee", "italic")], palette);
     expect(variables["--prettylights-syntax-comment"]).toBe("#eeeeee");
     expect(fontRules).toEqual([{ selectors: [".pl-c"], declarations: { "font-style": "italic" } }]);
   });
 
   test("combines underline and strikethrough", () => {
-    const palette = buildPalette({ id: "", name: "", type: "light", colors: {}, tokenRules: [] });
+    const palette = buildPalette(makeTheme({}));
     const { fontRules } = syntaxStyles([rule("comment", "#111111", "underline strikethrough")], palette);
     expect(fontRules[0]!.declarations).toEqual({ "text-decoration-line": "underline line-through" });
   });

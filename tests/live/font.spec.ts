@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../browser/extension";
-import { appliedFont, drawnFont, HACK, provideFont, setApplied } from "../browser/github";
+import { appliedFont, drawnFont, firstFonts, HACK, provideFont, setApplied } from "../browser/github";
 import { PAGES } from "./pages";
 
 const CHECKS = {
@@ -11,10 +11,7 @@ const CHECKS = {
   issue: { code: ".markdown-body pre", rows: ".markdown-body pre", other: ".commit-link tt, [class*=commitHashLink]" },
 };
 
-const fonts = (page: Page, selector: string) =>
-  page.locator(selector).evaluateAll((elements) => [
-    ...new Set(elements.map((element) => getComputedStyle(element).fontFamily.split(",")[0]!.replaceAll('"', ""))),
-  ]);
+const fonts = async (page: Page, selector: string) => [...new Set(await firstFonts(page.locator(selector)))];
 const heights = (page: Page, selector: string) =>
   page.locator(selector).evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().height));
 
