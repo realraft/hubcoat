@@ -68,6 +68,11 @@ try {
     await popup.setInputFiles("#file", `${root}tests/fixtures/${fixture}.vsix`);
     await popup.locator("#themes").getByText(fixture === "dracula" ? "Dracula Theme Soft" : "Catppuccin Mocha").waitFor();
   }
+  // With GitHub's own font.
+  await useTheme("Catppuccin Mocha");
+  await takePopup("popup-themes");
+  await takeFile("catppuccin-mocha");
+
   await openTab("Code fonts");
   for (const font of FONTS) {
     await popup.locator("#add-font").click();
@@ -78,11 +83,8 @@ try {
     });
     await choice.click();
   }
+  // The font added last is in use.
   await popup.locator("#ligatures").check();
-
-  await useTheme("Catppuccin Mocha");
-  await takePopup("popup-themes");
-  await takeFile("catppuccin-mocha");
 
   await useTheme("Catppuccin Latte");
   await openTab("Code fonts");
@@ -91,9 +93,10 @@ try {
   await takeRepository("catppuccin-latte");
 
   await useTheme("Dracula Theme");
+  await openTab("Code fonts");
+  await popup.locator("#fonts").getByText(FONTS[0], { exact: true }).click();
   await takeFile("dracula");
   await takeRepository("dracula");
-  await openTab("Code fonts");
   await popup.locator("#add-font").click();
   await popup.locator("#installed").getByText(FONTS[0], { exact: true }).waitFor();
   await takePopup("popup-add-font");

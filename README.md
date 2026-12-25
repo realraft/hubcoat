@@ -41,31 +41,25 @@
 
 ## See the difference
 
-The same file in GitHub's own dark theme and in three VS Code themes. The themed ones also use Cascadia Code with ligatures.
+The same file in GitHub's own dark theme and in three VS Code themes, each with a different code font.
 
 **GitHub's own dark theme**
 
 ![A TypeScript file on GitHub in GitHub's own dark colors and font](docs/images/file-github-dark.png)
 
-**Catppuccin Mocha**
+**Catppuccin Mocha** with GitHub's own font
 
-![The same file in the colors of Catppuccin Mocha, where ===, !== and => are each drawn as one symbol](docs/images/file-catppuccin-mocha.png)
+![The same file in the colors of Catppuccin Mocha](docs/images/file-catppuccin-mocha.png)
 
-**Catppuccin Latte**
+**Catppuccin Latte** with Cascadia Code and ligatures
 
-![The same file in the colors of Catppuccin Latte](docs/images/file-catppuccin-latte.png)
-
-**Dracula**
-
-![The same file in the colors of Dracula](docs/images/file-dracula.png)
-
-### The main page of a repository
-
-**Catppuccin Latte**
+![The same file in the colors of Catppuccin Latte, where ===, !== and => are each drawn as one symbol](docs/images/file-catppuccin-latte.png)
 
 ![The main page of the vscode repository in the colors of Catppuccin Latte](docs/images/repository-catppuccin-latte.png)
 
-**Dracula**
+**Dracula** with Hack Nerd Font Mono
+
+![The same file in the colors of Dracula and in Hack Nerd Font Mono](docs/images/file-dracula.png)
 
 ![The main page of the vscode repository in the colors of Dracula](docs/images/repository-dracula.png)
 
