@@ -15,7 +15,8 @@ const font = (popup: Page, name: string) => fonts(popup).filter({ hasText: name 
 const inline = (popup: Page) => popup.getByRole("checkbox", { name: "Use for inline code" });
 const ligatures = (popup: Page) => popup.getByRole("checkbox", { name: "Ligatures" });
 const noLigatures = (popup: Page) => popup.getByText("Not in this font");
-const status = (popup: Page) => popup.getByRole("status");
+const status = (popup: Page) => popup.locator("#status");
+const installedNote = (popup: Page) => popup.getByRole("region", { name: "Add a code font" }).getByRole("status");
 const addButton = (popup: Page) => popup.getByRole("button", { name: "Add font…" });
 const search = (popup: Page) => popup.getByRole("searchbox", { name: "Search installed fonts" });
 const onlyFixedWidth = (popup: Page) => popup.getByRole("checkbox", { name: "Only show fixed-width fonts Recommended" });
@@ -34,7 +35,7 @@ async function openFontTab(popup: Page): Promise<void> {
     chrome.fontSettings.getFontList = async () => names.map((fontId) => ({ fontId, displayName: fontId }));
   }, { names: [HACK, "Not Really There", SANS, CASCADIA, "Marlett", EVIL, CASCADIA], sans: SANS });
   await popup.evaluate((name) => document.fonts.load(`14px "${name}"`), SANS);
-  await tab(popup, "Fonts").click();
+  await tab(popup, "Code fonts").click();
 }
 
 async function add(popup: Page, name: string): Promise<void> {
@@ -56,7 +57,7 @@ async function openCode(popup: Page, mode?: string) {
 
 test("starts empty, and explains how to add a font", async ({ popup }) => {
   await openFontTab(popup);
-  await expect(popup.getByText(/Add a font to use it for code/)).toBeVisible();
+  await expect(popup.getByText(/Add a font for code on GitHub/)).toBeVisible();
   await expect(fonts(popup)).toHaveCount(0);
   await expectInUse(githubFont(popup));
   await expect(githubFont(popup)).toHaveText(/\S.*GitHub default$/);
@@ -73,7 +74,7 @@ test("adds, switches and removes fonts on an open GitHub page, and returns to Gi
   await add(popup, HACK);
   await expect(status(popup)).toBeEmpty();
   await expect.poll(code).toBe(HACK);
-  await expect(popup.getByText(/Add a font to use it for code/)).toBeHidden();
+  await expect(popup.getByText(/Add a font for code on GitHub/)).toBeHidden();
   await expect(inline(popup)).not.toBeChecked();
   await inline(popup).check();
   await expect.poll(inlineCode).toBe(HACK);
@@ -112,11 +113,12 @@ test("adds, switches and removes fonts on an open GitHub page, and returns to Gi
 
 test("offers installed fixed-width fonts by name, each in its own font", async ({ popup }) => {
   await openFontTab(popup);
-  const place = await tab(popup, "Fonts").boundingBox();
+  const header = () => popup.locator("header:visible").boundingBox();
+  const before = await header();
   await addButton(popup).click();
   await expect(popup.getByText("Only fonts installed on this computer can be used.")).toBeVisible();
-  await expect(tab(popup, "Fonts")).toBeHidden();
-  expect(await popup.getByRole("button", { name: "Back" }).boundingBox()).toEqual(place);
+  await expect(tab(popup, "Code fonts")).toBeHidden();
+  expect(await header()).toEqual(before);
   await expect(onlyFixedWidth(popup)).toBeChecked();
   await expect(installed(popup)).toHaveText([CASCADIA, HACK]);
   expect(await firstFonts(popup.locator("#installed button:not([hidden] *) .name"))).toEqual([CASCADIA, HACK]);
@@ -136,26 +138,26 @@ test("searches installed fonts, and says what to do when one is missing", async 
   await addButton(popup).click();
   await search(popup).fill("nerd");
   await expect(installed(popup)).toHaveText([HACK]);
-  await expect(status(popup)).toBeEmpty();
+  await expect(installedNote(popup)).toBeEmpty();
 
   await search(popup).fill("sans");
   await expect(installed(popup)).toHaveCount(0);
-  await expect(status(popup)).toContainText("No fixed-width font has this name");
+  await expect(installedNote(popup)).toContainText("No fixed-width font has this name");
   await onlyFixedWidth(popup).uncheck();
   await expect(installed(popup)).toHaveText([SANS]);
 
   for (const text of ["Fira Code", EVIL, "</style><b>"]) {
     await search(popup).fill(text);
     await expect(installed(popup)).toHaveCount(0);
-    await expect(status(popup)).toContainText("Install the font on this computer first");
+    await expect(installedNote(popup)).toContainText("Install the font on this computer first");
   }
   await expect(search(popup)).toBeVisible();
 
   // Opening it again starts over.
   await popup.getByRole("button", { name: "Back" }).click();
-  await expect(status(popup)).toBeEmpty();
   await addButton(popup).click();
   await expect(search(popup)).toHaveValue("");
+  await expect(installedNote(popup)).toBeEmpty();
   await expect(installed(popup)).toHaveText([CASCADIA, HACK]);
 });
 
@@ -209,7 +211,7 @@ test("the sample shows the font, its ligatures and the theme's colors and italic
   await expect(sample).toHaveCSS("font-family", original);
   await tab(popup, "Themes").click();
   await githubColors(popup).click();
-  await tab(popup, "Fonts").click();
+  await tab(popup, "Code fonts").click();
   await expect(popup.locator("#sample .pl-en")).toHaveCSS("font-style", "normal");
   await expect(popup.locator("#sample .pl-en")).toHaveCSS("color", "rgb(102, 57, 186)");
 });
@@ -223,7 +225,7 @@ test("marks a font that is no longer installed", async ({ popup }) => {
   await add(popup, name);
   await expect(popup.getByText("Not installed")).toHaveCount(0);
   await popup.reload();
-  await tab(popup, "Fonts").click();
+  await tab(popup, "Code fonts").click();
   await expect(font(popup, name)).toContainText("Not installed");
   await expect(ligatures(popup)).toBeEnabled();
 });
@@ -245,20 +247,23 @@ test("says when the installed fonts cannot be listed", async ({ popup }) => {
   await openFontTab(popup);
   await popup.evaluate(() => { chrome.fontSettings.getFontList = () => Promise.reject(new Error("No fonts")); });
   await addButton(popup).click();
-  await expect(status(popup)).toContainText("could not be listed");
+  await expect(installedNote(popup)).toContainText("could not be listed");
 });
 
 test("lists the fonts of this computer", async ({ popup }) => {
-  await tab(popup, "Fonts").click();
+  await tab(popup, "Code fonts").click();
   await addButton(popup).click();
   await onlyFixedWidth(popup).uncheck();
   await expect(installed(popup).first()).toBeVisible();
 });
 
-test("the page for adding a font can be used right away with 500 fonts", async ({ popup }) => {
+test("the page for adding a font can be used right away with 500 fonts, which squeeze nothing", async ({ popup }) => {
   const names = Array.from({ length: 500 }, (_, index) => `Font ${String(index).padStart(3, "0")}`);
   await openFontTab(popup);
   await provideFont(popup, CASCADIA, names);
+  const header = () => popup.locator("header:visible").boundingBox();
+  const listTop = async () => (await popup.locator("#installed").boundingBox())!.y;
+  const before = await header();
   const times = await popup.evaluate(async (names) => {
     chrome.fontSettings.getFontList = async () => names.map((fontId) => ({ fontId, displayName: fontId }));
     const start = performance.now();
@@ -274,8 +279,11 @@ test("the page for adding a font can be used right away with 500 fonts", async (
   }, names);
   expect(times.first).toBeLessThan(500);
   expect(times.longest).toBeLessThan(500);
-  await search(popup).fill("Font 49");
-  await expect(installed(popup)).toHaveCount(10);
+  expect(await header()).toEqual(before);
+  const top = await listTop();
+  await search(popup).fill("Font 499");
+  await expect(installed(popup)).toHaveCount(1);
+  expect(await listTop()).toBe(top);
 });
 
 test("themes and fonts are independent", async ({ popup }) => {
@@ -320,7 +328,7 @@ test("works with only the keyboard, and keeps the focus where the user is", asyn
   await openFontTab(popup);
   await tab(popup, "Themes").click();
   await press("ArrowRight");
-  await expect(tab(popup, "Fonts")).toBeFocused();
+  await expect(tab(popup, "Code fonts")).toBeFocused();
   await press("Tab");
   await expect(githubFont(popup)).toBeFocused();
   await press("Tab");
@@ -331,7 +339,7 @@ test("works with only the keyboard, and keeps the focus where the user is", asyn
   await press("Shift+Tab");
   await press("Space");
   await expect(addButton(popup)).toBeFocused();
-  await expect(tab(popup, "Fonts")).toHaveAttribute("aria-selected", "true");
+  await expect(tab(popup, "Code fonts")).toHaveAttribute("aria-selected", "true");
 
   await press("Enter");
   await expect(installed(popup)).toHaveCount(2);
@@ -378,15 +386,15 @@ test("every control has a name", async ({ popup }) => {
   await addButton(popup).click();
   await expect(installed(popup)).toHaveCount(2);
   await named(5);
-  await expect(popup.getByRole("region", { name: "Add a font" })).toBeVisible();
+  await expect(popup.getByRole("region", { name: "Add a code font" })).toBeVisible();
   await expect(search(popup)).toHaveAccessibleDescription("Only fonts installed on this computer can be used.");
 });
 
 test("tabs start on the themes, and arrow keys move between them", async ({ popup }) => {
   await expect(popup.getByRole("tabpanel", { name: "Themes" })).toBeVisible();
-  await expect(popup.getByRole("tabpanel", { name: "Fonts" })).toBeHidden();
+  await expect(popup.getByRole("tabpanel", { name: "Code fonts" })).toBeHidden();
   await tab(popup, "Themes").focus();
-  for (const [key, name] of [["ArrowRight", "Fonts"], ["ArrowLeft", "Themes"], ["End", "Fonts"], ["Home", "Themes"], ["ArrowLeft", "Fonts"]] as const) {
+  for (const [key, name] of [["ArrowRight", "Code fonts"], ["ArrowLeft", "Themes"], ["End", "Code fonts"], ["Home", "Themes"], ["ArrowLeft", "Code fonts"]] as const) {
     await popup.keyboard.press(key);
     await expect(tab(popup, name)).toBeFocused();
     await expect(popup.getByRole("tabpanel", { name })).toBeVisible();

@@ -43,7 +43,7 @@ Microsoft describes this under [Common questions](https://code.visualstudio.com/
 
 ### Use your editor's font for code
 
-The popup's **Fonts** tab changes the font of code on GitHub, with or without a theme: files, blame, diffs, code blocks and the code editor. Everything else keeps GitHub's fonts.
+The popup's **Code fonts** tab changes the font of code on GitHub, with or without a theme: files, blame, diffs, code blocks and the code editor. Everything else keeps GitHub's fonts.
 
 1. Choose **Add font…**. The page that opens lists the fixed-width fonts installed on your computer, each in its own font. Search for one, or turn off **Only show fixed-width fonts** to see the others too.
 2. Click a font. It joins your list and is used right away.

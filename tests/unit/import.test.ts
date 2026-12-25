@@ -40,7 +40,7 @@ describe("standalone files", () => {
       jsonFile({
         colors: { ...BACKGROUND, "panel.border": "", "input.background": "#fff;} body { display: none", focusBorder: null },
         tokenColors: [
-          { scope: "comment", settings: { foreground: "#445566", fontStyle: "normal" } },
+          { scope: "comment", settings: { foreground: "#445566", fontStyle: "regular wavy" } },
           { scope: "string", settings: { foreground: "blue" } },
           { scope: [], settings: { foreground: "#ff0000" } },
           "nonsense",
@@ -102,11 +102,11 @@ describe("packages", () => {
     expect(imported[3]!.theme.colors["editor.background"]).toBe("#eff1f5");
   });
 
-  test("imports both Dracula themes despite their unrecognized font styles", async () => {
+  test("imports both Dracula themes, and does not count their normal and regular font styles as skipped", async () => {
     const { imported, failed } = await importFile(fixture("dracula"));
     expect(failed).toEqual([]);
     expect(imported.map(({ theme }) => theme.name)).toEqual(["Dracula Theme", "Dracula Theme Soft"]);
-    expect(imported[0]!.skipped).toBeGreaterThan(0);
+    expect(imported.map(({ skipped }) => skipped)).toEqual([0, 0]);
   });
 
   test("uses localized names, then the theme's own name", async () => {

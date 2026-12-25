@@ -19,6 +19,7 @@ const themeList = element("themes");
 const fontList = element("fonts");
 const importButton = element<HTMLButtonElement>("import");
 const fileInput = element<HTMLInputElement>("file");
+const importLabel = importButton.textContent;
 const inlineBox = element<HTMLInputElement>("inline");
 const ligaturesBox = element<HTMLInputElement>("ligatures");
 const sample = element("sample");
@@ -27,6 +28,8 @@ const picker = element("font-picker");
 const searchInput = element<HTMLInputElement>("search");
 const fixedWidthBox = element<HTMLInputElement>("only-fixed-width");
 const installedList = element("installed");
+const installedNote = element("installed-note");
+const message = element("message");
 const status = element("status");
 
 let githubMode: GitHubMode = "auto";
@@ -65,6 +68,9 @@ element("back").addEventListener("click", () => {
   closePicker();
   addFontButton.focus();
 });
+message.addEventListener("animationend", ({ animationName }) => {
+  if (animationName === "expire") showStatus([]);
+});
 searchInput.addEventListener("input", filterFonts);
 fixedWidthBox.addEventListener("change", filterFonts);
 void run(async () => {
@@ -98,6 +104,14 @@ function showSelected(list: HTMLElement): void {
   list.querySelector("[aria-current=true]")?.scrollIntoView({ block: "nearest", inline: "start" });
 }
 
+/** Scrolls the new themes into view, as far as they fit. That they are in the list says that the import worked. */
+function showImported(themes: Theme[]): void {
+  const ids = new Set(themes.map(({ id }) => id));
+  const rows = [...themeList.querySelectorAll("li")].filter((row) => ids.has(row.dataset.theme!));
+  const inUse = rows.find((row) => row.querySelector("[aria-current=true]"));
+  for (const row of [rows.at(-1), rows[0], inUse]) row?.scrollIntoView({ block: "nearest" });
+}
+
 async function openPicker(): Promise<void> {
   element("library").hidden = true;
   addFontButton.hidden = true;
@@ -107,6 +121,7 @@ async function openPicker(): Promise<void> {
   found = [];
   installedList.replaceChildren();
   installedList.hidden = true;
+  installedNote.textContent = "";
   showStatus([]);
   searchInput.focus();
 
@@ -124,7 +139,7 @@ async function openPicker(): Promise<void> {
   } catch (error) {
     if (signal.aborted) return;
     console.error(error);
-    showStatus([{ text: "The fonts on this computer could not be listed.", problem: true }]);
+    installedNote.textContent = "The fonts on this computer could not be listed.";
   }
 }
 
@@ -146,9 +161,9 @@ function filterFonts(): void {
   for (const entry of found) entry.row.hidden = !shown.has(entry);
   installedList.hidden = shown.size === 0;
   // While fonts are still being added, a match can follow.
-  if (shown.size > 0 || searching) showStatus([]);
-  else if (matches.length > 0) showStatus([{ text: "No fixed-width font has this name. Turn off the option above to see others." }]);
-  else showStatus([{ text: "No installed font has this name. Install the font on this computer first, then add it here." }]);
+  if (shown.size > 0 || searching) installedNote.textContent = "";
+  else if (matches.length > 0) installedNote.textContent = "No fixed-width font has this name. Turn off the option above to see others.";
+  else installedNote.textContent = "No installed font has this name. Install the font on this computer first, then add it here.";
 }
 
 function installedRow(name: string): HTMLElement {
@@ -166,18 +181,19 @@ function installedRow(name: string): HTMLElement {
 
 async function importTheme(file: File): Promise<void> {
   importButton.disabled = true;
-  showStatus([{ text: "Importing…" }]);
+  importButton.textContent = "Importing…";
+  showStatus([]);
   try {
     const result = await importFile(file);
-    if (result.imported.length > 0) {
-      await renderAfter(() => addThemes(storage, result.imported.map(({ theme }) => theme)));
-    }
-    showStatus(describe(result));
-    showSelected(themeList);
+    const themes = result.imported.map(({ theme }) => theme);
+    if (themes.length > 0) await renderAfter(() => addThemes(storage, themes));
+    showStatus(problems(result));
+    showImported(themes);
   } catch (error) {
     showStatus([{ text: errorText(error), problem: true }]);
   } finally {
     importButton.disabled = false;
+    importButton.textContent = importLabel;
     // Lets the same file be chosen again.
     fileInput.value = "";
     importButton.focus();
@@ -287,13 +303,15 @@ function githubColorsRow(selected: boolean): HTMLElement {
 }
 
 function themeRow(theme: Theme, index: number, selected: boolean): HTMLElement {
-  return row({
+  const item = row({
     id: `theme-${index}`,
     content: [preview(previewColors(theme)), itemName(theme.name), note(theme.type === "light" ? "Light" : "Dark")],
     selected,
     select: () => activateTheme(storage, theme.id),
     removal: { name: theme.name, remove: () => removeTheme(storage, theme.id), addButton: importButton },
   });
+  item.dataset.theme = theme.id;
+  return item;
 }
 
 function githubFontRow(selected: boolean): HTMLElement {
@@ -346,15 +364,19 @@ function row({ id, content, selected, select, removal }: Row): HTMLElement {
 }
 
 function removeButton(rowId: string, { name, remove, addButton }: NonNullable<Row["removal"]>): HTMLElement {
-  const button = create("button", { type: "button", className: "remove", id: `remove-${rowId}`, title: "Remove" });
+  const button = create("button", { type: "button", className: "icon-button remove", id: `remove-${rowId}`, title: "Remove" });
   button.setAttribute("aria-label", `Remove ${name}`);
-  button.append(element<HTMLTemplateElement>("remove-icon").content.cloneNode(true));
+  button.append(cross());
   button.addEventListener("click", async () => {
     if (!(await run(remove))) return;
     // Focus moves to the row that took this one's place.
     if (!document.getElementById(button.id)) addButton.focus();
   });
   return button;
+}
+
+function cross(): Node {
+  return element<HTMLTemplateElement>("cross").content.cloneNode(true);
 }
 
 function itemName(name: string): HTMLElement {
@@ -386,12 +408,9 @@ function preview({ menuBar, page, dots }: Preview): HTMLElement {
   return tile;
 }
 
-function describe({ imported, failed }: ImportResult): Message[] {
+/** What did not work in an import. The rest can be seen in the list. */
+function problems({ imported, failed }: ImportResult): Message[] {
   const messages: Message[] = [];
-  if (imported.length === 1) messages.push({ text: `Imported ${imported[0]!.theme.name}.` });
-  if (imported.length > 1) {
-    messages.push({ text: `Imported ${imported.length} themes: ${imported.map(({ theme }) => theme.name).join(", ")}.` });
-  }
   for (const { theme, skipped, notes } of imported) {
     if (skipped > 0) {
       const values = skipped === 1 ? "1 unusable value was" : `${skipped} unusable values were`;
@@ -409,10 +428,17 @@ function errorText(error: unknown): string {
   return "Your changes could not be saved. Nothing was changed.";
 }
 
+/** Shows a warning sign with the messages, for a few seconds or until the user does something else. */
 function showStatus(messages: Message[]): void {
-  status.replaceChildren(
-    ...messages.map(({ text, problem }) => create("p", { textContent: text, className: problem ? "problem" : "" })),
-  );
+  document.getElementById("warning")?.remove();
+  status.replaceChildren(...messages.map(({ text }) => create("p", { textContent: text })));
+  if (messages.length === 0) return;
+  // A new sign each time, so that its time starts again.
+  message.prepend(element<HTMLTemplateElement>("warning-sign").content.cloneNode(true));
+  const sign = element("warning");
+  sign.classList.toggle("problem", messages.some(({ problem }) => problem));
+  // A click would leave the focus on the sign, and its text open. The keyboard can still get there.
+  sign.addEventListener("mousedown", (event) => event.preventDefault());
 }
 
 function create<K extends keyof HTMLElementTagNameMap>(

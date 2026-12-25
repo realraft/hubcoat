@@ -14,6 +14,8 @@
   --control-transparent-bgColor-hover: light-dark(#818b981a, #656c7633);
   --menuBar-bgColor: light-dark(#f6f8fa, #010409);
   --menuBar-fgColor: light-dark(#1f2328, #f0f6fc);
+  --menuBar-fgColor-attention: light-dark(#9a6700, #d29922);
+  --menuBar-fgColor-danger: light-dark(#d1242f, #f85149);
   --button-primary-bgColor-rest: light-dark(#1f883d, #238636);
   --button-primary-bgColor-hover: light-dark(#1c8139, #29903b);
   --button-primary-fgColor-rest: #ffffff;
@@ -65,9 +67,12 @@ main {
 
 /* Looks like the menu bar at the top of GitHub, from edge to edge. */
 header {
+  position: relative;
   display: flex;
+  flex: none;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
+  height: 32px;
   margin: 0 -16px;
   padding: 8px 16px;
   border-bottom: 1px solid var(--borderColor-default);
@@ -95,22 +100,18 @@ button {
   cursor: pointer;
 }
 
-[role="tablist"],
-#back {
+[role="tablist"] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-left: auto;
   border-radius: 6px;
   background: color-mix(in srgb, var(--menuBar-fgColor) 12%, var(--menuBar-bgColor));
 }
 
-[role="tablist"] {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-}
-
-/* The same width for both, so that they stay in place when the bold one changes. The back button takes the place of the second. */
-[role="tab"],
-#back {
+/* The same width for both, so that they stay in place when the bold one changes. */
+[role="tab"] {
   box-sizing: border-box;
-  width: 88px;
+  width: 96px;
   height: 32px;
   border: 1px solid transparent;
 }
@@ -120,6 +121,20 @@ button {
   background: var(--bgColor-default);
   color: var(--fgColor-default);
   font-weight: 600;
+}
+
+/* The arrow lines up with what is below the title. */
+#back {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: -8px;
+}
+
+/* As strong as the bold title beside it. */
+#back path {
+  stroke-width: 1.5;
 }
 
 #back:hover {
@@ -133,6 +148,7 @@ input {
 
 .check {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 8px;
   height: 32px;
@@ -167,18 +183,55 @@ input[type="search"] {
   font-size: 12px;
 }
 
+/* Wider than what is above and below it by the scrollbar, which is beside the rows and not on them. */
+.list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-right: -12px;
+}
+
+.list:has(> [hidden]) {
+  display: none;
+}
+
+/* The frame lies over the rows, because they scroll and it does not. The shadow hides their corners outside it. */
+.list::after {
+  position: absolute;
+  inset: 0 12px 0 0;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 6px;
+  box-shadow: 0 0 0 2px var(--bgColor-default);
+  content: "";
+  pointer-events: none;
+}
+
+/* The padding is the room for the frame. */
 ul {
   min-height: 0;
   margin: 0;
-  padding: 0;
+  padding: 1px;
   overflow: hidden auto;
-  border: 1px solid var(--borderColor-default);
-  border-radius: 6px;
   list-style: none;
-  scrollbar-width: thin;
 }
 
-/* As wide as a list without a scrollbar. The padding is the scrollbar's place, so rows look the same with one. */
+/* Drawn here, because the system can hide scrollbars until something is scrolled. It is only there when there is more to see. */
+::-webkit-scrollbar {
+  width: 12px;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentcolor 50%, transparent) content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, currentcolor 75%, transparent);
+}
+
+/* As wide as the frame, with or without a scrollbar. */
 li {
   box-sizing: border-box;
   display: flex;
@@ -228,7 +281,7 @@ li:has([aria-current="true"]) {
   margin-left: auto;
 }
 
-.remove {
+.icon-button {
   display: grid;
   flex: none;
   place-items: center;
@@ -247,9 +300,11 @@ li:has([aria-current="true"]) {
   color: var(--fgColor-danger);
 }
 
-.remove path {
+path {
+  fill: none;
   stroke: currentColor;
   stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .preview {
@@ -330,21 +385,93 @@ li :focus-visible {
   outline-offset: -2px;
 }
 
-/* Long reports about an import scroll, so that the list keeps some room. */
-#status {
-  flex: none;
-  max-height: 96px;
-  overflow-y: auto;
-  overflow-wrap: anywhere;
-}
-
-/* Takes no room and no gap. Hiding it instead would keep screen readers from announcing the next message. */
-#status:empty {
+/* Takes no room and no gap. Hiding it instead would keep screen readers from announcing the next text. */
+#installed-note:empty {
   position: absolute;
 }
 
-#status .problem {
-  color: var(--fgColor-danger);
+/* A sign beside the title, with its text below the bar while the mouse or the focus is on it. Nothing else moves. */
+#message {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+}
+
+#warning {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--menuBar-fgColor-attention);
+  cursor: default;
+  animation: expire 10s forwards;
+}
+
+/* Not the button itself, whose edges would move under the mouse. */
+#warning svg {
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+#warning.problem {
+  color: var(--menuBar-fgColor-danger);
+}
+
+#warning path {
+  stroke-width: 1.5;
+}
+
+/* The time does not run while someone reads, but the sign still pulses. */
+#message:is(:hover, :focus-within) #warning {
+  animation-play-state: paused;
+}
+
+@keyframes pulse {
+  50% {
+    transform: scale(1.15);
+  }
+}
+
+/* popup.ts removes the message when this ends. */
+@keyframes expire {
+  97% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #warning svg {
+    animation: none;
+  }
+}
+
+/* In the page's colors the other way around. Only transparent at first, so that screen readers announce it. */
+#status {
+  position: absolute;
+  z-index: 1;
+  top: 40px;
+  left: 16px;
+  box-sizing: border-box;
+  max-width: 368px;
+  max-height: 160px;
+  padding: 8px 12px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  /* Only seen in the high-contrast mode of Windows, which removes the other colors. */
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--fgColor-default);
+  box-shadow: 0 4px 16px #00000080;
+  color: var(--bgColor-default);
+  opacity: 0;
+  pointer-events: none;
+}
+
+#message:is(:hover, :focus-within) #status:not(:empty) {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 /* High-contrast mode removes background colors and shadows. */

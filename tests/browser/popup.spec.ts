@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, EXTENSION_ID, openProfile, test } from "./extension";
 import {
   background, DRACULA_PAGE, expectInUse, fakeGitHub, fixtureFile, GITHUB_DARK, GITHUB_LIGHT, githubColors, LATTE_PAGE, theme, themes,
@@ -21,8 +21,9 @@ test("explains what to do before anything is imported", async ({ popup }) => {
 
 test("imports a package, lists its themes and activates the first", async ({ popup }) => {
   await file(popup).setInputFiles(fixtureFile("catppuccin"));
-  await expect(status(popup)).toContainText("Imported 4 themes");
   await expect(popup.getByRole("listitem")).toHaveText([/GitHub default/, /Frappé.*Dark/, /Latte.*Light/, /Macchiato.*Dark/, /Mocha.*Dark/]);
+  await expect(importButton(popup)).toBeEnabled();
+  await expect(status(popup)).toBeEmpty();
   await expectInUse(theme(popup, "Mocha"));
   await expect(popup.getByText(/Import a VS Code theme/)).toBeHidden();
 });
@@ -86,7 +87,6 @@ test("imports, switches and removes themes on an open GitHub page, and returns t
   await file(popup).setInputFiles(fixtureFile("dracula"));
   await shows(DRACULA_PAGE);
   await file(popup).setInputFiles(fixtureFile("catppuccin"));
-  await expect(status(popup)).toContainText("Imported 4 themes");
   await expect(themes(popup)).toHaveCount(6);
   await expectInUse(theme(popup, "Dracula Theme Dark"));
   await shows(DRACULA_PAGE);
@@ -145,7 +145,7 @@ test("importing the same package again updates it without duplicates", async ({ 
   await file(popup).setInputFiles(fixtureFile("catppuccin"));
   await theme(popup, "Latte").click();
   await file(popup).setInputFiles(fixtureFile("catppuccin"));
-  await expect(status(popup)).toContainText("Imported 4 themes");
+  await expect(importButton(popup)).toBeFocused();
   await expect(themes(popup)).toHaveCount(4);
   await expectInUse(theme(popup, "Latte"));
 });
@@ -153,14 +153,130 @@ test("importing the same package again updates it without duplicates", async ({ 
 test("reports skipped values, unusable files and unsupported types", async ({ popup }) => {
   const colors = { "editor.background": "#ffffff", a: "", b: "red" };
   await file(popup).setInputFiles(json("Mine.json", { colors }));
-  await expect(status(popup)).toContainText("Imported Mine.");
-  await expect(status(popup)).toContainText("Mine: 2 unusable values were skipped.");
+  await expect(status(popup)).toHaveText("Mine: 2 unusable values were skipped.");
+  await expect(theme(popup, "Mine")).toBeVisible();
 
   await file(popup).setInputFiles(json("settings.json", { version: 1 }));
   await expect(status(popup)).toContainText("not a color theme");
   await file(popup).setInputFiles({ name: "theme.txt", mimeType: "text/plain", buffer: Buffer.from("x") });
   await expect(status(popup)).toContainText("Choose a .vsix or .json file");
   await expect(themes(popup)).toHaveCount(1);
+});
+
+test("the import button gets its name back when two imports overlap", async ({ popup }) => {
+  await popup.evaluate(() => {
+    const input = document.querySelector<HTMLInputElement>("#file")!;
+    for (const name of ["One", "Two"]) {
+      const files = new DataTransfer();
+      files.items.add(new File([JSON.stringify({ name, colors: { "editor.background": "#ffffff" } })], `${name}.json`));
+      input.files = files.files;
+      input.dispatchEvent(new Event("change"));
+    }
+  });
+  await expect(themes(popup)).toHaveCount(2);
+  await expect(importButton(popup)).toBeFocused();
+});
+
+test("an import shows the new themes and no text, and nothing else moves", async ({ popup }) => {
+  const add = (names: string[]) => popup.evaluate(async (names) => {
+    const { state } = await chrome.storage.local.get<{ state: { themes: { id: string; name: string }[] } }>("state");
+    state.themes.push(...names.map((name) => ({ ...state.themes[0]!, id: name, name })));
+    await chrome.storage.local.set({ state });
+  }, names);
+  await popup.setViewportSize({ width: 400, height: 440 });
+  await file(popup).setInputFiles(fixtureFile("dracula"));
+  await expectInUse(theme(popup, "Dracula Theme Dark"));
+  await add(Array.from({ length: 12 }, (_, index) => `A theme ${index}`));
+  await popup.reload();
+  await expect(theme(popup, "Dracula Theme Dark")).toBeInViewport({ ratio: 1 });
+
+  // Notes everything that is ever shown, however briefly.
+  await popup.evaluate(() => {
+    const seen = new Set<string>();
+    Object.assign(window, { seen });
+    const note = () => {
+      seen.add(`list ${document.getElementById("themes")!.getBoundingClientRect().height}`);
+      seen.add(`text ${document.getElementById("status")!.textContent}`);
+    };
+    note();
+    new MutationObserver(note).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+  await file(popup).setInputFiles(json("Zebra.json", { name: "Zebra", colors: { "editor.background": "#ffffff" } }));
+  await expect(theme(popup, "Zebra")).toBeInViewport({ ratio: 1 });
+  await file(popup).setInputFiles(json("A first.json", { name: "A first", colors: { "editor.background": "#ffffff" } }));
+  await expect(theme(popup, "A first")).toBeInViewport({ ratio: 1 });
+  await expect(importButton(popup)).toBeFocused();
+  await expectInUse(theme(popup, "Dracula Theme Dark"));
+  expect(await popup.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen])).toHaveLength(2);
+});
+
+test("a warning sign beside the title shows what went wrong, and moves nothing", async ({ popup }) => {
+  await popup.setViewportSize({ width: 400, height: 440 });
+  await file(popup).setInputFiles(fixtureFile("dracula"));
+  await file(popup).setInputFiles(fixtureFile("catppuccin"));
+  await expect(themes(popup)).toHaveCount(6);
+  const boxes = () => Promise.all(["h1", "[role=tablist]", "#themes", "#import"].map((selector) => popup.locator(selector).first().boundingBox()));
+  const before = await boxes();
+  const sign = popup.getByRole("button", { name: "Warning" });
+  await expect(sign).toHaveCount(0);
+  const fail = async () => {
+    await file(popup).setInputFiles(json("settings.json", { version: 1 }));
+    await expect(sign).toHaveAccessibleDescription(/not a color theme/);
+    expect(await boxes()).toEqual(before);
+  };
+  const time = (name = "expire") => sign.evaluate((element, name) => element.getAnimations({ subtree: true }).find((animation) => (animation as CSSAnimation).animationName === name)!.currentTime as number, name);
+
+  // The text only shows while the mouse or the focus is there, and the time stands still meanwhile.
+  await fail();
+  await expect(status(popup)).toHaveCSS("opacity", "0");
+  await sign.hover();
+  await expect(status(popup)).toHaveCSS("opacity", "1");
+  await status(popup).hover();
+  await expect(status(popup)).toHaveCSS("opacity", "1");
+  const paused = await time();
+  const pulse = await time("pulse");
+  await popup.waitForTimeout(300);
+  expect(await time()).toBe(paused);
+  expect(await time("pulse")).toBeGreaterThan(pulse);
+  // A click does nothing.
+  await sign.click();
+  await expect(importButton(popup)).toBeFocused();
+  await popup.mouse.move(200, 430);
+  await expect(status(popup)).toHaveCSS("opacity", "0");
+  await expect.poll(() => time()).toBeGreaterThan(paused);
+  await sign.focus();
+  await expect(status(popup)).toHaveCSS("opacity", "1");
+  await importButton(popup).focus();
+
+  // It goes away by itself. A new message gets the full time again.
+  await sign.evaluate((element) => element.getAnimations().forEach((animation) => { animation.currentTime = 9_000; }));
+  await fail();
+  expect(await time()).toBeLessThan(9_000);
+  await sign.evaluate((element) => element.getAnimations().forEach((animation) => { animation.currentTime = 9_900; }));
+  await expect(sign).toHaveCount(0);
+  await expect(status(popup)).toBeEmpty();
+
+  // So does it when something else is done.
+  await fail();
+  await theme(popup, "Frappé").click();
+  await expect(sign).toHaveCount(0);
+  await fail();
+  await popup.getByRole("tab", { name: "Code fonts" }).click();
+  await expect(sign).toHaveCount(0);
+
+  // A long report scrolls inside its box.
+  await popup.getByRole("tab", { name: "Themes" }).click();
+  const name = "A long name ".repeat(60).trim();
+  await file(popup).setInputFiles(json("Long.json", { name, colors: { "editor.background": "#ffffff", a: "red" } }));
+  await sign.hover();
+  await expect(status(popup)).toContainText("1 unusable value was skipped");
+  await expect(status(popup)).toBeInViewport({ ratio: 1 });
+  // Scrollbars always take their place, unlike the system's own, and the one of a list is beside its rows.
+  const scrollbar = (scroller: Locator) => scroller.evaluate((element: HTMLElement) => element.offsetWidth - element.clientWidth - 2 * element.clientLeft);
+  expect(await scrollbar(status(popup))).toBe(12);
+  expect(await scrollbar(popup.locator("#themes"))).toBe(12);
+  const [list, row] = await Promise.all([popup.locator("#themes"), popup.locator("#themes li").first()].map((part) => part.boundingBox()));
+  expect(row!.x + row!.width).toBeLessThan(list!.x + list!.width - 12);
 });
 
 test("says so when a theme cannot be saved, and keeps the library", async ({ popup }) => {

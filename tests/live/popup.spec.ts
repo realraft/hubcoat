@@ -8,6 +8,8 @@ const VARIABLES: [popup: string, github: string][] = [
   ...POPUP_VARIABLES.map((name): [string, string] => [name, name]),
   ["--menuBar-bgColor", "--bgColor-inset"],
   ["--menuBar-fgColor", "--fgColor-default"],
+  ["--menuBar-fgColor-attention", "--fgColor-attention"],
+  ["--menuBar-fgColor-danger", "--fgColor-danger"],
 ];
 
 /** The variables as the browser draws them, because GitHub and the popup can write the same color differently. */
