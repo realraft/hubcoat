@@ -29,7 +29,7 @@ Edge loads the extension from that folder each time it starts, so keep the folde
 
 Each theme in the list has a small preview: its page color, with dots for its text, keyword, string and function colors.
 
-On the **Themes** tab, click a theme to use it, or **Primer**, the name of GitHub's own design, to go back to GitHub's colors. Open GitHub tabs change immediately, and so does the popup, which always has the same colors as GitHub. The **×** button removes a theme. Importing a newer version of a theme replaces the old one.
+On the **Themes** tab, click a theme to use it, or **Primer**, the name of GitHub's own design, to go back to GitHub's colors. Open GitHub tabs change immediately, and so does the popup, which uses the same colors and only strengthens text that would be hard to read. The **×** button removes a theme. Importing a newer version of a theme replaces the old one.
 
 ### Use your editor's font for code
 
