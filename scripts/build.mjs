@@ -20,6 +20,7 @@ await Promise.all([
     logLevel: "warning",
   }),
   cp(`${root}src/manifest.json`, `${dist}/manifest.json`),
+  cp(`${root}src/icons`, `${dist}/icons`, { recursive: true }),
   cp(`${root}src/popup/popup.html`, `${dist}/popup.html`),
   cp(`${root}src/popup/popup.css`, `${dist}/popup.css`),
 ]);
