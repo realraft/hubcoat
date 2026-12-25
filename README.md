@@ -45,21 +45,21 @@ The same two pages in three VS Code themes, each with a different code font.
 
 **Catppuccin Mocha** with GitHub's own font
 
-![A TypeScript file on GitHub in the colors of Catppuccin Mocha](docs/images/file-catppuccin-mocha.png)
-
 ![The main page of the vscode repository in the colors of Catppuccin Mocha](docs/images/repository-catppuccin-mocha.png)
+
+![A TypeScript file on GitHub in the colors of Catppuccin Mocha](docs/images/file-catppuccin-mocha.png)
 
 **Catppuccin Latte** with Cascadia Code and ligatures
 
-![The same file in the colors of Catppuccin Latte, where ===, !== and => are each drawn as one symbol](docs/images/file-catppuccin-latte.png)
-
 ![The main page of the vscode repository in the colors of Catppuccin Latte](docs/images/repository-catppuccin-latte.png)
+
+![The same file in the colors of Catppuccin Latte, where ===, !== and => are each drawn as one symbol](docs/images/file-catppuccin-latte.png)
 
 **Dracula** with Hack Nerd Font Mono
 
-![The same file in the colors of Dracula and in Hack Nerd Font Mono](docs/images/file-dracula.png)
-
 ![The main page of the vscode repository in the colors of Dracula](docs/images/repository-dracula.png)
+
+![The same file in the colors of Dracula and in Hack Nerd Font Mono](docs/images/file-dracula.png)
 
 ## Install
 
