@@ -36,7 +36,7 @@ export function colorBlindVariables(theme: Theme, palette: Palette, name: (typeo
     "--prettylights-syntax-markup-inserted-text": p.green,
     "--prettylights-syntax-markup-deleted-text": p.red,
     // Open and closed are told apart by one color and gray.
-    "--fgColor-open": p.red,
+    "--fgColor-open": "var(--fgColor-danger)",
     "--bgColor-open-emphasis": p.red,
     "--bgColor-open-muted": "var(--bgColor-danger-muted)",
     "--borderColor-open-emphasis": p.red,

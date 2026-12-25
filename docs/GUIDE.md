@@ -106,6 +106,7 @@ Only installed fonts can be used, so a font has to be installed on every compute
 ## What to expect
 
 - **Syntax colors are close, not identical.** GitHub sorts code into about 20 colored categories, while VS Code themes can have hundreds of rules. For example, GitHub does not distinguish numbers from many method names.
+- **Faint interface text is strengthened.** GitHub has far more secondary text than VS Code, such as dates and commit messages. Where a theme's color for it or for a status is hard to read, hubcoat strengthens it just enough. Code always keeps the theme's exact colors.
 - **Main buttons use the theme's green.** Statuses use its green, red, and purple or magenta, so that they keep their meaning.
 - **GitHub's themes for color blindness still count.** If you have chosen one in GitHub's appearance settings, the theme's blue stands for green, and its orange for red where red is hard to see.
 - **Issue labels keep their own colors,** because each repository chooses them.

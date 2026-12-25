@@ -468,7 +468,7 @@
   --bgColor-danger-muted: #4c444d !important;
   --bgColor-severe-emphasis: #eab383 !important;
   --bgColor-severe-muted: #4c474f !important;
-  --fgColor-success: #769aeb !important;
+  --fgColor-success: #7d9fec !important;
   --fgColor-danger: #ef9f76 !important;
   --fgColor-severe: #eab383 !important;
   --borderColor-success-emphasis: #769aeb !important;
@@ -504,7 +504,7 @@
   --prettylights-syntax-bracketHighlighterUnmatched: #ef9f76 !important;
   --prettylights-syntax-markup-inserted-text: #769aeb !important;
   --prettylights-syntax-markup-deleted-text: #ef9f76 !important;
-  --fgColor-open: #ef9f76 !important;
+  --fgColor-open: var(--fgColor-danger) !important;
   --bgColor-open-emphasis: #ef9f76 !important;
   --bgColor-open-muted: var(--bgColor-danger-muted) !important;
   --borderColor-open-emphasis: #ef9f76 !important;
@@ -522,7 +522,7 @@
 :root:is([data-hubcoat-github-mode=light][data-light-theme*=tritanopia], [data-hubcoat-github-mode=dark][data-dark-theme*=tritanopia], [data-hubcoat-github-mode=auto]:is([data-light-theme*=tritanopia], [data-dark-theme*=tritanopia])), :root:is([data-hubcoat-github-mode=light][data-light-theme*=tritanopia], [data-hubcoat-github-mode=dark][data-dark-theme*=tritanopia], [data-hubcoat-github-mode=auto]:is([data-light-theme*=tritanopia], [data-dark-theme*=tritanopia])) [data-color-mode] {
   --bgColor-success-emphasis: #769aeb !important;
   --bgColor-success-muted: #3a435f !important;
-  --fgColor-success: #769aeb !important;
+  --fgColor-success: #7d9fec !important;
   --borderColor-success-emphasis: #769aeb !important;
   --borderColor-success-muted: #769aeb66 !important;
   --button-primary-bgColor-rest: #769aeb !important;
@@ -537,7 +537,7 @@
   --prettylights-syntax-markup-inserted-bg: #3a435f !important;
   --prettylights-syntax-markup-inserted-text: #769aeb !important;
   --prettylights-syntax-markup-deleted-text: #e78284 !important;
-  --fgColor-open: #e78284 !important;
+  --fgColor-open: var(--fgColor-danger) !important;
   --bgColor-open-emphasis: #e78284 !important;
   --bgColor-open-muted: var(--bgColor-danger-muted) !important;
   --borderColor-open-emphasis: #e78284 !important;

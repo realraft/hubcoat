@@ -4,7 +4,7 @@ import { buildCss } from "../../src/theme/css";
 import type { Theme } from "../../src/theme/types";
 import { fixtureTheme, makeTheme } from "./helpers";
 
-const VARIABLES = ["--bgColor-default", "--fgColor-default", "--fgColor-accent", "--button-primary-bgColor-rest", "--fgColor-danger"];
+const VARIABLES = ["--bgColor-default", "--fgColor-default", "--fgColor-accent", "--button-primary-bgColor-rest", "--bgColor-danger-emphasis"];
 
 function expectSameAsOnGitHub(theme: Theme): void {
   const css = buildCss(theme);

@@ -254,7 +254,7 @@
   --bgColor-default: #eff1f5 !important;
   --bgColor-neutral-muted: #4c4f691f !important;
   --fgColor-default: #4c4f69 !important;
-  --fgColor-muted: #6d6f85 !important;
+  --fgColor-muted: #65677e !important;
   --borderColor-default: #acb0be !important;
   --borderColor-muted: #acb0beb3 !important;
   --control-transparent-bgColor-hover: #4c4f6914 !important;
@@ -281,16 +281,16 @@
   --bgColor-sponsors-emphasis: #ea76cb !important;
   --bgColor-sponsors-muted: #eedfef !important;
   --fgColor-disabled: #6c6f85 !important;
-  --fgColor-neutral: #6d6f85 !important;
+  --fgColor-neutral: #65677e !important;
   --fgColor-onEmphasis: #000000 !important;
   --fgColor-onInverse: #eff1f5 !important;
   --fgColor-accent: #1e66f5 !important;
-  --fgColor-success: #40a02b !important;
-  --fgColor-danger: #d20f39 !important;
-  --fgColor-done: #ea76cb !important;
-  --fgColor-attention: #df8e1d !important;
-  --fgColor-severe: #d84e2b !important;
-  --fgColor-sponsors: #ea76cb !important;
+  --fgColor-success: #307820 !important;
+  --fgColor-danger: #c70e36 !important;
+  --fgColor-done: #984d84 !important;
+  --fgColor-attention: #915c13 !important;
+  --fgColor-severe: #ad3e22 !important;
+  --fgColor-sponsors: #984d84 !important;
   --borderColor-emphasis: #86899c !important;
   --borderColor-disabled: #4c4f691a !important;
   --borderColor-translucent: #4c4f6926 !important;
@@ -468,9 +468,9 @@
   --bgColor-danger-muted: #f1dcd2 !important;
   --bgColor-severe-emphasis: #ef7914 !important;
   --bgColor-severe-muted: #efdfd3 !important;
-  --fgColor-success: #1e66f5 !important;
-  --fgColor-danger: #fe640b !important;
-  --fgColor-severe: #ef7914 !important;
+  --fgColor-success: #1b5cdc !important;
+  --fgColor-danger: #b14608 !important;
+  --fgColor-severe: #9c4f0d !important;
   --borderColor-success-emphasis: #1e66f5 !important;
   --borderColor-success-muted: #1e66f566 !important;
   --borderColor-danger-emphasis: #fe640b !important;
@@ -517,7 +517,7 @@
   --prettylights-syntax-bracketHighlighterUnmatched: #fe640b !important;
   --prettylights-syntax-markup-inserted-text: #1e66f5 !important;
   --prettylights-syntax-markup-deleted-text: #fe640b !important;
-  --fgColor-open: #fe640b !important;
+  --fgColor-open: var(--fgColor-danger) !important;
   --bgColor-open-emphasis: #fe640b !important;
   --bgColor-open-muted: var(--bgColor-danger-muted) !important;
   --borderColor-open-emphasis: #fe640b !important;
@@ -535,7 +535,7 @@
 :root:is([data-hubcoat-github-mode=light][data-light-theme*=tritanopia], [data-hubcoat-github-mode=dark][data-dark-theme*=tritanopia], [data-hubcoat-github-mode=auto]:is([data-light-theme*=tritanopia], [data-dark-theme*=tritanopia])), :root:is([data-hubcoat-github-mode=light][data-light-theme*=tritanopia], [data-hubcoat-github-mode=dark][data-dark-theme*=tritanopia], [data-hubcoat-github-mode=auto]:is([data-light-theme*=tritanopia], [data-dark-theme*=tritanopia])) [data-color-mode] {
   --bgColor-success-emphasis: #1e66f5 !important;
   --bgColor-success-muted: #d0dcf5 !important;
-  --fgColor-success: #1e66f5 !important;
+  --fgColor-success: #1b5cdc !important;
   --borderColor-success-emphasis: #1e66f5 !important;
   --borderColor-success-muted: #1e66f566 !important;
   --button-primary-bgColor-rest: #1e66f5 !important;
@@ -555,7 +555,7 @@
   --prettylights-syntax-markup-inserted-bg: #d0dcf5 !important;
   --prettylights-syntax-markup-inserted-text: #1e66f5 !important;
   --prettylights-syntax-markup-deleted-text: #d20f39 !important;
-  --fgColor-open: #d20f39 !important;
+  --fgColor-open: var(--fgColor-danger) !important;
   --bgColor-open-emphasis: #d20f39 !important;
   --bgColor-open-muted: var(--bgColor-danger-muted) !important;
   --borderColor-open-emphasis: #d20f39 !important;

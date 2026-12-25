@@ -504,7 +504,7 @@
   --prettylights-syntax-bracketHighlighterUnmatched: #fab387 !important;
   --prettylights-syntax-markup-inserted-text: #74a8fc !important;
   --prettylights-syntax-markup-deleted-text: #fab387 !important;
-  --fgColor-open: #fab387 !important;
+  --fgColor-open: var(--fgColor-danger) !important;
   --bgColor-open-emphasis: #fab387 !important;
   --bgColor-open-muted: var(--bgColor-danger-muted) !important;
   --borderColor-open-emphasis: #fab387 !important;
@@ -537,7 +537,7 @@
   --prettylights-syntax-markup-inserted-bg: #2b334d !important;
   --prettylights-syntax-markup-inserted-text: #74a8fc !important;
   --prettylights-syntax-markup-deleted-text: #f38ba8 !important;
-  --fgColor-open: #f38ba8 !important;
+  --fgColor-open: var(--fgColor-danger) !important;
   --bgColor-open-emphasis: #f38ba8 !important;
   --bgColor-open-muted: var(--bgColor-danger-muted) !important;
   --borderColor-open-emphasis: #f38ba8 !important;

@@ -5,7 +5,7 @@
  * GitHub's other color variables refer to the ones set here, so they do not need to be listed. That
  * has to hold for all of GitHub's themes: some use a fixed color where others use a reference.
  */
-import { contrast, mix, readableOn, withAlpha } from "./color";
+import { contrast, MIN_TEXT_CONTRAST, mix, readable, readableOn, withAlpha } from "./color";
 import type { Palette } from "./palette";
 import { findTokenStyle } from "./syntax";
 import type { TokenRule } from "./types";
@@ -53,9 +53,12 @@ export function pageVariables(p: Palette): Variables {
 
   // Code blocks and striped tables need a background of their own, even if the theme's side bar has none.
   const box = contrast(p.side, p.page) < 1.02 ? mix(p.page, p.text, 0.04) : p.side;
+  const statusText = (color: string) => readable(color, [p.page, box]);
+  // GitHub has far more secondary text than VS Code. It always stays fainter than the page's text.
+  const mutedText = readable(p.mutedText, [p.page, box], Math.min(MIN_TEXT_CONTRAST, contrast(p.text, p.page) * 0.85), p.text);
 
   return {
-    ...areaVariables({ background: p.page, text: p.text, mutedText: p.mutedText, border: p.border }),
+    ...areaVariables({ background: p.page, text: p.text, mutedText, border: p.border }),
     "--bgColor-muted": box,
     // Fills the main area of pages such as the dashboard, which VS Code would call the editor.
     "--bgColor-inset": p.page,
@@ -79,16 +82,16 @@ export function pageVariables(p: Palette): Variables {
     "--bgColor-sponsors-muted": muted(p.purple),
 
     "--fgColor-disabled": p.disabledText,
-    "--fgColor-neutral": p.mutedText,
+    "--fgColor-neutral": mutedText,
     "--fgColor-onEmphasis": p.onStatus,
     "--fgColor-onInverse": p.page,
     "--fgColor-accent": p.link,
-    "--fgColor-success": p.green,
-    "--fgColor-danger": p.red,
-    "--fgColor-done": p.purple,
-    "--fgColor-attention": p.yellow,
-    "--fgColor-severe": mix(p.yellow, p.red, 0.5),
-    "--fgColor-sponsors": p.purple,
+    "--fgColor-success": statusText(p.green),
+    "--fgColor-danger": statusText(p.red),
+    "--fgColor-done": statusText(p.purple),
+    "--fgColor-attention": statusText(p.yellow),
+    "--fgColor-severe": statusText(mix(p.yellow, p.red, 0.5)),
+    "--fgColor-sponsors": statusText(p.purple),
 
     "--borderColor-emphasis": mix(p.border, p.text, 0.4),
     "--borderColor-disabled": withAlpha(p.text, 0.1),

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { contrast, flatten } from "../../src/theme/color";
-import { pageVariables, headerVariables, sideBarVariables } from "../../src/theme/github";
+import { contrast, flatten, hueDistance } from "../../src/theme/color";
+import { pageVariables, headerVariables, sideBarVariables, syntaxStyles } from "../../src/theme/github";
 import { buildPalette } from "../../src/theme/palette";
 import { fixtureTheme, makeTheme } from "./helpers";
 
@@ -128,10 +128,14 @@ describe("buttons and statuses", () => {
       const p = buildPalette(await fixtureTheme(name, label));
       const variables = pageVariables(p);
       expect(variables).toMatchObject({
-        "--bgColor-success-emphasis": p.green, "--fgColor-success": p.green,
-        "--bgColor-danger-emphasis": p.red, "--fgColor-danger": p.red,
-        "--bgColor-done-emphasis": p.purple, "--fgColor-done": p.purple,
+        "--bgColor-success-emphasis": p.green, "--bgColor-danger-emphasis": p.red, "--bgColor-done-emphasis": p.purple,
       });
+      for (const [role, color] of [["success", p.green], ["danger", p.red], ["done", p.purple], ["attention", p.yellow]] as const) {
+        const text = variables[`--fgColor-${role}`]!;
+        expect(contrast(text, p.page)).toBeGreaterThanOrEqual(4.5);
+        if (contrast(color, p.page) >= 4.5 && contrast(color, p.side) >= 4.5) expect(text).toBe(color);
+        else expect(hueDistance(text, color)).toBeLessThan(5);
+      }
       for (const role of ["success", "danger", "done", "attention", "accent", "neutral"]) {
         expect(contrast(p.onStatus, variables[`--bgColor-${role}-emphasis`]!)).toBeGreaterThan(3);
       }
@@ -146,6 +150,21 @@ describe("colors that cannot be seen or read on GitHub", () => {
     "textLink.foreground": "#88c0d0", "terminal.ansiGreen": "#a3be8c", "terminal.ansiRed": "#bf616a",
     "diffEditor.insertedTextBackground": "#81a1c133", "diffEditor.removedTextBackground": "#bf616a4d",
   };
+
+  test("faint secondary text is strengthened, but code and the fallback for comments are not", () => {
+    const p = buildPalette(makeTheme({ "editor.background": "#1a1b26", "editor.foreground": "#a9b1d6", descriptionForeground: "#515670" }, "dark"));
+    const muted = pageVariables(p)["--fgColor-muted"]!;
+    expect(contrast(muted, p.page)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(muted, p.page)).toBeLessThan(5.2);
+    expect(syntaxStyles([], p).variables["--prettylights-syntax-comment"]).toBe("#515670");
+  });
+
+  test("secondary text stays fainter than page text that is faint itself", () => {
+    const p = buildPalette(makeTheme({ "editor.background": "#fdf6e3", "editor.foreground": "#657b83" }));
+    const muted = pageVariables(p)["--fgColor-muted"]!;
+    expect(contrast(muted, p.page)).toBeGreaterThan(contrast(p.mutedText, p.page));
+    expect(contrast(p.text, p.page) - contrast(muted, p.page)).toBeGreaterThan(0.3);
+  });
 
   test("the link color stands in for a focus and a tab that look like the page, but not for faint ones", () => {
     expect(buildPalette(makeTheme(NORD, "dark"))).toMatchObject({ focus: "#88c0d0", activeTab: "#88c0d0" });
