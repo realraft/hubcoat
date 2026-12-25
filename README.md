@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>Give GitHub a fresh coat.</strong><br>
-  Your VS Code color theme and code font, on github.com.
+  Your IDE's color theme and code font, on github.com.
 </p>
 
 <p align="center">
