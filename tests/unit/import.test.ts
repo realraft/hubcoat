@@ -18,7 +18,7 @@ describe("standalone files", () => {
     expect(imported).toEqual([
       {
         theme: {
-          id: "file:theme.json",
+          id: "file:theme.json:Sea",
           name: "Sea",
           type: "light",
           colors: { "editor.background": "#aabbcc" },
@@ -61,9 +61,27 @@ describe("standalone files", () => {
     await expect(importFile(jsonFile("", "theme.zip"))).rejects.toThrow(/\.vsix or \.json/);
   });
 
-  test("notes an include that cannot be resolved", async () => {
+  test("says what to do when some of the colors are in another file", async () => {
     const { imported } = await importFile(jsonFile({ include: "./base.json", colors: BACKGROUND }));
-    expect(imported[0]!.notes).toEqual([expect.stringContaining("./base.json")]);
+    expect(imported[0]!.notes).toEqual([expect.stringMatching(/missing.*\.\/base\.json.*Generate Color Theme From Current Settings/)]);
+  });
+
+  test("reads a theme that VS Code wrote from its current settings", async () => {
+    // Inherited colors are comments there, and can leave a comma behind.
+    const text = '{\n\t"$schema": "vscode://schemas/color-theme",\n\t"type": "dark",\n\t"colors": {\n\t\t"editor.background": "#1f1f1f",\n\t\t//"tab.border": "#fff",\n\t\t//"list.dropBackground": null\n\t},\n\t"tokenColors": [\n\t\t{\n\t\t\t"scope": ["comment"],\n\t\t\t"settings": { "foreground": "#6A9955" }\n\t\t}\n\t]\n}';
+    const { imported } = await importFile(jsonFile(text, "Dark Modern.json"));
+    expect(imported).toMatchObject([{ skipped: 0, notes: [], theme: { name: "Dark Modern", type: "dark", colors: { "editor.background": "#1f1f1f" } } }]);
+    expect(imported[0]!.theme.tokenRules).toHaveLength(1);
+  });
+
+  test("a theme is the same one if its file and its name are the same", async () => {
+    const id = async (name: string | undefined, color: string, file = "theme.json") =>
+      (await importFile(jsonFile({ name, colors: { "editor.background": color } }, file))).imported[0]!.theme.id;
+    const first = await id("First", "#111111");
+    expect(await id("First", "#222222")).toBe(first);
+    expect(await id("Second", "#111111")).not.toBe(first);
+    expect(await id("First", "#111111", "other.json")).not.toBe(first);
+    expect(await id(undefined, "#111111")).toBe(await id(undefined, "#222222"));
   });
 
   test("notes syntax colors in a .tmTheme file", async () => {
