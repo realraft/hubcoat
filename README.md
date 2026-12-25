@@ -50,7 +50,7 @@ The themed pages also use Cascadia Code, with ligatures turned on.
 
 ## Install
 
-hubcoat works in Microsoft Edge and other Chromium browsers, version 123 or later. It is not in an extension store, so you build it once with [Node.js](https://nodejs.org) 22 or later:
+**hubcoat** works in Microsoft Edge and other Chromium browsers, version 123 or later. It is not in an extension store, so you build it once with [Node.js](https://nodejs.org) 22 or later:
 
 ```sh
 git clone https://github.com/realraft/hubcoat.git
