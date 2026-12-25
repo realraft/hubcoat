@@ -47,8 +47,9 @@
         <p id="picker-help" class="help">Only fonts installed on this computer can be used.</p>
         <input type="search" id="search" placeholder="Search installed fonts…" aria-label="Search installed fonts" aria-describedby="picker-help" autocomplete="off" spellcheck="false" />
         <label class="check">
-          <input type="checkbox" id="show-all" />
-          Show all fonts, not only fixed-width ones
+          <input type="checkbox" id="only-fixed-width" checked />
+          Only show fixed-width fonts
+          <span class="note">Recommended</span>
         </label>
         <ul id="installed" aria-labelledby="picker-title" hidden></ul>
       </section>

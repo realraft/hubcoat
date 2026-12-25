@@ -25,7 +25,7 @@ const sample = element("sample");
 const addFontButton = element("add-font");
 const picker = element("font-picker");
 const searchInput = element<HTMLInputElement>("search");
-const showAllBox = element<HTMLInputElement>("show-all");
+const fixedWidthBox = element<HTMLInputElement>("only-fixed-width");
 const installedList = element("installed");
 const status = element("status");
 
@@ -66,7 +66,7 @@ element("back").addEventListener("click", () => {
   addFontButton.focus();
 });
 searchInput.addEventListener("input", filterFonts);
-showAllBox.addEventListener("change", filterFonts);
+fixedWidthBox.addEventListener("change", filterFonts);
 void run(async () => {
   githubMode = await loadGitHubMode(storage);
   await rebuildCss(storage);
@@ -103,7 +103,7 @@ async function openPicker(): Promise<void> {
   addFontButton.hidden = true;
   picker.hidden = false;
   searchInput.value = "";
-  showAllBox.checked = false;
+  fixedWidthBox.checked = true;
   found = [];
   installedList.replaceChildren();
   installedList.hidden = true;
@@ -142,12 +142,12 @@ function closePicker(): void {
 function filterFonts(): void {
   const text = searchInput.value.trim();
   const matches = found.filter(({ font }) => font.name.toLowerCase().includes(text.toLowerCase()));
-  const shown = new Set(showAllBox.checked ? matches : matches.filter(({ font }) => font.fixedWidth));
+  const shown = new Set(fixedWidthBox.checked ? matches.filter(({ font }) => font.fixedWidth) : matches);
   for (const entry of found) entry.row.hidden = !shown.has(entry);
   installedList.hidden = shown.size === 0;
   // While fonts are still being added, a match can follow.
   if (shown.size > 0 || searching) showStatus([]);
-  else if (matches.length > 0) showStatus([{ text: "No fixed-width font has this name. Show all fonts to see others." }]);
+  else if (matches.length > 0) showStatus([{ text: "No fixed-width font has this name. Turn off the option above to see others." }]);
   else showStatus([{ text: "No installed font has this name. Install the font on this computer first, then add it here." }]);
 }
 

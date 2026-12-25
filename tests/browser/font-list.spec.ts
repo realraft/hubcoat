@@ -18,7 +18,7 @@ const noLigatures = (popup: Page) => popup.getByText("Not in this font");
 const status = (popup: Page) => popup.getByRole("status");
 const addButton = (popup: Page) => popup.getByRole("button", { name: "Add font…" });
 const search = (popup: Page) => popup.getByRole("searchbox", { name: "Search installed fonts" });
-const showAll = (popup: Page) => popup.getByRole("checkbox", { name: "Show all fonts" });
+const onlyFixedWidth = (popup: Page) => popup.getByRole("checkbox", { name: "Only show fixed-width fonts Recommended" });
 const installed = (popup: Page) => popup.locator("#installed button:visible");
 const saveFails = (popup: Page) =>
   popup.evaluate(() => { chrome.storage.local.set = () => Promise.reject(new Error("Quota exceeded")); });
@@ -117,12 +117,16 @@ test("offers installed fixed-width fonts by name, each in its own font", async (
   await expect(popup.getByText("Only fonts installed on this computer can be used.")).toBeVisible();
   await expect(tab(popup, "Fonts")).toBeHidden();
   expect(await popup.getByRole("button", { name: "Back" }).boundingBox()).toEqual(place);
+  await expect(onlyFixedWidth(popup)).toBeChecked();
   await expect(installed(popup)).toHaveText([CASCADIA, HACK]);
   expect(await firstFonts(popup.locator("#installed button:not([hidden] *) .name"))).toEqual([CASCADIA, HACK]);
 
   // Missing fonts, symbols and names that could change the CSS are never offered.
-  await showAll(popup).check();
+  await onlyFixedWidth(popup).uncheck();
   await expect(installed(popup)).toHaveText([CASCADIA, HACK, SANS]);
+  await onlyFixedWidth(popup).check();
+  await expect(installed(popup)).toHaveText([CASCADIA, HACK]);
+  await onlyFixedWidth(popup).uncheck();
   await installed(popup).filter({ hasText: SANS }).click();
   await expectInUse(font(popup, SANS));
 });
@@ -137,7 +141,7 @@ test("searches installed fonts, and says what to do when one is missing", async 
   await search(popup).fill("sans");
   await expect(installed(popup)).toHaveCount(0);
   await expect(status(popup)).toContainText("No fixed-width font has this name");
-  await showAll(popup).check();
+  await onlyFixedWidth(popup).uncheck();
   await expect(installed(popup)).toHaveText([SANS]);
 
   for (const text of ["Fira Code", EVIL, "</style><b>"]) {
@@ -247,7 +251,7 @@ test("says when the installed fonts cannot be listed", async ({ popup }) => {
 test("lists the fonts of this computer", async ({ popup }) => {
   await tab(popup, "Fonts").click();
   await addButton(popup).click();
-  await showAll(popup).check();
+  await onlyFixedWidth(popup).uncheck();
   await expect(installed(popup).first()).toBeVisible();
 });
 
@@ -333,7 +337,7 @@ test("works with only the keyboard, and keeps the focus where the user is", asyn
   await expect(installed(popup)).toHaveCount(2);
   await popup.keyboard.type("cascadia");
   await press("Tab");
-  await expect(showAll(popup)).toBeFocused();
+  await expect(onlyFixedWidth(popup)).toBeFocused();
   await press("Tab");
   await expect(installed(popup).filter({ hasText: CASCADIA })).toBeFocused();
   await press("Enter");
