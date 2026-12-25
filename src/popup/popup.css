@@ -3,7 +3,6 @@
 .github {
   color-scheme: light dark;
   --bgColor-default: light-dark(#ffffff, #0d1117);
-  --bgColor-inset: light-dark(#f6f8fa, #010409);
   --bgColor-accent-muted: light-dark(#ddf4ff, #388bfd1a);
   --bgColor-danger-muted: light-dark(#ffebe9, #f851491a);
   --fgColor-default: light-dark(#1f2328, #f0f6fc);
@@ -13,8 +12,8 @@
   --borderColor-default: light-dark(#d1d9e0, #3d444d);
   --focus-outline-color: light-dark(#0969da, #1f6feb);
   --control-transparent-bgColor-hover: light-dark(#818b981a, #656c7633);
-  --controlTrack-bgColor-rest: light-dark(#e6eaef, #010409);
-  --controlKnob-bgColor-rest: light-dark(#ffffff, #262c36);
+  --menuBar-bgColor: light-dark(#f6f8fa, #010409);
+  --menuBar-fgColor: light-dark(#1f2328, #f0f6fc);
   --button-primary-bgColor-rest: light-dark(#1f883d, #238636);
   --button-primary-bgColor-hover: light-dark(#1c8139, #29903b);
   --button-primary-fgColor-rest: #ffffff;
@@ -53,7 +52,7 @@ main {
   flex-direction: column;
   gap: 12px;
   height: 440px;
-  padding: 16px;
+  padding: 0 16px 16px;
 }
 
 .view {
@@ -64,11 +63,16 @@ main {
   min-height: 0;
 }
 
+/* Looks like the menu bar at the top of GitHub, from edge to edge. */
 header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 32px;
+  margin: 0 -16px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--borderColor-default);
+  background: var(--menuBar-bgColor);
+  color: var(--menuBar-fgColor);
 }
 
 h1 {
@@ -91,15 +95,20 @@ button {
   cursor: pointer;
 }
 
+[role="tablist"],
+#back {
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--menuBar-fgColor) 12%, var(--menuBar-bgColor));
+}
+
 [role="tablist"] {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  border-radius: 6px;
-  background: var(--controlTrack-bgColor-rest);
 }
 
-/* The same width for both, so that they stay in place when the bold one changes. */
-[role="tab"] {
+/* The same width for both, so that they stay in place when the bold one changes. The back button takes the place of the second. */
+[role="tab"],
+#back {
   box-sizing: border-box;
   width: 88px;
   height: 32px;
@@ -108,18 +117,13 @@ button {
 
 [role="tab"][aria-selected="true"] {
   border-color: var(--borderColor-default);
-  background: var(--controlKnob-bgColor-rest);
+  background: var(--bgColor-default);
+  color: var(--fgColor-default);
   font-weight: 600;
 }
 
-#back {
-  height: 32px;
-  padding: 0 8px;
-  color: var(--fgColor-accent);
-}
-
 #back:hover {
-  background: var(--control-transparent-bgColor-hover);
+  background: color-mix(in srgb, var(--menuBar-fgColor) 16%, var(--menuBar-bgColor));
 }
 
 input {

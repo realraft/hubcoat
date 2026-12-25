@@ -97,8 +97,8 @@ test("follows the theme as soon as it changes, and GitHub without one", async ({
   await expect.poll(() => popupColor(popup)).toBe(LATTE_PAGE);
   expect(await popup.evaluate(() => {
     const style = (selector: string) => getComputedStyle(document.querySelector(selector)!);
-    return [style("html").colorScheme, style("body").color, style("#import").backgroundColor];
-  })).toEqual(["light", "rgb(76, 79, 105)", "rgb(64, 160, 43)"]);
+    return [style("html").colorScheme, style("body").color, style("header").backgroundColor, style("#import").backgroundColor];
+  })).toEqual(["light", "rgb(76, 79, 105)", "rgb(220, 224, 232)", "rgb(64, 160, 43)"]);
 
   await githubColors(popup).click();
   await expect.poll(() => popupColor(popup)).toBe(GITHUB_DARK);

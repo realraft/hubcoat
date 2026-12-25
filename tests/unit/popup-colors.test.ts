@@ -1,17 +1,25 @@
 import { expect, test } from "vitest";
 import { POPUP_VARIABLES, popupVariables } from "../../src/popup/colors";
-import { contrast, flatten } from "../../src/theme/color";
+import { contrast, flatten, mix } from "../../src/theme/color";
 import { buildCss } from "../../src/theme/css";
 import type { Theme } from "../../src/theme/types";
 import { fixtureTheme, makeTheme } from "./helpers";
 
-/** What GitHub's pages get, from the page-wide rule at the start of the stylesheet. */
+/** What GitHub's pages get, from the page-wide rule at the start of the stylesheet, and from the one for the menu bar. */
 function onGitHub(theme: Theme): Record<string, string> {
-  const css = buildCss(theme).split("}")[0]!;
-  return Object.fromEntries(POPUP_VARIABLES.map((name) => [name, new RegExp(`^  ${name}: (\\S+) `, "m").exec(css)![1]!]));
+  const css = buildCss(theme);
+  const value = (rule: string, name: string) => new RegExp(`^  ${name}: (\\S+) `, "m").exec(rule)![1]!;
+  const page = css.split("}")[0]!;
+  const menuBar = /^:root \.AppHeader[^{]*\{[^}]*/m.exec(css)![0];
+  return {
+    ...Object.fromEntries(POPUP_VARIABLES.map((name) => [name, value(page, name)])),
+    "--menuBar-bgColor": value(menuBar, "background-color"),
+    "--menuBar-fgColor": value(menuBar, "--fgColor-default"),
+  };
 }
 
 const SOLARIZED = { "editor.background": "#fdf6e3", "editor.foreground": "#657b83" };
+const BLUE_BAR = { "editor.background": "#ffffff", "editor.foreground": "#333333", "titleBar.activeBackground": "#0b4f9c", "titleBar.activeForeground": "#dbe9ff" };
 const FAINT = { "editor.background": "#222222", "editor.foreground": "#444444", "textLink.foreground": "#333333", "terminal.ansiRed": "#552222" };
 
 test.each([
@@ -26,7 +34,7 @@ test("only the text that is hard to read differs from GitHub", async () => {
   const latte = await fixtureTheme("catppuccin", "Catppuccin Latte");
   const popup = popupVariables(latte);
   const github = onGitHub(latte);
-  expect(POPUP_VARIABLES.filter((name) => popup[name] !== github[name])).toEqual(["--fgColor-muted", "--fgColor-accent"]);
+  expect(Object.keys(popup).filter((name) => popup[name] !== github[name])).toEqual(["--fgColor-muted", "--menuBar-fgColor"]);
 });
 
 const themes: [string, () => Theme | Promise<Theme>][] = [
@@ -34,6 +42,8 @@ const themes: [string, () => Theme | Promise<Theme>][] = [
   ["Catppuccin Mocha", () => fixtureTheme("catppuccin", "Catppuccin Mocha")],
   ["Dracula", () => fixtureTheme("dracula", "Dracula Theme")],
   ["a theme with two colors of little contrast", () => makeTheme(SOLARIZED)],
+  ["a dark menu bar above a light page", () => makeTheme(BLUE_BAR)],
+  ["a menu bar with text of little contrast", () => makeTheme({ ...BLUE_BAR, "titleBar.activeForeground": "#3a6fae" })],
   ["a theme that nobody could read", () => makeTheme(FAINT)],
 ];
 
@@ -42,9 +52,8 @@ test.each(themes)("all text has enough contrast, and what is in use stands out, 
   const page = variables["--bgColor-default"]!;
   const color = (name: string) => flatten(variables[name]!, page);
   for (const [text, ...backgrounds] of [
-    ["--fgColor-default", "--bgColor-default", "--bgColor-accent-muted", "--control-transparent-bgColor-hover", "--controlTrack-bgColor-rest", "--controlKnob-bgColor-rest"],
+    ["--fgColor-default", "--bgColor-default", "--bgColor-accent-muted", "--control-transparent-bgColor-hover"],
     ["--fgColor-muted", "--bgColor-default", "--bgColor-accent-muted", "--control-transparent-bgColor-hover"],
-    ["--fgColor-accent", "--bgColor-default", "--control-transparent-bgColor-hover"],
     ["--fgColor-danger", "--bgColor-default"],
     ["--button-primary-fgColor-rest", "--button-primary-bgColor-rest", "--button-primary-bgColor-hover"],
   ] as const) {
@@ -52,7 +61,11 @@ test.each(themes)("all text has enough contrast, and what is in use stands out, 
       expect(contrast(color(text), color(background)), `${text} on ${background}`).toBeGreaterThanOrEqual(4.5);
     }
   }
-  // The icon on a button for removing, and the track around the selected tab.
+  // The title, and the controls beside it, at rest and under the mouse.
+  const bar = color("--menuBar-bgColor");
+  const barText = color("--menuBar-fgColor");
+  for (const share of [0, 0.12, 0.16]) expect(contrast(barText, mix(bar, barText, share)), `the menu bar with ${share}`).toBeGreaterThanOrEqual(4.5);
+  // The edge of the row in use, ticked boxes, and the icon on a button for removing.
+  for (const name of ["--bgColor-default", "--bgColor-accent-muted"]) expect(contrast(color("--fgColor-accent"), color(name))).toBeGreaterThanOrEqual(3);
   expect(contrast(color("--fgColor-danger"), color("--bgColor-danger-muted"))).toBeGreaterThan(3);
-  expect(contrast(color("--controlTrack-bgColor-rest"), color("--controlKnob-bgColor-rest"))).toBeGreaterThan(1.02);
 });

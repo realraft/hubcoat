@@ -112,9 +112,11 @@ test("adds, switches and removes fonts on an open GitHub page, and returns to Gi
 
 test("offers installed fixed-width fonts by name, each in its own font", async ({ popup }) => {
   await openFontTab(popup);
+  const place = await tab(popup, "Fonts").boundingBox();
   await addButton(popup).click();
   await expect(popup.getByText("Only fonts installed on this computer can be used.")).toBeVisible();
   await expect(tab(popup, "Fonts")).toBeHidden();
+  expect(await popup.getByRole("button", { name: "Back" }).boundingBox()).toEqual(place);
   await expect(installed(popup)).toHaveText([CASCADIA, HACK]);
   expect(await firstFonts(popup.locator("#installed button:not([hidden] *) .name"))).toEqual([CASCADIA, HACK]);
 

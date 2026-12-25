@@ -14,7 +14,7 @@ export interface Preview {
 
 /** GitHub's own colors, which popup.css has. */
 export const GITHUB_PREVIEW: Preview = {
-  menuBar: "var(--bgColor-inset)",
+  menuBar: "var(--menuBar-bgColor)",
   page: "var(--bgColor-default)",
   dots: ["--fgColor-default", "--fgColor-accent", "--button-primary-bgColor-rest", "--fgColor-danger"].map((name) => `var(${name})`),
 };
