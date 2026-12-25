@@ -14,6 +14,8 @@ export interface ThemeFile {
 }
 
 const FONT_STYLES = new Set(["italic", "bold", "underline", "strikethrough"]);
+/** Themes use these to say that a scope has no style. */
+const NO_FONT_STYLE = new Set(["normal", "regular", "none"]);
 
 export function parseJson(text: string): unknown {
   const errors: ParseError[] = [];
@@ -75,7 +77,7 @@ function addTokenRule(file: ThemeFile, entry: unknown): void {
   if (typeof fontStyle === "string") {
     const styles = fontStyle.split(/\s+/).filter(Boolean);
     const known = styles.filter((style) => FONT_STYLES.has(style));
-    file.skipped += styles.length - known.length;
+    file.skipped += styles.filter((style) => !FONT_STYLES.has(style) && !NO_FONT_STYLE.has(style)).length;
     rule.fontStyle = known.join(" ");
   } else if (fontStyle !== undefined) {
     file.skipped += 1;
