@@ -1,4 +1,7 @@
+import { GITHUB_MODE } from "../content/modes";
 import { type FontSettings, isFontName, NO_FONT } from "./font";
+import { COLOR_BLIND_THEMES, colorBlindVariables } from "./color-blind";
+import { defaultVariables } from "./defaults";
 import {
   CODE_SELECTORS,
   DEFAULT_BUTTON_SELECTORS,
@@ -12,11 +15,12 @@ import {
   sideBarVariables,
   syntaxStyles,
 } from "./github";
+import { linkedVariables } from "./links";
 import { buildPalette } from "./palette";
 import type { Theme } from "./types";
 
 /** Increase this when the generated CSS changes, so that saved CSS is rebuilt. */
-export const CSS_VERSION = 11;
+export const CSS_VERSION = 14;
 
 /** Builds the stylesheet for GitHub. It is empty without a theme and a font. */
 export function buildCss(theme: Theme | null, font: FontSettings = NO_FONT): string {
@@ -42,11 +46,18 @@ function themeRules(theme: Theme): string[] {
   const syntax = syntaxStyles(theme.tokenRules, palette);
 
   return [
+    // Weaker than GitHub's own rules, so these only count where GitHub has not loaded its values.
+    `:where(:root, [data-color-mode]) {\n${declare(defaultVariables(theme.type))}\n}`,
     // Matching every element with a color mode also covers sections that set their own.
     rule([":root", "[data-color-mode]"], {
       "color-scheme": theme.type,
+      ...linkedVariables(theme.type),
       ...pageVariables(palette),
       ...syntax.variables,
+    }),
+    ...COLOR_BLIND_THEMES.map((name) => {
+      const chosen = onGitHubTheme(name);
+      return rule([chosen, `${chosen} [data-color-mode]`], colorBlindVariables(theme, palette, name));
     }),
     rule(inPage(HEADER_SELECTORS), {
       ...headerVariables(palette),
@@ -71,6 +82,12 @@ function themeRules(theme: Theme): string[] {
   ];
 }
 
+/** Matches when the theme that GitHub would show has this in its name. */
+function onGitHubTheme(name: string): string {
+  const [light, dark] = [`[data-light-theme*=${name}]`, `[data-dark-theme*=${name}]`];
+  return `:root:is([${GITHUB_MODE}=light]${light}, [${GITHUB_MODE}=dark]${dark}, [${GITHUB_MODE}=auto]:is(${light}, ${dark}))`;
+}
+
 /** Makes the selectors more specific than the page-wide rule. */
 function inPage(selectors: string[]): string[] {
   return selectors.map((selector) => `:root ${selector}`);
@@ -78,6 +95,9 @@ function inPage(selectors: string[]): string[] {
 
 /** Everything is !important, so the result does not depend on GitHub's selectors or load order. */
 function rule(selectors: string[], declarations: Record<string, string>): string {
-  const lines = Object.entries(declarations).map(([name, value]) => `  ${name}: ${value} !important;`);
-  return `${selectors.join(", ")} {\n${lines.join("\n")}\n}`;
+  return `${selectors.join(", ")} {\n${declare(declarations, " !important")}\n}`;
+}
+
+function declare(declarations: Record<string, string>, priority = ""): string {
+  return Object.entries(declarations).map(([name, value]) => `  ${name}: ${value}${priority};`).join("\n");
 }

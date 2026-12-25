@@ -1,6 +1,7 @@
 import { APPLIED_KEY, type Applied, saveGitHubMode } from "../storage";
 import { FIXED_MODE_SELECTOR, SIGNED_IN_SELECTOR } from "../theme/github";
-import { COLOR_MODE, startTheming } from "./theming";
+import { COLOR_MODE } from "./modes";
+import { startTheming } from "./theming";
 
 const storage = chrome.storage.local;
 const root = document.documentElement;

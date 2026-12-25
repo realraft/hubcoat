@@ -1,11 +1,10 @@
 import type { Applied } from "../storage";
+import { COLOR_MODE, GITHUB_MODE } from "./modes";
 
 export interface AppliedSource {
   read(): Promise<Applied | null | undefined>;
   onChange(listener: (applied: Applied | null | undefined) => void): void;
 }
-
-export const COLOR_MODE = "data-color-mode";
 
 /** The longest the page may stay hidden while the theme is being read. */
 const MAX_HIDDEN_MS = 150;
@@ -29,7 +28,11 @@ export function startTheming(root: HTMLElement, source: AppliedSource): () => st
     if (!applied) return;
     // Outside <head>, because GitHub removes styles it does not recognize from there.
     if (style.parentNode !== root) root.append(style);
-    if (applied.type && root.getAttribute(COLOR_MODE) !== applied.type) root.setAttribute(COLOR_MODE, applied.type);
+    if (applied.type) {
+      if (root.getAttribute(COLOR_MODE) !== applied.type) root.setAttribute(COLOR_MODE, applied.type);
+      // Tells the stylesheet which of the user's two GitHub themes would be shown.
+      root.setAttribute(GITHUB_MODE, githubMode ?? "");
+    }
     observer.observe(root, { childList: true, attributeFilter: [COLOR_MODE] });
     // Forget the changes made here, so that the observer only sees GitHub's.
     observer.takeRecords();
@@ -51,6 +54,7 @@ export function startTheming(root: HTMLElement, source: AppliedSource): () => st
   }
 
   function restoreMode(): void {
+    root.removeAttribute(GITHUB_MODE);
     if (githubMode === null) root.removeAttribute(COLOR_MODE);
     else root.setAttribute(COLOR_MODE, githubMode);
   }

@@ -31,13 +31,14 @@ for (const [fixture, label] of THEMES) {
         expect(await areaColor("[role=tree]"), "the file tree uses the side bar color").not.toBe(await areaColor("body"));
       }
 
-      const { undefinedByGitHub, notCovered } = await compareVariables(page, applied.css);
+      const { undefinedByGitHub, notCovered, missing } = await compareVariables(page, applied.css);
       const foreign = await findForeignColors(page, applied.css);
       // Only printed, because some are meant to be there, such as issue labels.
       console.log([`\n${label}: ${name}`, "  colors that are not from the theme:", ...foreign.map((line) => `    ${line}`)].join("\n"));
 
       expect.soft(undefinedByGitHub, "variables that GitHub no longer defines").toEqual([]);
-      expect.soft(notCovered, "variables with a fixed color that the theme does not set").toEqual([]);
+      expect.soft(notCovered, "variables that the theme does not set").toEqual([]);
+      expect.soft(missing, "variables that are undefined when GitHub is set to the other mode").toEqual([]);
     });
   }
 }
@@ -55,7 +56,8 @@ async function compareVariables(page: Page, css: string) {
   const sheets = await Promise.all(themeSheets.map(async (url) => (await page.request.get(url)).text()));
   const definitions = sheets.flatMap((text) => [...text.matchAll(/(--[\w-]+):([^;}]*)/g)]);
   const defined = new Set(definitions.map((match) => match[1]));
-  const used = new Set([...css.matchAll(/^ {2}(--[\w-]+):/gm)].map((match) => match[1]!));
+  const covered = new Set([...css.matchAll(/^ {2}(--[\w-]+):/gm)].map((match) => match[1]!));
+  const used = new Set([...css.matchAll(/^ {2}(--[\w-]+): .* !important;$/gm)].map((match) => match[1]!));
   const fixed = definitions
     // Fully transparent colors suit every theme.
     .filter(([, , value]) => /^#([\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i.test(value!) && !/^#([\da-f]{3}0|[\da-f]{6}00)$/i.test(value!))
@@ -63,12 +65,13 @@ async function compareVariables(page: Page, css: string) {
   return {
     undefinedByGitHub: [...used].filter((name) => !defined.has(name)),
     notCovered: [...new Set(fixed)].filter((name) => !used.has(name) && !LEFT_TO_GITHUB.test(name)),
+    missing: [...defined].filter((name) => !covered.has(name!)),
   };
 }
 
 /** Lists the visible colors that the generated CSS does not contain, with the elements using them most. */
 async function findForeignColors(page: Page, css: string): Promise<string[]> {
-  const known = [...new Set([...css.matchAll(/#[\da-f]{6}\b/g)].map((match) => match[0]))];
+  const known = [...new Set([...css.matchAll(/(#[\da-f]{6})(?:[\da-f]{2})? !important/g)].map((match) => match[1]!))];
   return page.evaluate((themeColors) => {
     const themed = new Set(themeColors.map((hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(",")));
     const found = new Map<string, { area: number; count: number; where: string }>();

@@ -60,6 +60,7 @@ Only installed fonts can be used, so a font has to be installed on every compute
 
 - **Syntax colors are close, not identical.** GitHub sorts code into about 20 colored categories, while VS Code themes can have hundreds of rules. For example, GitHub does not distinguish numbers from many method names.
 - **Main buttons use the theme's green,** and statuses use its green, red, and purple or magenta, so that they keep their meaning.
+- **GitHub's themes for color blindness still count.** If you have chosen one in GitHub's appearance settings, the theme's blue stands for green, and its orange for red where red is hard to see.
 - **Issue labels keep their own colors,** because each repository chooses them.
 - **Strongly colored borders are toned down,** because GitHub draws many more borders than VS Code.
 - **Unusable values are skipped.** The popup tells you when a theme contains some.
