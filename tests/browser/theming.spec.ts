@@ -153,6 +153,26 @@ test("text inputs use the input color, and keep GitHub's border for invalid ones
   expect(await border("#invalid")).toBe("rgb(1, 2, 3)");
 });
 
+test("a search field keeps the colors of its filters", async ({ context, popup }) => {
+  await fakeGitHub(context);
+  await setApplied(popup, latte);
+  const page = await context.newPage();
+  await page.goto(URL_);
+  // GitHub lays the transparent text of the input over a copy with colors.
+  await page.evaluate(() => {
+    document.body.innerHTML = `
+      <style>.QueryBuilder-Input { color: transparent; background: transparent }</style>
+      <div class="QueryBuilder-StyledInput"><div><span>is:</span><span style="color: var(--fgColor-accent)">open</span></div>
+        <input class="FormControl-input QueryBuilder-Input" value="is:open"></div>
+      <input id="usual" class="FormControl-input">`;
+  });
+  const INPUT = "rgb(204, 208, 218)";
+  await expect.poll(() => background(page, ".QueryBuilder-StyledInput")).toBe(INPUT);
+  expect(await background(page, "#usual")).toBe(INPUT);
+  expect(await background(page, ".QueryBuilder-Input")).toBe("rgba(0, 0, 0, 0)");
+  expect(await page.locator(".QueryBuilder-Input").evaluate((input) => getComputedStyle(input).color)).toBe("rgba(0, 0, 0, 0)");
+});
+
 test("muted text on a button is as readable as the button's other text", async ({ context, popup }) => {
   await fakeGitHub(context);
   await setApplied(popup, latte);

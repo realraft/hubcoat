@@ -25,7 +25,8 @@ export const SIDE_BAR_SELECTORS = [
   ".feed-left-sidebar",
 ];
 export const INPUT_SELECTORS = [
-  ".FormControl-input",
+  // Its text is transparent, and lies over a copy with colored filters.
+  ".FormControl-input:not(.QueryBuilder-Input)",
   ".FormControl-select",
   ".FormControl-textarea",
   ".form-control",

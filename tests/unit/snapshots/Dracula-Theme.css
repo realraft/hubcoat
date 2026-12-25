@@ -612,7 +612,7 @@
   background-color: #21222c !important;
   color: #f8f8f2 !important;
 }
-:root .FormControl-input, :root .FormControl-select, :root .FormControl-textarea, :root .form-control, :root [class*="TextInputBaseWrapper"], :root .QueryBuilder-StyledInput, :root div:has(> .styled-input-container) {
+:root .FormControl-input:not(.QueryBuilder-Input), :root .FormControl-select, :root .FormControl-textarea, :root .form-control, :root [class*="TextInputBaseWrapper"], :root .QueryBuilder-StyledInput, :root div:has(> .styled-input-container) {
   background-color: #282a36 !important;
   --borderColor-default: #191a21 !important;
   --control-borderColor-rest: #191a21 !important;
