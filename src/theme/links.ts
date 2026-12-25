@@ -4,7 +4,7 @@ import type { ThemeType } from "./types";
 /**
  * GitHub's variables that only refer to others, or are transparent. GitHub defines them itself, but only loads
  * the ones for the color mode that the user has chosen. A light theme on a dark GitHub, or the other way around,
- * would leave them undefined, and GitHub's own colors would show.
+ * would leave them undefined, and GitHub's own light colors would show.
  */
 export function linkedVariables(type: ThemeType): Variables {
   return { ...LINKS, ...LINKS_BY_TYPE[type] };

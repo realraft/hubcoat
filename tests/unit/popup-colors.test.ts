@@ -5,11 +5,11 @@ import { buildCss } from "../../src/theme/css";
 import type { Theme } from "../../src/theme/types";
 import { fixtureTheme, makeTheme } from "./helpers";
 
-/** What GitHub's pages get, from the page-wide rule at the start of the stylesheet, and from the one for the menu bar. */
+/** What GitHub's pages get, from the page-wide rule, and from the one for the menu bar. */
 function onGitHub(theme: Theme): Record<string, string> {
   const css = buildCss(theme);
   const value = (rule: string, name: string) => new RegExp(`^  ${name}: (\\S+) `, "m").exec(rule)![1]!;
-  const page = css.split("}")[0]!;
+  const page = /^:root, [^{]*\{[^}]*/m.exec(css)![0];
   const menuBar = /^:root \.AppHeader[^{]*\{[^}]*/m.exec(css)![0];
   return {
     ...Object.fromEntries(POPUP_VARIABLES.map((name) => [name, value(page, name)])),

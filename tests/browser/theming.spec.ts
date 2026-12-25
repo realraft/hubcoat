@@ -187,6 +187,20 @@ test("a light theme colors the buttons of a dark GitHub, which does not load its
   expect(colors[0]).not.toBe("rgb(246, 248, 250)");
 });
 
+for (const [mode, name] of [["light", "GitHub's own value"], ["dark", "a copy of it when GitHub has not loaded it"]] as const) {
+  test(`the contribution graph uses ${name}`, async ({ context, popup }) => {
+    // Someone who has chosen other colors for the graph, for example because of color blindness.
+    const head = "<style>[data-color-mode=light][data-light-theme=custom] { --contribution-default-bgColor-1: #0000ff; }</style>";
+    await fakeGitHub(context, mode, { head });
+    await setApplied(popup, latte);
+    const page = await context.newPage();
+    await page.goto(URL_);
+    if (mode === "light") await page.evaluate(() => document.documentElement.setAttribute("data-light-theme", "custom"));
+    await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--contribution-default-bgColor-1")))
+      .toBe(mode === "light" ? "#0000ff" : "#aceebb");
+  });
+}
+
 test("updates every open tab without a reload", async ({ context, popup }) => {
   await fakeGitHub(context);
   await setApplied(popup, latte);

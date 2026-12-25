@@ -1,4 +1,5 @@
 import { type FontSettings, isFontName, NO_FONT } from "./font";
+import { defaultVariables } from "./defaults";
 import {
   CODE_SELECTORS,
   DEFAULT_BUTTON_SELECTORS,
@@ -17,7 +18,7 @@ import { buildPalette } from "./palette";
 import type { Theme } from "./types";
 
 /** Increase this when the generated CSS changes, so that saved CSS is rebuilt. */
-export const CSS_VERSION = 12;
+export const CSS_VERSION = 13;
 
 /** Builds the stylesheet for GitHub. It is empty without a theme and a font. */
 export function buildCss(theme: Theme | null, font: FontSettings = NO_FONT): string {
@@ -43,6 +44,8 @@ function themeRules(theme: Theme): string[] {
   const syntax = syntaxStyles(theme.tokenRules, palette);
 
   return [
+    // Weaker than GitHub's own rules, so these only count where GitHub has not loaded its values.
+    `:where(:root, [data-color-mode]) {\n${declare(defaultVariables(theme.type))}\n}`,
     // Matching every element with a color mode also covers sections that set their own.
     rule([":root", "[data-color-mode]"], {
       "color-scheme": theme.type,
@@ -80,6 +83,9 @@ function inPage(selectors: string[]): string[] {
 
 /** Everything is !important, so the result does not depend on GitHub's selectors or load order. */
 function rule(selectors: string[], declarations: Record<string, string>): string {
-  const lines = Object.entries(declarations).map(([name, value]) => `  ${name}: ${value} !important;`);
-  return `${selectors.join(", ")} {\n${lines.join("\n")}\n}`;
+  return `${selectors.join(", ")} {\n${declare(declarations, " !important")}\n}`;
+}
+
+function declare(declarations: Record<string, string>, priority = ""): string {
+  return Object.entries(declarations).map(([name, value]) => `  ${name}: ${value}${priority};`).join("\n");
 }

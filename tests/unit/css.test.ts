@@ -9,8 +9,11 @@ const themes = [
   ...(await importFile(fixture("dracula"))).imported,
 ].map(({ theme }) => theme);
 
+/** Leaves out GitHub's own values, which are the same for every theme. */
+const withoutDefaults = (css: string) => css.replace(/^:where\([^{]*\{[^}]*\}\n/, "");
+
 test.each(themes.map((theme) => [theme.name, theme] as const))("%s matches its snapshot", async (name, theme) => {
-  await expect(buildCss(theme)).toMatchFileSnapshot(`snapshots/${name.normalize("NFD").replace(/[^\w ]/g, "").replaceAll(" ", "-")}.css`);
+  await expect(withoutDefaults(buildCss(theme))).toMatchFileSnapshot(`snapshots/${name.normalize("NFD").replace(/[^\w ]/g, "").replaceAll(" ", "-")}.css`);
 });
 
 test("contains only validated colors and fixed text", async () => {
@@ -28,7 +31,7 @@ test("contains only validated colors and fixed text", async () => {
     expect(buildCss(theme, { ...NO_FONT, family: evil })).toBe(buildCss(theme));
     const css = buildCss(theme, { ...NO_FONT, family: "Hack Nerd Font Mono" });
     expect(css).not.toMatch(/url|example|\/\*|@/);
-    const declarations = css.split("\n").filter((line) => line.startsWith("  "));
+    const declarations = withoutDefaults(css).split("\n").filter((line) => line.startsWith("  "));
     expect(declarations.length).toBeGreaterThan(150);
     const fonts = declarations.splice(-3);
     const list = '"Hack Nerd Font Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
