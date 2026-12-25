@@ -66,6 +66,7 @@ main {
 /* Looks like the menu bar at the top of GitHub, from edge to edge. */
 header {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 8px;
   height: 32px;
@@ -144,6 +145,7 @@ input {
 
 .check {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 8px;
   height: 32px;

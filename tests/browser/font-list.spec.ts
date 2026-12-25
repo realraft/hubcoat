@@ -260,10 +260,13 @@ test("lists the fonts of this computer", async ({ popup }) => {
   await expect(installed(popup).first()).toBeVisible();
 });
 
-test("the page for adding a font can be used right away with 500 fonts", async ({ popup }) => {
+test("the page for adding a font can be used right away with 500 fonts, which squeeze nothing", async ({ popup }) => {
   const names = Array.from({ length: 500 }, (_, index) => `Font ${String(index).padStart(3, "0")}`);
   await openFontTab(popup);
   await provideFont(popup, CASCADIA, names);
+  const header = () => popup.locator("header:visible").boundingBox();
+  const listTop = async () => (await popup.locator("#installed").boundingBox())!.y;
+  const before = await header();
   const times = await popup.evaluate(async (names) => {
     chrome.fontSettings.getFontList = async () => names.map((fontId) => ({ fontId, displayName: fontId }));
     const start = performance.now();
@@ -279,8 +282,11 @@ test("the page for adding a font can be used right away with 500 fonts", async (
   }, names);
   expect(times.first).toBeLessThan(500);
   expect(times.longest).toBeLessThan(500);
-  await search(popup).fill("Font 49");
-  await expect(installed(popup)).toHaveCount(10);
+  expect(await header()).toEqual(before);
+  const top = await listTop();
+  await search(popup).fill("Font 499");
+  await expect(installed(popup)).toHaveCount(1);
+  expect(await listTop()).toBe(top);
 });
 
 test("themes and fonts are independent", async ({ popup }) => {
