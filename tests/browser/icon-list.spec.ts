@@ -124,6 +124,26 @@ test("the settings show what they change, beside what they do not change", async
   for (const box of [inChanges(popup), atEnd(popup)]) await expect(box).toBeDisabled();
 });
 
+test("the settings fit in the popup, however many packs there are", async ({ popup }) => {
+  await popup.setViewportSize({ width: 400, height: 440 });
+  const button = () => popup.locator("button:visible", { hasText: "Import" }).boundingBox();
+  const fits = async () => {
+    expect(await popup.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([400, 440]);
+    for (const part of [inChanges(popup), atEnd(popup), popup.locator("#icon-sample"), importButton(popup)]) await expect(part).toBeInViewport({ ratio: 1 });
+  };
+  const place = await button();
+  await tab(popup, "File icons").click();
+  await fits();
+  expect(await button()).toEqual(place);
+  await choose(popup, fixtureFile("catppuccin-icons"));
+  await expect(packs(popup)).toHaveCount(4);
+  await choose(popup, fixtureFile("material-icons"));
+  await expect(packs(popup)).toHaveCount(5);
+  await expect(pack(popup, "Material Icon Theme")).toBeInViewport({ ratio: 1 });
+  await fits();
+  expect(await button()).toEqual(place);
+});
+
 test("whatever a file has is imported from any tab, and the popup shows where it went", async ({ popup }) => {
   const selected = (name: string) => expect(tab(popup, name)).toHaveAttribute("aria-selected", "true");
   await choose(popup, iconFile(ICONS, PICTURE));
@@ -226,6 +246,9 @@ test("themes and icons are independent, and both stay after the browser restarts
   await expectInUse(pack(before.popup, "Catppuccin Mocha"));
   await pack(before.popup, "Catppuccin Latte").click();
   await expect.poll(() => before.popup.evaluate(async () => (await chrome.storage.local.get<{ iconPackId: string }>("iconPackId")).iconPackId)).toContain("latte");
+  await atEnd(before.popup).check();
+  await inChanges(before.popup).uncheck();
+  await expect.poll(() => before.popup.evaluate(async () => (await chrome.storage.local.get("iconSettings")).iconSettings)).toEqual({ changedFiles: false, signAtEnd: true });
   await before.context.close();
 
   const after = await openProfile(profile);
@@ -233,6 +256,8 @@ test("themes and icons are independent, and both stay after the browser restarts
   await tab(after.popup, "File icons").click();
   await expect(packs(after.popup)).toHaveCount(4);
   await expectInUse(pack(after.popup, "Catppuccin Latte"));
+  await expect(inChanges(after.popup)).not.toBeChecked();
+  await expect(atEnd(after.popup)).toBeChecked();
   await after.context.close();
 });
 
