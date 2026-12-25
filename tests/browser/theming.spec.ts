@@ -173,21 +173,22 @@ test("a search field keeps the colors of its filters", async ({ context, popup }
   expect(await page.locator(".QueryBuilder-Input").evaluate((input) => getComputedStyle(input).color)).toBe("rgba(0, 0, 0, 0)");
 });
 
-test("muted text on a button is as readable as the button's other text", async ({ context, popup }) => {
+test("counters and muted text on a button are as readable as the button's other text", async ({ context, popup }) => {
   await fakeGitHub(context);
   await setApplied(popup, latte);
   const page = await context.newPage();
   await page.goto(URL_);
   await page.evaluate(() => {
     document.body.innerHTML = `
-      <style>.color-fg-muted { color: var(--fgColor-muted); }</style>
-      <button id="new" class="prc-Button-ButtonBase-9n-Xk" data-variant="default"><span class="color-fg-muted">Period:</span></button>
+      <style>.color-fg-muted { color: var(--fgColor-muted); } b { color: var(--fgColor-default); } button { --control-fgColor-rest: rgb(1, 2, 3); }</style>
+      <button id="new" class="prc-Button-ButtonBase-9n-Xk" data-variant="default"><span class="color-fg-muted">Period:</span><b>85k</b></button>
       <button id="old" class="Button--secondary Button"><span class="color-fg-muted">Sort by:</span></button>
       <p class="color-fg-muted">Opened yesterday</p>`;
   });
   const color = (selector: string) => page.locator(selector).evaluate((element) => getComputedStyle(element).color);
-  await expect.poll(() => color("#new span")).toBe("rgb(76, 79, 105)");
-  expect(await color("#old span")).toBe("rgb(76, 79, 105)");
+  await expect.poll(() => color("#new span")).toBe("rgb(1, 2, 3)");
+  expect(await color("#new b")).toBe("rgb(1, 2, 3)");
+  expect(await color("#old span")).toBe("rgb(1, 2, 3)");
   expect(await color("p")).toBe("rgb(109, 111, 133)");
 });
 

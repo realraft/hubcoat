@@ -5,7 +5,7 @@
  * GitHub's other color variables refer to the ones set here, so they do not need to be listed. That
  * has to hold for all of GitHub's themes: some use a fixed color where others use a reference.
  */
-import { mix, readableOn, withAlpha } from "./color";
+import { contrast, mix, readableOn, withAlpha } from "./color";
 import type { Palette } from "./palette";
 import { findTokenStyle } from "./syntax";
 import type { TokenRule } from "./types";
@@ -51,9 +51,12 @@ export function pageVariables(p: Palette): Variables {
   const emphasis = lightText ? mix(darker, lighter, 0.1) : mix(lighter, darker, 0.1);
   const neutralEmphasis = lightText ? mix(darker, lighter, 0.25) : mix(lighter, darker, 0.25);
 
+  // Code blocks and striped tables need a background of their own, even if the theme's side bar has none.
+  const box = contrast(p.side, p.page) < 1.02 ? mix(p.page, p.text, 0.04) : p.side;
+
   return {
     ...areaVariables({ background: p.page, text: p.text, mutedText: p.mutedText, border: p.border }),
-    "--bgColor-muted": p.side,
+    "--bgColor-muted": box,
     // Fills the main area of pages such as the dashboard, which VS Code would call the editor.
     "--bgColor-inset": p.page,
     "--bgColor-disabled": mix(p.page, p.text, 0.08),

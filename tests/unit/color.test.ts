@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { contrast, flatten, isTransparent, luminance, mix, parseHex, readableOn, withAlpha } from "../../src/theme/color";
+import { contrast, flatten, isTransparent, luminance, mix, parseHex, readableOn, withAlpha, readable } from "../../src/theme/color";
 
 test("parseHex normalizes every hex form", () => {
   expect(parseHex("#ABC")).toBe("#aabbcc");
@@ -32,6 +32,14 @@ test("contrast matches WCAG reference values", () => {
   expect(luminance("#ffffff")).toBeCloseTo(1);
   expect(contrast("#000000", "#ffffff")).toBeCloseTo(21);
   expect(contrast("#777777", "#ffffff")).toBeCloseTo(4.48, 2);
+});
+
+test("readable changes a color only as far as needed", () => {
+  expect(readable("#a6e3a1", ["#1e1e2e"])).toBe("#a6e3a1");
+  const darker = readable("#40a02b", ["#eff1f5", "#e6e9ef"]);
+  expect(contrast(darker, "#e6e9ef")).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(darker, "#e6e9ef")).toBeLessThan(5);
+  expect(readable("#777777", ["#888888"], 4.5, "#999999")).toBe("#999999");
 });
 
 test("readableOn picks the text color with more contrast", () => {

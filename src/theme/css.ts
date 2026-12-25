@@ -76,8 +76,11 @@ function themeRules(theme: Theme): string[] {
       "--control-borderColor-rest": palette.inputBorder,
       color: palette.inputText,
     }),
-    // The theme's muted text is meant for its page, and can be hard to read on a button.
-    rule(inPage(DEFAULT_BUTTON_SELECTORS), { "--fgColor-muted": "var(--control-fgColor-rest)" }),
+    // The page's text is meant for its background, and can be hard to read on a button. Counters use it.
+    rule(inPage(DEFAULT_BUTTON_SELECTORS), {
+      "--fgColor-default": "var(--control-fgColor-rest)",
+      "--fgColor-muted": "var(--control-fgColor-rest)",
+    }),
     ...syntax.fontRules.map(({ selectors, declarations }) => rule(selectors, declarations)),
   ];
 }

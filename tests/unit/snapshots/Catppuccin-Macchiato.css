@@ -617,6 +617,7 @@
   color: #cad3f5 !important;
 }
 :root [class*="prc-Button-ButtonBase"][data-variant="default"], :root .Button--secondary {
+  --fgColor-default: var(--control-fgColor-rest) !important;
   --fgColor-muted: var(--control-fgColor-rest) !important;
 }
 .pl-c {

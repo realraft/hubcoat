@@ -140,6 +140,39 @@ describe("buttons and statuses", () => {
   );
 });
 
+describe("colors that cannot be seen or read on GitHub", () => {
+  const NORD = {
+    "editor.background": "#2e3440", "editor.foreground": "#d8dee9", "sideBar.background": "#2e3440", focusBorder: "#3b4252",
+    "textLink.foreground": "#88c0d0", "terminal.ansiGreen": "#a3be8c", "terminal.ansiRed": "#bf616a",
+    "diffEditor.insertedTextBackground": "#81a1c133", "diffEditor.removedTextBackground": "#bf616a4d",
+  };
+
+  test("the link color stands in for a focus and a tab that look like the page, but not for faint ones", () => {
+    expect(buildPalette(makeTheme(NORD, "dark"))).toMatchObject({ focus: "#88c0d0", activeTab: "#88c0d0" });
+    expect(buildPalette(makeTheme({ ...NORD, focusBorder: "#6272a4", "tab.activeBorder": "#7a6a90" }, "dark"))).toMatchObject({ focus: "#6272a4", activeTab: "#7a6a90" });
+  });
+
+  test("boxes differ from the page even if the side bar does not, which keeps its color", () => {
+    const p = buildPalette(makeTheme(NORD, "dark"));
+    expect(pageVariables(p)["--bgColor-muted"]).not.toBe(p.page);
+    expect(contrast(pageVariables(p)["--bgColor-muted"]!, p.page)).toBeLessThan(1.2);
+    expect(sideBarVariables(p)["--bgColor-default"]).toBe(p.page);
+  });
+
+  test("a button without a text color gets one that can be read, and a theme's own is kept", () => {
+    const button = { "editor.background": "#e6e7ed", "editor.foreground": "#343b59", "button.secondaryBackground": "#707280" };
+    const p = buildPalette(makeTheme(button));
+    expect(contrast(p.controlText, p.control)).toBeGreaterThanOrEqual(4.5);
+    expect(buildPalette(makeTheme({ ...button, "button.secondaryForeground": "#343b59" })).controlText).toBe("#343b59");
+  });
+
+  test("lines are tinted green and red if the color for added words is neither", () => {
+    const p = buildPalette(makeTheme(NORD, "dark"));
+    expect(p.addedLine).toBe(flatten("#a3be8c26", p.page));
+    expect(p.removedLine).toBe(flatten("#bf616a4d", p.page));
+  });
+});
+
 describe("diffs", () => {
   test("use the theme's line and word colors", async () => {
     const latte = await fixtureTheme("catppuccin", "Catppuccin Latte");

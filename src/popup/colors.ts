@@ -1,4 +1,4 @@
-import { contrast, flatten, mix, readableOn } from "../theme/color";
+import { flatten, mix, readable, readableOn } from "../theme/color";
 import { pageVariables, syntaxStyles, type Variables } from "../theme/github";
 import { buildPalette } from "../theme/palette";
 import type { Theme } from "../theme/types";
@@ -29,7 +29,6 @@ export const POPUP_VARIABLES = [
 /** Where the popup keeps its last colors for the next time it opens. */
 export const LAST_COLORS_KEY = "colors";
 
-const MIN_TEXT_CONTRAST = 4.5;
 const MIN_MARK_CONTRAST = 3;
 
 /** The theme's colors for the popup, as GitHub's pages get them, but with text that is always readable. */
@@ -60,14 +59,4 @@ export function popupVariables(theme: Theme): Variables {
     "--menuBar-fgColor-attention": readable(palette.yellow, [header], MIN_MARK_CONTRAST),
     "--menuBar-fgColor-danger": readable(palette.red, [header], MIN_MARK_CONTRAST),
   };
-}
-
-/** Moves the color towards black or white, only as far as needed to read it on all the backgrounds. */
-function readable(color: string, backgrounds: string[], minimum = MIN_TEXT_CONTRAST): string {
-  const target = readableOn(backgrounds[0]!);
-  for (let step = 0; step < 20; step++) {
-    const result = mix(color, target, step / 20);
-    if (backgrounds.every((background) => contrast(result, background) >= minimum)) return result;
-  }
-  return target;
 }

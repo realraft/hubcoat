@@ -1,4 +1,4 @@
-import { contrast, flatten, isTransparent, mix, withAlpha } from "./color";
+import { contrast, flatten, hueDistance, isTransparent, mix, readable, withAlpha } from "./color";
 import type { Theme, ThemeType } from "./types";
 
 /** The theme's colors by purpose, with every gap filled. All are opaque unless noted. */
@@ -69,6 +69,8 @@ const STATUS_DEFAULTS: Record<ThemeType, { green: string; red: string; purple: s
 };
 
 const MAX_BORDER_CONTRAST = 3;
+/** Below this, a line or an outline is practically invisible. */
+const MIN_LINE_CONTRAST = 2;
 
 export function buildPalette({ colors: own, type }: Theme): Palette {
   const defaults = VSCODE_DEFAULTS[type];
@@ -98,7 +100,10 @@ export function buildPalette({ colors: own, type }: Theme): Palette {
       .find((color) => color !== undefined && contrast(color, page) < MAX_BORDER_CONTRAST) ??
     mix(page, text, 0.2);
   const link = on(page, "textLink.foreground", "terminal.ansiBlue") ?? defaults["textLink.foreground"]!;
-  const focus = on(page, "focusBorder") ?? link;
+  // VS Code marks what is in use in other ways too, so in many themes these colors are almost the same as the page.
+  const line = (background: string, ...ids: string[]) =>
+    ids.map((id) => on(background, id)).find((color) => color !== undefined && contrast(color, background) >= MIN_LINE_CONTRAST);
+  const focus = line(page, "focusBorder") ?? link;
   const ownControl = on(page, "button.secondaryBackground");
 
   // Some themes repeat the text color here, but GitHub relies on the two being different.
@@ -128,11 +133,11 @@ export function buildPalette({ colors: own, type }: Theme): Palette {
     inputText: on(input, "input.foreground") ?? text,
     inputBorder: on(page, "input.border") ?? border,
     control: ownControl ?? mix(page, text, 0.08),
-    controlText: (ownControl && on(ownControl, "button.secondaryForeground")) ?? text,
+    controlText: ownControl ? (on(ownControl, "button.secondaryForeground") ?? readable(text, [ownControl])) : text,
     border,
     link,
     focus,
-    activeTab: on(header, "tab.activeBorderTop", "tab.activeBorder", "panelTitle.activeBorder") ?? focus,
+    activeTab: line(header, "tab.activeBorderTop", "tab.activeBorder", "panelTitle.activeBorder") ?? focus,
     selection: find("editor.selectionBackground") ?? withAlpha(link, 0.25),
     green,
     red,
@@ -169,7 +174,9 @@ function diffColors(page: string, base: string, line?: string, word?: string): {
     const flatLine = flatten(line, page);
     return { line: flatLine, word: flatten(word, flatLine) };
   }
-  const flatLine = flatten(line ?? word ?? withAlpha(base, 0.15), page);
+  // Nord, for one, has blue for added words, which does not say that a whole line was added.
+  const usual = word && hueDistance(word, base) < 90 ? word : withAlpha(base, 0.15);
+  const flatLine = flatten(line ?? usual, page);
   return { line: flatLine, word: mix(flatLine, base, 0.25) };
 }
 
