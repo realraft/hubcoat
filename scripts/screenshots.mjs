@@ -8,11 +8,11 @@ const images = `${root}docs/images`;
 /** Shown in the pictures, so both have to be installed. */
 const FONTS = ["Hack Nerd Font Mono", "Cascadia Code"];
 
-/** A fixed version of a file, from a line where most functions have ligatures such as => and ===. */
-const FILE = "https://github.com/sodiray/radash/blob/4cab1900d08e0997abc4f17aec3cbfe18958d766/src/typed.ts";
-const FIRST_LINE = 19;
-/** The first and last line of the part that is shown up close. */
-const CLOSE_UP = [35, 41];
+const REPOSITORY = "https://github.com/microsoft/vscode";
+
+/** A fixed version of a file, from a line where many kinds of code and ligatures follow each other. */
+const FILE = `${REPOSITORY}/blob/99a3a61ca15f75b41260dbe238204d6b0e458549/extensions/ipynb/src/helper.ts`;
+const FIRST_LINE = 8;
 
 const context = await chromium.launchPersistentContext("", {
   channel: "chromium",
@@ -26,29 +26,30 @@ const context = await chromium.launchPersistentContext("", {
 context.setDefaultTimeout(15_000);
 
 try {
-  const github = await context.newPage();
-  await github.goto(FILE);
-  await github.locator(`#LC${FIRST_LINE}`).waitFor();
-  await github.waitForTimeout(2000);
+  const file = await context.newPage();
+  await file.goto(FILE);
+  await file.locator(`#LC${FIRST_LINE}`).waitFor();
+  await file.waitForTimeout(2000);
   // The bar above the code stays in place while the page scrolls below it.
-  await github.locator(`#LC${FIRST_LINE}`).evaluate((line) => window.scrollBy(0, line.getBoundingClientRect().top - 91));
+  await file.locator(`#LC${FIRST_LINE}`).evaluate((line) => window.scrollBy(0, line.getBoundingClientRect().top - 91));
+
+  const repository = await context.newPage();
+  await repository.goto(REPOSITORY);
+  await repository.waitForTimeout(2000);
+  // Leaves out the menu that GitHub only shows to visitors who are not signed in.
+  await repository.locator("main").evaluate((main) => window.scrollBy(0, main.getBoundingClientRect().top + 1));
 
   const popup = await context.newPage();
   // Fixed by the "key" in the manifest.
   await popup.goto("chrome-extension://ldjcbohekfndokobnamhmpmefkbiahmn/popup.html");
 
-  const takeGitHub = async (name) => {
-    await github.bringToFront();
-    await github.waitForTimeout(500);
-    await github.screenshot({ path: `${images}/${name}.png`, clip: { x: 0, y: 0, width: 840, height: 525 } });
+  const takePage = async (page, name, width, height) => {
+    await page.bringToFront();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `${images}/${name}.png`, clip: { x: 0, y: 0, width, height } });
   };
-  const takeCode = async (name) => {
-    await github.bringToFront();
-    await github.waitForTimeout(500);
-    const [first, last] = await Promise.all(CLOSE_UP.map((line) => github.locator(`#LC${line}`).boundingBox()));
-    const clip = { x: first.x, y: first.y - 6, width: 430, height: last.y + last.height - first.y + 12 };
-    await github.screenshot({ path: `${images}/${name}.png`, clip });
-  };
+  const takeFile = (theme) => takePage(file, `file-${theme}`, 920, 460);
+  const takeRepository = (theme) => takePage(repository, `repository-${theme}`, 1120, 640);
   const takePopup = async (name) => {
     await popup.bringToFront();
     await popup.mouse.move(0, 0);
@@ -61,15 +62,12 @@ try {
     await popup.locator("#themes").getByRole("button", { name }).first().click();
   };
 
-  await takeGitHub("github-dark");
+  await takeFile("github-dark");
 
   for (const fixture of ["catppuccin", "dracula"]) {
     await popup.setInputFiles("#file", `${root}tests/fixtures/${fixture}.vsix`);
     await popup.locator("#themes").getByText(fixture === "dracula" ? "Dracula Theme Soft" : "Catppuccin Mocha").waitFor();
   }
-  await useTheme("Catppuccin Mocha");
-  await takeCode("code-github-font");
-
   await openTab("Code fonts");
   for (const font of FONTS) {
     await popup.locator("#add-font").click();
@@ -84,16 +82,17 @@ try {
 
   await useTheme("Catppuccin Mocha");
   await takePopup("popup-themes");
-  await takeGitHub("catppuccin-mocha");
-  await takeCode("code-ligatures");
+  await takeFile("catppuccin-mocha");
 
   await useTheme("Catppuccin Latte");
   await openTab("Code fonts");
   await takePopup("popup-fonts");
-  await takeGitHub("catppuccin-latte");
+  await takeFile("catppuccin-latte");
+  await takeRepository("catppuccin-latte");
 
   await useTheme("Dracula Theme");
-  await takeGitHub("dracula");
+  await takeFile("dracula");
+  await takeRepository("dracula");
   await openTab("Code fonts");
   await popup.locator("#add-font").click();
   await popup.locator("#installed").getByText(FONTS[0], { exact: true }).waitFor();

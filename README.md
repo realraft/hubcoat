@@ -8,9 +8,10 @@
 </p>
 
 <p align="center">
+  <a href="#what-it-does">Features</a> ·
+  <a href="#see-the-difference">Screenshots</a> ·
   <a href="#install">Install</a> ·
   <a href="#get-started">Get started</a> ·
-  <a href="#what-it-does">Features</a> ·
   <a href="#privacy">Privacy</a> ·
   <a href="docs/GUIDE.md">Guide</a> ·
   <a href="docs/DEVELOPMENT.md">Development</a>
@@ -30,16 +31,6 @@
 
 **hubcoat** is a browser extension that makes GitHub look like your editor. Import a VS Code theme, and the whole page takes on its colors. Add your code font, and GitHub shows code in it.
 
-## See the difference
-
-| GitHub's own dark theme | Catppuccin Mocha |
-|:---:|:---:|
-| ![A file on GitHub in GitHub's own dark colors](docs/images/github-dark.png) | ![The same file in the colors of Catppuccin Mocha](docs/images/catppuccin-mocha.png) |
-| **Catppuccin Latte** | **Dracula** |
-| ![The same file in the colors of Catppuccin Latte](docs/images/catppuccin-latte.png) | ![The same file in the colors of Dracula](docs/images/dracula.png) |
-| **GitHub's code font** | **Cascadia Code with ligatures** |
-| ![A few lines of TypeScript in GitHub's code font](docs/images/code-github-font.png) | ![The same lines in Cascadia Code, where =>, === and !== are each drawn as one symbol](docs/images/code-ligatures.png) |
-
 ## What it does
 
 - **Uses your VS Code themes.** Import a `.vsix` package or a `.json` theme file, light or dark.
@@ -47,6 +38,36 @@
 - **Shows code in your font.** Pick any font installed on your computer, with or without a theme. Ligatures and inline code are optional.
 - **Switches in one click.** Each theme has a small color preview, and open GitHub tabs change without a reload.
 - **Respects color blindness settings.** If you use one of GitHub's themes for color blindness, added and removed lines stay easy to tell apart.
+
+## See the difference
+
+The same file in GitHub's own dark theme and in three VS Code themes. The themed ones also use Cascadia Code with ligatures.
+
+**GitHub's own dark theme**
+
+![A TypeScript file on GitHub in GitHub's own dark colors and font](docs/images/file-github-dark.png)
+
+**Catppuccin Mocha**
+
+![The same file in the colors of Catppuccin Mocha, where ===, !== and => are each drawn as one symbol](docs/images/file-catppuccin-mocha.png)
+
+**Catppuccin Latte**
+
+![The same file in the colors of Catppuccin Latte](docs/images/file-catppuccin-latte.png)
+
+**Dracula**
+
+![The same file in the colors of Dracula](docs/images/file-dracula.png)
+
+### The main page of a repository
+
+**Catppuccin Latte**
+
+![The main page of the vscode repository in the colors of Catppuccin Latte](docs/images/repository-catppuccin-latte.png)
+
+**Dracula**
+
+![The main page of the vscode repository in the colors of Dracula](docs/images/repository-dracula.png)
 
 ## Install
 
@@ -92,7 +113,7 @@ The guide lists [everything it stores](docs/GUIDE.md#what-hubcoat-stores).
 
 Created by [realraft](https://github.com/realraft) and built with [Claude Code](https://claude.com/claude-code), using Claude Opus 5.6 by Anthropic.
 
-The screenshots show the themes [Catppuccin](https://github.com/catppuccin/vscode) and [Dracula](https://github.com/dracula/visual-studio-code), and code from [radash](https://github.com/sodiray/radash). All are MIT licensed.
+The screenshots show the themes [Catppuccin](https://github.com/catppuccin/vscode) and [Dracula](https://github.com/dracula/visual-studio-code) on the pages of [VS Code](https://github.com/microsoft/vscode). All three projects are MIT licensed.
 
 ## License
 
