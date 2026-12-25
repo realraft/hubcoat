@@ -102,16 +102,16 @@ button {
 
 [role="tablist"] {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-auto-flow: column;
   margin-left: auto;
   border-radius: 6px;
   background: color-mix(in srgb, var(--menuBar-fgColor) 12%, var(--menuBar-bgColor));
 }
 
-/* The same width for both, so that they stay in place when the bold one changes. */
+/* The same width for all, so that they stay in place when the bold one changes. */
 [role="tab"] {
   box-sizing: border-box;
-  width: 96px;
+  width: 88px;
   height: 32px;
   border: 1px solid transparent;
 }
@@ -324,6 +324,30 @@ path {
   width: 8px;
   height: 8px;
   border-radius: 50%;
+}
+
+/* As large as on GitHub, and in the same colors where they are GitHub's own. */
+.icons {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  color: var(--fgColor-muted);
+  forced-color-adjust: none;
+}
+
+.icons img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.octicon path {
+  fill: currentColor;
+  stroke: none;
+}
+
+.icons .octicon:first-child {
+  color: var(--fgColor-accent);
 }
 
 #font-options {

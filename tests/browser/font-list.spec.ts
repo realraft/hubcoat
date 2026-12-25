@@ -380,7 +380,7 @@ test("every control has a name", async ({ popup }) => {
     for (const control of controls) await expect(control).toHaveAccessibleName(/\w/);
   };
   // The ligature setting has a name too while it is unavailable.
-  await named(8);
+  await named(9);
   await expect(popup.getByRole("list", { name: "Code fonts" })).toBeVisible();
   await expect(popup.getByRole("group", { name: "Font options" })).toBeVisible();
   await addButton(popup).click();
@@ -394,7 +394,7 @@ test("tabs start on the themes, and arrow keys move between them", async ({ popu
   await expect(popup.getByRole("tabpanel", { name: "Themes" })).toBeVisible();
   await expect(popup.getByRole("tabpanel", { name: "Code fonts" })).toBeHidden();
   await tab(popup, "Themes").focus();
-  for (const [key, name] of [["ArrowRight", "Code fonts"], ["ArrowLeft", "Themes"], ["End", "Code fonts"], ["Home", "Themes"], ["ArrowLeft", "Code fonts"]] as const) {
+  for (const [key, name] of [["ArrowRight", "Code fonts"], ["ArrowRight", "File icons"], ["ArrowRight", "Themes"], ["ArrowLeft", "File icons"], ["ArrowLeft", "Code fonts"], ["End", "File icons"], ["Home", "Themes"]] as const) {
     await popup.keyboard.press(key);
     await expect(tab(popup, name)).toBeFocused();
     await expect(popup.getByRole("tabpanel", { name })).toBeVisible();

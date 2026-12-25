@@ -1,0 +1,187 @@
+import type { Page } from "@playwright/test";
+import { iconFile, svg, vsixFile } from "../unit/helpers";
+import { expect, openProfile, test } from "./extension";
+import { expectInUse, fixtureFile, theme, themes } from "./github";
+
+const tab = (popup: Page, name: string) => popup.getByRole("tab", { name });
+const packs = (popup: Page) => popup.locator("#icon-packs .use:not(#github-icons)");
+const pack = (popup: Page, name: string) => packs(popup).and(popup.getByRole("button", { name, exact: true }));
+const githubIcons = (popup: Page) => popup.locator("#github-icons");
+const importButton = (popup: Page) => popup.getByRole("button", { name: "Import icons…" });
+const status = (popup: Page) => popup.getByRole("status");
+const choose = async (popup: Page, file: File | ReturnType<typeof fixtureFile>) =>
+  popup.locator("#file").setInputFiles(file instanceof File
+    ? { name: file.name, mimeType: "application/octet-stream", buffer: Buffer.from(await file.arrayBuffer()) } : file);
+
+const ICONS = { iconDefinitions: { a: { iconPath: "a.svg" } }, file: "a" };
+const COLORS = { colors: { "editor.background": "#ffffff" } };
+const PICTURE = { "icons/a.svg": svg() };
+const both = () => vsixFile([{ label: "My colors", path: "colors.json" }], { "colors.json": COLORS, "icons/both.json": ICONS, ...PICTURE }, [{ label: "My icons", path: "icons/both.json" }]);
+
+test("starts with GitHub's icons, and explains what can be imported", async ({ popup }) => {
+  await tab(popup, "File icons").click();
+  await expect(popup.locator("#icon-packs li")).toHaveText(["OcticonsGitHub default"]);
+  await expectInUse(githubIcons(popup));
+  await expect(popup.getByText("Import a VS Code file icon theme")).toBeVisible();
+  await expect(importButton(popup)).toBeEnabled();
+  await expect(popup.locator("#icon-packs li button")).toHaveCount(1);
+  // One folder, and the same icon for all files.
+  const icons = await popup.locator("#github-icons svg").evaluateAll((all) => all.map((icon) => icon.innerHTML));
+  expect([icons.length, new Set(icons).size, new Set(icons.slice(1)).size]).toEqual([4, 2, 1]);
+});
+
+test("imports, chooses and removes packs, listed by name", async ({ popup }) => {
+  await tab(popup, "File icons").click();
+  await choose(popup, fixtureFile("catppuccin-icons"));
+  await expect(popup.locator("#icon-packs .name")).toHaveText(["Octicons", "Catppuccin Frappé", "Catppuccin Latte", "Catppuccin Macchiato", "Catppuccin Mocha"]);
+  await expectInUse(pack(popup, "Catppuccin Mocha"));
+  await expect(status(popup)).toBeEmpty();
+  await expect(importButton(popup)).toBeFocused();
+  await expect(popup.getByText("Import a VS Code file icon theme")).toBeHidden();
+
+  await pack(popup, "Catppuccin Latte").click();
+  await expectInUse(pack(popup, "Catppuccin Latte"));
+  await choose(popup, fixtureFile("material-icons"));
+  await expect(packs(popup)).toHaveCount(5);
+  await expectInUse(pack(popup, "Catppuccin Latte"));
+  await choose(popup, fixtureFile("material-icons"));
+  await expect(importButton(popup)).toBeFocused();
+  await expect(packs(popup)).toHaveCount(5);
+
+  await popup.getByRole("button", { name: "Remove Material Icon Theme" }).click();
+  await expect(packs(popup)).toHaveCount(4);
+  await expectInUse(pack(popup, "Catppuccin Latte"));
+  await popup.getByRole("button", { name: "Remove Catppuccin Latte" }).click();
+  await expectInUse(githubIcons(popup));
+  const saved = await popup.evaluate(async () => Object.keys(await chrome.storage.local.get()).filter((key) => key.startsWith("icons:")));
+  expect(saved).toHaveLength(3);
+});
+
+test("previews the same four icons of every pack, for the popup's light or dark look", async ({ popup }) => {
+  await choose(popup, fixtureFile("catppuccin-icons"));
+  await expect(packs(popup)).toHaveCount(4);
+  const previews = await popup.locator("#icon-packs li:not(:first-child) .icons").evaluateAll((all) => all.map((each) => [...each.querySelectorAll("img")].map((image) => image.src)));
+  for (const preview of previews) expect(new Set(preview).size).toBe(4);
+  expect(new Set(previews.map(String)).size).toBeGreaterThan(1);
+  const drawn = await popup.locator("#icon-packs img").evaluateAll((all) => all.map((image) => (image as HTMLImageElement).naturalWidth));
+  expect(drawn).not.toContain(0);
+
+  await popup.emulateMedia({ colorScheme: "light" });
+  const light = { ...ICONS, iconDefinitions: { a: { iconPath: "a.svg" }, light: { iconPath: "light.svg" } }, light: { file: "light" } };
+  await choose(popup, iconFile(light, { ...PICTURE, "icons/light.svg": svg("<!-- light -->") }));
+  const files = popup.locator("#icon-packs li", { hasText: "Mine" }).locator("img");
+  await expect(files).toHaveCount(3);
+  await expect(files.first()).toHaveAttribute("src", /light/);
+  // It has no icon for folders, so GitHub's stays.
+  await expect(popup.locator("#icon-packs li", { hasText: "Mine" }).locator("svg.octicon")).toHaveCount(1);
+  await choose(popup, fixtureFile("dracula"));
+  await tab(popup, "File icons").click();
+  await expect(files.first()).not.toHaveAttribute("src", /light/);
+});
+
+test("whatever a file has is imported from any tab, and the popup shows where it went", async ({ popup }) => {
+  const selected = (name: string) => expect(tab(popup, name)).toHaveAttribute("aria-selected", "true");
+  await choose(popup, iconFile(ICONS, PICTURE));
+  await selected("File icons");
+  await expectInUse(pack(popup, "Mine"));
+  await expect(importButton(popup)).toBeFocused();
+
+  await choose(popup, fixtureFile("dracula"));
+  await selected("Themes");
+  await expectInUse(theme(popup, "Dracula Theme Dark"));
+  await expect(popup.getByRole("button", { name: "Import theme…" })).toBeFocused();
+
+  // With both, it stays on the open tab.
+  for (const name of ["Themes", "File icons"]) {
+    await tab(popup, name).click();
+    await choose(popup, both());
+    await selected(name);
+    await expect(themes(popup)).toHaveCount(3);
+    await expect(packs(popup)).toHaveCount(2);
+  }
+  await expect(status(popup)).toBeEmpty();
+});
+
+test("says what was left out, what is not supported, and when there is no space left", async ({ popup }) => {
+  const missing = { iconPath: "missing.svg" };
+  await choose(popup, iconFile({ iconDefinitions: { ...ICONS.iconDefinitions, b: missing }, file: "a", folder: "b" }, PICTURE));
+  await expect(status(popup)).toHaveText("Mine: 1 icon was left out, because the pictures cannot be used.");
+  await expect(tab(popup, "File icons")).toHaveAttribute("aria-selected", "true");
+  await choose(popup, iconFile({ iconDefinitions: { a: { fontCharacter: "x" } }, file: "a" }, {}));
+  await expect(status(popup)).toHaveText(/^Mine was not imported\. It draws its icons with a font/);
+  await expect(packs(popup)).toHaveCount(1);
+  await choose(popup, vsixFile(undefined));
+  await expect(status(popup)).toHaveText("This package contains no color themes or file icons.");
+
+  // Nearly fills what the browser allows, so that this is its own error.
+  await popup.evaluate(async () => {
+    const free = chrome.storage.local.QUOTA_BYTES - (await chrome.storage.local.getBytesInUse());
+    await chrome.storage.local.set({ filler: "x".repeat(free - 100_000) });
+  });
+  await choose(popup, fixtureFile("material-icons"));
+  await expect(status(popup)).toHaveText(/no space left.*Remove a theme or icon pack first/);
+  await expect(packs(popup)).toHaveCount(1);
+  await popup.reload();
+  await tab(popup, "File icons").click();
+  await expectInUse(pack(popup, "Mine"));
+});
+
+test("can be used with only the keyboard, and every control has a name", async ({ popup }) => {
+  const press = (key: string) => popup.keyboard.press(key);
+  popup.on("filechooser", (chooser) => chooser.setFiles(fixtureFile("catppuccin-icons")));
+  await tab(popup, "Themes").focus();
+  await press("End");
+  await press("Tab");
+  await expect(githubIcons(popup)).toBeFocused();
+  await press("Tab");
+  await expect(importButton(popup)).toBeFocused();
+  await press("Enter");
+  await expectInUse(pack(popup, "Catppuccin Mocha"));
+  await expect(importButton(popup)).toBeFocused();
+  await press("Shift+Tab");
+  await press("Enter");
+  await expect(packs(popup)).toHaveCount(3);
+  await expect(importButton(popup)).toBeFocused();
+  await press("Shift+Tab");
+  await press("Shift+Tab");
+  await press("Space");
+  await expectInUse(pack(popup, "Catppuccin Macchiato"));
+  await expect(pack(popup, "Catppuccin Macchiato")).toBeFocused();
+  // Focus goes to the row that takes the place of a removed one.
+  await popup.getByRole("button", { name: "Remove Catppuccin Frappé" }).focus();
+  await press("Enter");
+  await expect(popup.getByRole("button", { name: "Remove Catppuccin Latte" })).toBeFocused();
+
+  const controls = await popup.locator("input:visible, button:visible").all();
+  expect(controls).toHaveLength(9);
+  for (const control of controls) await expect(control).toHaveAccessibleName(/\w/);
+  await expect(githubIcons(popup)).toHaveAccessibleName("Octicons GitHub default");
+  await expect(popup.getByRole("list", { name: "File icons" })).toBeVisible();
+});
+
+test("themes and icons are independent, and both stay after the browser restarts", async ({}, testInfo) => {
+  const profile = testInfo.outputPath("profile");
+  const before = await openProfile(profile);
+  await choose(before.popup, fixtureFile("catppuccin-icons"));
+  await expect(packs(before.popup)).toHaveCount(4);
+  await choose(before.popup, fixtureFile("dracula"));
+  await expect(themes(before.popup)).toHaveCount(2);
+  await popupThemeOff(before.popup);
+  await tab(before.popup, "File icons").click();
+  await expectInUse(pack(before.popup, "Catppuccin Mocha"));
+  await pack(before.popup, "Catppuccin Latte").click();
+  await expect.poll(() => before.popup.evaluate(async () => (await chrome.storage.local.get<{ iconPackId: string }>("iconPackId")).iconPackId)).toContain("latte");
+  await before.context.close();
+
+  const after = await openProfile(profile);
+  await expect(after.popup.locator("#github-colors")).toHaveAttribute("aria-current", "true");
+  await tab(after.popup, "File icons").click();
+  await expect(packs(after.popup)).toHaveCount(4);
+  await expectInUse(pack(after.popup, "Catppuccin Latte"));
+  await after.context.close();
+});
+
+async function popupThemeOff(popup: Page): Promise<void> {
+  await popup.locator("#github-colors").click();
+  await expectInUse(popup.locator("#github-colors"));
+}

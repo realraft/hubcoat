@@ -1,11 +1,12 @@
+import { pictureUrl } from "../file-icons/pack";
 import {
-  activateTheme, addFont, addThemes, type GitHubMode, loadGitHubMode, loadState, rebuildCss, removeFont, removeTheme,
-  setFont, type State,
+  activateTheme, addFont, addImported, chooseIconPack, type GitHubMode, type ListedIconPack, loadGitHubMode, loadState, rebuildCss,
+  removeFont, removeIconPack, removeTheme, setFont, type State,
 } from "../storage";
 import type { FontSettings } from "../theme/font";
 import { GITHUB_CODE_FONTS } from "../theme/github";
 import { importFile } from "../theme/import";
-import { ImportError, type ImportResult, type Theme } from "../theme/types";
+import { ImportError, type ImportResult, type Theme, type ThemeType } from "../theme/types";
 import { LAST_COLORS_KEY, popupVariables } from "./colors";
 import { firstInstalled, hasLigatures, type InstalledFont, installedFonts, isInstalled } from "./installed";
 import { GITHUB_PREVIEW, type Preview, previewColors, tokenStyles } from "./preview";
@@ -14,12 +15,13 @@ const storage = chrome.storage.local;
 
 const themesTab = element("themes-tab");
 const fontsTab = element("fonts-tab");
-const tabs = [themesTab, fontsTab];
+const iconsTab = element("icons-tab");
+const tabs = [themesTab, fontsTab, iconsTab];
 const themeList = element("themes");
 const fontList = element("fonts");
+const iconPackList = element("icon-packs");
 const importButton = element<HTMLButtonElement>("import");
 const fileInput = element<HTMLInputElement>("file");
-const importLabel = importButton.textContent;
 const inlineBox = element<HTMLInputElement>("inline");
 const ligaturesBox = element<HTMLInputElement>("ligatures");
 const sample = element("sample");
@@ -32,6 +34,7 @@ const installedNote = element("installed-note");
 const message = element("message");
 const status = element("status");
 
+let importing = false;
 let githubMode: GitHubMode = "auto";
 
 /** Counts the changes made, to tell which one is the newest. */
@@ -49,8 +52,8 @@ interface Message {
 for (const tab of tabs) {
   tab.addEventListener("click", () => selectTab(tab));
   tab.addEventListener("keydown", ({ key }) => {
-    // With two tabs, both arrows lead to the other one.
-    const next = { ArrowLeft: other(tab), ArrowRight: other(tab), Home: tabs[0], End: tabs.at(-1) }[key];
+    const at = tabs.indexOf(tab);
+    const next = { ArrowLeft: tabs.at(at - 1), ArrowRight: tabs[(at + 1) % tabs.length], Home: tabs[0], End: tabs.at(-1) }[key];
     if (!next) return;
     selectTab(next);
     next.focus();
@@ -59,7 +62,7 @@ for (const tab of tabs) {
 importButton.addEventListener("click", () => fileInput.click());
 fileInput.addEventListener("change", () => {
   const file = fileInput.files?.[0];
-  if (file) void importTheme(file);
+  if (file) void importFrom(file);
 });
 inlineBox.addEventListener("change", () => run(() => setFont(storage, { inline: inlineBox.checked })));
 ligaturesBox.addEventListener("change", () => run(() => setFont(storage, { ligatures: ligaturesBox.checked })));
@@ -73,6 +76,7 @@ message.addEventListener("animationend", ({ animationName }) => {
 });
 searchInput.addEventListener("input", filterFonts);
 fixedWidthBox.addEventListener("change", filterFonts);
+showImportButton();
 void run(async () => {
   githubMode = await loadGitHubMode(storage);
   await rebuildCss(storage);
@@ -82,21 +86,28 @@ void run(async () => {
   showSelected(themeList);
 });
 
-function other(tab: HTMLElement): HTMLElement {
-  return tabs.find((candidate) => candidate !== tab)!;
+function isSelected(tab: HTMLElement): boolean {
+  return tab.ariaSelected === "true";
 }
 
 function selectTab(selected: HTMLElement): void {
-  if (selected.ariaSelected === "true") return;
+  if (isSelected(selected)) return;
   for (const tab of tabs) {
     tab.ariaSelected = String(tab === selected);
     tab.tabIndex = tab === selected ? 0 : -1;
     element(tab.getAttribute("aria-controls")!).hidden = tab !== selected;
   }
-  importButton.hidden = selected !== themesTab;
   addFontButton.hidden = selected !== fontsTab;
+  showImportButton();
   showStatus([]);
-  showSelected(selected === themesTab ? themeList : fontList);
+  showSelected(element(selected.getAttribute("aria-controls")!));
+}
+
+function showImportButton(): void {
+  importButton.hidden = isSelected(fontsTab);
+  importButton.disabled = importing;
+  if (importing) importButton.textContent = "Importing…";
+  else importButton.textContent = isSelected(iconsTab) ? "Import icons…" : "Import theme…";
 }
 
 /** Scrolls the item in use into view. */
@@ -104,10 +115,10 @@ function showSelected(list: HTMLElement): void {
   list.querySelector("[aria-current=true]")?.scrollIntoView({ block: "nearest", inline: "start" });
 }
 
-/** Scrolls the new themes into view, as far as they fit. That they are in the list says that the import worked. */
-function showImported(themes: Theme[]): void {
-  const ids = new Set(themes.map(({ id }) => id));
-  const rows = [...themeList.querySelectorAll("li")].filter((row) => ids.has(row.dataset.theme!));
+/** Scrolls the new items into view, as far as they fit. That they are in the list says that the import worked. */
+function showImported(list: HTMLElement, items: { id: string }[]): void {
+  const ids = new Set(items.map(({ id }) => id));
+  const rows = [...list.querySelectorAll("li")].filter((row) => ids.has(row.dataset.item!));
   const inUse = rows.find((row) => row.querySelector("[aria-current=true]"));
   for (const row of [rows.at(-1), rows[0], inUse]) row?.scrollIntoView({ block: "nearest" });
 }
@@ -179,21 +190,26 @@ function installedRow(name: string): HTMLElement {
   return row;
 }
 
-async function importTheme(file: File): Promise<void> {
-  importButton.disabled = true;
-  importButton.textContent = "Importing…";
+async function importFrom(file: File): Promise<void> {
+  importing = true;
+  showImportButton();
   showStatus([]);
   try {
     const result = await importFile(file);
     const themes = result.imported.map(({ theme }) => theme);
-    if (themes.length > 0) await renderAfter(() => addThemes(storage, themes));
+    const { iconPacks } = result;
+    if (themes.length + iconPacks.length > 0) await renderAfter(() => addImported(storage, themes, iconPacks));
+    // A file can be imported from any tab, but what is new has to be seen.
+    if (themes.length === 0 && iconPacks.length > 0) selectTab(iconsTab);
+    else if (iconPacks.length === 0 && themes.length > 0) selectTab(themesTab);
     showStatus(problems(result));
-    showImported(themes);
+    showImported(themeList, themes);
+    showImported(iconPackList, iconPacks);
   } catch (error) {
     showStatus([{ text: errorText(error), problem: true }]);
   } finally {
-    importButton.disabled = false;
-    importButton.textContent = importLabel;
+    importing = false;
+    showImportButton();
     // Lets the same file be chosen again.
     fileInput.value = "";
     importButton.focus();
@@ -212,7 +228,7 @@ async function run(change: () => Promise<State>): Promise<boolean> {
       await renderAfter(() => loadState(storage));
     } catch (error) {
       console.error(error);
-      text = "Your themes and fonts could not be read. Close hubcoat and open it again.";
+      text = "Your settings could not be read. Close hubcoat and open it again.";
     }
     showStatus([{ text, problem: true }]);
     return false;
@@ -226,7 +242,7 @@ async function renderAfter(change: () => Promise<State>): Promise<void> {
   if (number === latestChange) render(state);
 }
 
-function render({ themes, activeId, fonts, font }: State): void {
+function render({ themes, activeId, fonts, font, iconPacks, iconPackId }: State): void {
   const focusedId = document.activeElement?.id;
   const activeTheme = themes.find((theme) => theme.id === activeId);
   showColors(activeTheme);
@@ -240,12 +256,17 @@ function render({ themes, activeId, fonts, font }: State): void {
     githubFontRow(font.family === ""),
     ...sorted(fonts, (name) => name).map((name, index) => fontRow(name, index, name === font.family)),
   );
+  element("no-icon-packs").hidden = iconPacks.length > 0;
+  iconPackList.replaceChildren(
+    githubIconsRow(iconPackId === null),
+    ...sorted(iconPacks, (pack) => pack.name).map((pack, index) => iconPackRow(pack, index, pack.id === iconPackId, activeTheme?.type)),
+  );
   showFontOptions(font);
   showSample(font, activeTheme);
   if (focusedId) document.getElementById(focusedId)?.focus();
 }
 
-/** In alphabetical order. GitHub's own colors and font come before it. */
+/** In alphabetical order. GitHub's own colors, font and icons come before it. */
 function sorted<T>(items: T[], nameOf: (item: T) => string): T[] {
   return [...items].sort((a, b) => nameOf(a).localeCompare(nameOf(b), undefined, { numeric: true }));
 }
@@ -310,7 +331,7 @@ function themeRow(theme: Theme, index: number, selected: boolean): HTMLElement {
     select: () => activateTheme(storage, theme.id),
     removal: { name: theme.name, remove: () => removeTheme(storage, theme.id), addButton: importButton },
   });
-  item.dataset.theme = theme.id;
+  item.dataset.item = theme.id;
   return item;
 }
 
@@ -333,12 +354,49 @@ function fontRow(name: string, index: number, selected: boolean): HTMLElement {
   });
 }
 
+function githubIconsRow(selected: boolean): HTMLElement {
+  const icons = create("span", { className: "icons" });
+  icons.append(...Array.from({ length: 4 }, (_, index) => githubIcon(index)));
+  icons.setAttribute("aria-hidden", "true");
+  return row({
+    id: "github-icons",
+    // The name of GitHub's own icons.
+    content: [icons, itemName("Octicons"), note("GitHub default")],
+    selected,
+    select: () => chooseIconPack(storage, null),
+  });
+}
+
+function iconPackRow({ id, name, preview, lightPreview }: ListedIconPack, index: number, selected: boolean, themeType?: ThemeType): HTMLElement {
+  const mode = themeType ?? githubMode;
+  const light = mode === "light" || (mode === "auto" && matchMedia("(prefers-color-scheme: light)").matches);
+  const icons = create("span", { className: "icons" });
+  icons.setAttribute("aria-hidden", "true");
+  // Where the pack has no icon, GitHub's own stays.
+  icons.append(...((light && lightPreview) || preview).map((picture, index) =>
+    picture === null ? githubIcon(index) : create("img", { src: pictureUrl(picture), alt: "" })));
+  const item = row({
+    id: `icon-pack-${index}`,
+    content: [icons, itemName(name)],
+    selected,
+    select: () => chooseIconPack(storage, id),
+    removal: { name, remove: () => removeIconPack(storage, id), addButton: importButton },
+  });
+  item.dataset.item = id;
+  return item;
+}
+
+/** A preview shows a folder and then files, which all have the same icon on GitHub. */
+function githubIcon(index: number): Node {
+  return element<HTMLTemplateElement>(index === 0 ? "github-folder" : "github-file").content.cloneNode(true);
+}
+
 interface Row {
   id: string;
   content: HTMLElement[];
   selected: boolean;
   select(): Promise<State>;
-  /** Left out for GitHub's own colors and font, which are always there. */
+  /** Left out for GitHub's own colors, font and icons, which are always there. */
   removal?: {
     name: string;
     remove(): Promise<State>;
@@ -409,7 +467,7 @@ function preview({ menuBar, page, dots }: Preview): HTMLElement {
 }
 
 /** What did not work in an import. The rest can be seen in the list. */
-function problems({ imported, failed }: ImportResult): Message[] {
+function problems({ imported, iconPacks, failed }: ImportResult): Message[] {
   const messages: Message[] = [];
   for (const { theme, skipped, notes } of imported) {
     if (skipped > 0) {
@@ -418,6 +476,10 @@ function problems({ imported, failed }: ImportResult): Message[] {
     }
     for (const note of notes) messages.push({ text: `${theme.name}: ${note}`, problem: true });
   }
+  for (const { name, leftOut } of iconPacks) {
+    const icons = leftOut === 1 ? "1 icon was" : `${leftOut} icons were`;
+    if (leftOut > 0) messages.push({ text: `${name}: ${icons} left out, because the pictures cannot be used.` });
+  }
   for (const { name, reason } of failed) messages.push({ text: `${name} was not imported. ${reason}`, problem: true });
   return messages;
 }
@@ -425,6 +487,10 @@ function problems({ imported, failed }: ImportResult): Message[] {
 function errorText(error: unknown): string {
   if (error instanceof ImportError) return error.message;
   console.error(error);
+  // Browsers name the limit in their message, and have no other sign for it.
+  if (/quota/i.test(String(error))) {
+    return "Your changes could not be saved, because the browser has no space left for them. Remove a theme or icon pack first.";
+  }
   return "Your changes could not be saved. Nothing was changed.";
 }
 

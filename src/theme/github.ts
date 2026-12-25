@@ -423,3 +423,48 @@ export function syntaxStyles(rules: TokenRule[], p: Palette) {
   }
   return { variables, fontRules };
 }
+
+/**
+ * GitHub's icons for a file, a folder and an open folder. Links, submodules and the files in a tree of changes have
+ * other icons, which say more than that and are left alone.
+ */
+export const FILE_ICON_SELECTOR = "svg:is(.octicon-file, .octicon-file-directory-fill, .octicon-file-directory-open-fill)";
+
+/** The file or folder that an icon stands for in a list, a tree or search results. Null for icons anywhere else. */
+export function listedItem(icon: Element): { path: string; folder: boolean; open: boolean } | null {
+  const row = icon.closest("[role=treeitem], [role=option], tr");
+  if (!row) return null;
+  const open = icon.classList.contains("octicon-file-directory-open-fill");
+  const folder = open || icon.classList.contains("octicon-file-directory-fill");
+  const label = labelOf(icon, row);
+  // The row that leads to the parent folder.
+  if (label === "..") return { path: "", folder, open };
+
+  const isTreeItem = row.getAttribute("role") === "treeitem";
+  const link = isTreeItem ? null : row.closest<HTMLAnchorElement>("a") ?? row.querySelector<HTMLAnchorElement>(`a[href*="/${folder ? "tree" : "blob"}/"]`);
+  const path = isTreeItem ? row.id.replace(/-item$/, "") : link && pathOf(link);
+  // Not a list of files.
+  if (!label || path === null) return null;
+  // The label is only the name or a part of the path, but always right.
+  return { path: path.endsWith(label) ? path : label, folder, open };
+}
+
+/** The text beside an icon. Rows of open folders also have the rows in them, which are further away. */
+function labelOf(icon: Element, row: Element): string {
+  for (let element = icon.parentElement; element; element = element.parentElement) {
+    // GitHub puts invisible characters where long paths can break.
+    const text = element.textContent.replaceAll("\u200b", "").trim();
+    if (text || element === row) return text;
+  }
+  return "";
+}
+
+/** The path in a link such as "/owner/repository/blob/main/src/index.ts". It starts with the branch. */
+function pathOf(link: HTMLAnchorElement): string {
+  const path = link.pathname.split("/").slice(4).join("/");
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+}

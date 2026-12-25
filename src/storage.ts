@@ -1,6 +1,22 @@
+import { compress, decompress } from "./file-icons/compress";
+import { pictureFor } from "./file-icons/match";
+import type { IconPack } from "./file-icons/pack";
 import { buildCss, CSS_VERSION } from "./theme/css";
 import { type FontSettings, NO_FONT } from "./theme/font";
-import type { Theme, ThemeType } from "./theme/types";
+import type { ImportedIconPack, Theme, ThemeType } from "./theme/types";
+
+/** An icon pack in the list. Its icons are saved separately, because they are much larger than all the rest. */
+export interface ListedIconPack {
+  id: string;
+  name: string;
+  /** Its pictures for PREVIEWED. Null where it has none. */
+  preview: (string | null)[];
+  /** The same for light pages, if the pack has icons for them. */
+  lightPreview?: (string | null)[];
+}
+
+/** What the preview of a pack shows: a folder, and types of files that practically every pack knows. */
+const PREVIEWED = [{ path: "a", folder: true }, ...["a.js", "a.json", "a.md"].map((path) => ({ path, folder: false }))];
 
 export interface State {
   themes: Theme[];
@@ -9,6 +25,9 @@ export interface State {
   /** The names of the fonts that the user added. */
   fonts: string[];
   font: FontSettings;
+  iconPacks: ListedIconPack[];
+  /** The icon pack in use, or null while GitHub uses its own icons. */
+  iconPackId: string | null;
 }
 
 /** What GitHub pages need: finished CSS, so that they can show it without any further work. */
@@ -19,29 +38,48 @@ export interface Applied {
   version: number;
 }
 
-export type StorageArea = Pick<chrome.storage.StorageArea, "get" | "set">;
+export type StorageArea = Pick<chrome.storage.StorageArea, "get" | "set" | "remove">;
 
 export const APPLIED_KEY = "applied";
+
+/** Has the id of the icon pack in use, for GitHub's pages. */
+export const ICON_PACK_KEY = "iconPackId";
+
+/** Where the icons of a pack are saved. */
+export const iconsKey = (id: string) => `icons:${id}`;
 
 /** Whether the user's GitHub is light, dark, or follows the operating system. Saved by GitHub's pages. */
 export type GitHubMode = "light" | "dark" | "auto";
 
 const GITHUB_MODE_KEY = "githubMode";
 
-const EMPTY: State = { themes: [], activeId: null, fonts: [], font: NO_FONT };
+const EMPTY: State = { themes: [], activeId: null, fonts: [], font: NO_FONT, iconPacks: [], iconPackId: null };
 
 export async function loadState(storage: StorageArea): Promise<State> {
   const { state } = await storage.get("state");
   return { ...EMPTY, ...(state as Partial<State> | undefined) };
 }
 
-/** Replaces themes imported before. The first new theme becomes active if none is. */
-export async function addThemes(storage: StorageArea, added: Theme[]): Promise<State> {
-  return update(storage, (state) => {
-    const themes = new Map([...state.themes, ...added].map((theme) => [theme.id, theme]));
-    const activeId = state.activeId ?? added[0]?.id ?? null;
-    return { ...state, themes: [...themes.values()], activeId };
+/** Replaces themes and icon packs imported before. The first new one of each kind is used if none of that kind is. */
+export async function addImported(storage: StorageArea, themes: Theme[], packs: ImportedIconPack[] = []): Promise<State> {
+  const icons = await Promise.all(packs.map(async ({ id, pack }) => [iconsKey(id), await compress(pack)]));
+  const change = (state: State): State => ({
+    ...state,
+    themes: withAdded(state.themes, themes),
+    activeId: state.activeId ?? themes[0]?.id ?? null,
+    iconPacks: withAdded(state.iconPacks, packs.map(listed)),
+    iconPackId: state.iconPackId ?? packs[0]?.id ?? null,
   });
+  return update(storage, change, Object.fromEntries(icons));
+}
+
+function withAdded<T extends { id: string }>(items: T[], added: T[]): T[] {
+  return [...new Map([...items, ...added].map((item) => [item.id, item])).values()];
+}
+
+function listed({ id, name, pack }: ImportedIconPack): ListedIconPack {
+  const preview = (light: boolean) => PREVIEWED.map((item) => pack.pictures[pictureFor(pack, item, light) ?? -1] ?? null);
+  return { id, name, preview: preview(false), ...(pack.light ? { lightPreview: preview(true) } : {}) };
 }
 
 /** Null stands for GitHub's own colors. */
@@ -78,6 +116,31 @@ export async function removeFont(storage: StorageArea, name: string): Promise<St
   }));
 }
 
+/** Null stands for GitHub's own icons. */
+export async function chooseIconPack(storage: StorageArea, id: string | null): Promise<State> {
+  return update(storage, (state) => ({ ...state, iconPackId: id }));
+}
+
+export async function removeIconPack(storage: StorageArea, id: string): Promise<State> {
+  const state = await update(storage, (state) => ({
+    ...state,
+    iconPacks: state.iconPacks.filter((pack) => pack.id !== id),
+    iconPackId: state.iconPackId === id ? null : state.iconPackId,
+  }));
+  // Afterwards, so that a pack is never in the list without its icons.
+  await storage.remove(iconsKey(id));
+  return state;
+}
+
+/** The icons of the pack in use. Null while GitHub uses its own. */
+export async function loadIconPack(storage: Pick<StorageArea, "get">): Promise<IconPack | null> {
+  const id = (await storage.get(ICON_PACK_KEY))[ICON_PACK_KEY] as string | null | undefined;
+  if (!id) return null;
+  const icons = (await storage.get(iconsKey(id)))[iconsKey(id)] as string | undefined;
+  if (icons === undefined) throw new Error("The icons of the pack in use are missing.");
+  return (await decompress(icons)) as IconPack;
+}
+
 /** Builds the saved CSS again if another version of the extension made it. */
 export async function rebuildCss(storage: StorageArea): Promise<void> {
   const { applied } = await storage.get(APPLIED_KEY);
@@ -96,18 +159,18 @@ export async function saveGitHubMode(storage: StorageArea, mode: string | null):
 let lastUpdate: Promise<unknown> = Promise.resolve();
 
 /** Changes are made one at a time, because one that starts before another is saved would undo it. */
-function update(storage: StorageArea, change: (state: State) => State): Promise<State> {
-  const result = lastUpdate.then(() => save(storage, change));
+function update(storage: StorageArea, change: (state: State) => State, more: Record<string, unknown> = {}): Promise<State> {
+  const result = lastUpdate.then(() => save(storage, change, more));
   lastUpdate = result.catch(() => {});
   return result;
 }
 
-async function save(storage: StorageArea, change: (state: State) => State): Promise<State> {
+async function save(storage: StorageArea, change: (state: State) => State, more: Record<string, unknown>): Promise<State> {
   const state = change(await loadState(storage));
   const active = state.themes.find((theme) => theme.id === state.activeId) ?? null;
   const css = buildCss(active, state.font);
   const applied: Applied | null = css ? { css, type: active?.type ?? null, version: CSS_VERSION } : null;
-  // Saved in one step, so a failure cannot leave the two out of step with each other.
-  await storage.set({ state, [APPLIED_KEY]: applied });
+  // Saved in one step, so a failure cannot leave them out of step with each other.
+  await storage.set({ ...more, state, [APPLIED_KEY]: applied, [ICON_PACK_KEY]: state.iconPackId });
   return state;
 }

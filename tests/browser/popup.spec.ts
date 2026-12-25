@@ -358,7 +358,7 @@ test("every control has a name", async ({ popup }) => {
   await file(popup).setInputFiles(fixtureFile("catppuccin"));
   await expect(themes(popup)).toHaveCount(4);
   const controls = await popup.locator("input:visible, button:visible").all();
-  expect(controls).toHaveLength(12);
+  expect(controls).toHaveLength(13);
   for (const control of controls) await expect(control).toHaveAccessibleName(/\w/);
   await expect(popup.getByRole("list", { name: "Themes" })).toBeVisible();
   await expect(popup.getByRole("button", { name: "Remove Catppuccin Latte" })).toBeVisible();
