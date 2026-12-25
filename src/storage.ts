@@ -1,3 +1,4 @@
+import { DEFAULT_ICON_SETTINGS, type IconSettings } from "./file-icons/changes";
 import { compress, decompress } from "./file-icons/compress";
 import { pictureFor } from "./file-icons/match";
 import type { IconPack } from "./file-icons/pack";
@@ -28,6 +29,7 @@ export interface State {
   iconPacks: ListedIconPack[];
   /** The icon pack in use, or null while GitHub uses its own icons. */
   iconPackId: string | null;
+  iconSettings: IconSettings;
 }
 
 /** What GitHub pages need: finished CSS, so that they can show it without any further work. */
@@ -44,6 +46,7 @@ export const APPLIED_KEY = "applied";
 
 /** Has the id of the icon pack in use, for GitHub's pages. */
 export const ICON_PACK_KEY = "iconPackId";
+export const ICON_SETTINGS_KEY = "iconSettings";
 
 /** Where the icons of a pack are saved. */
 export const iconsKey = (id: string) => `icons:${id}`;
@@ -53,7 +56,7 @@ export type GitHubMode = "light" | "dark" | "auto";
 
 const GITHUB_MODE_KEY = "githubMode";
 
-const EMPTY: State = { themes: [], activeId: null, fonts: [], font: NO_FONT, iconPacks: [], iconPackId: null };
+const EMPTY: State = { themes: [], activeId: null, fonts: [], font: NO_FONT, iconPacks: [], iconPackId: null, iconSettings: DEFAULT_ICON_SETTINGS };
 
 export async function loadState(storage: StorageArea): Promise<State> {
   const { state } = await storage.get("state");
@@ -132,6 +135,14 @@ export async function removeIconPack(storage: StorageArea, id: string): Promise<
   return state;
 }
 
+export async function setIconSettings(storage: StorageArea, change: Partial<IconSettings>): Promise<State> {
+  return update(storage, (state) => ({ ...state, iconSettings: { ...state.iconSettings, ...change } }));
+}
+
+export async function loadIconSettings(storage: Pick<StorageArea, "get">): Promise<IconSettings> {
+  return ((await storage.get(ICON_SETTINGS_KEY))[ICON_SETTINGS_KEY] as IconSettings | undefined) ?? DEFAULT_ICON_SETTINGS;
+}
+
 /** The icons of the pack in use. Null while GitHub uses its own. */
 export async function loadIconPack(storage: Pick<StorageArea, "get">): Promise<IconPack | null> {
   const id = (await storage.get(ICON_PACK_KEY))[ICON_PACK_KEY] as string | null | undefined;
@@ -171,6 +182,6 @@ async function save(storage: StorageArea, change: (state: State) => State, more:
   const css = buildCss(active, state.font);
   const applied: Applied | null = css ? { css, type: active?.type ?? null, version: CSS_VERSION } : null;
   // Saved in one step, so a failure cannot leave them out of step with each other.
-  await storage.set({ ...more, state, [APPLIED_KEY]: applied, [ICON_PACK_KEY]: state.iconPackId });
+  await storage.set({ ...more, state, [APPLIED_KEY]: applied, [ICON_PACK_KEY]: state.iconPackId, [ICON_SETTINGS_KEY]: state.iconSettings });
   return state;
 }

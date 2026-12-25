@@ -424,11 +424,19 @@ export function syntaxStyles(rules: TokenRule[], p: Palette) {
   return { variables, fontRules };
 }
 
+/** GitHub's icons for files in a tree of changes, with the sign on each (as a path, 10 units wide) and its color. */
+export const CHANGED_FILE_ICONS = {
+  "octicon-file-added": { sign: "M5 1v8M1 5h8", color: "var(--fgColor-success)" },
+  "octicon-file-diff": { sign: "M5 .8v5.6M2.2 3.6h5.6M2.2 9h5.6", color: "var(--fgColor-attention)" },
+  "octicon-file-removed": { sign: "M1 5h8", color: "var(--fgColor-danger)" },
+  "octicon-file-moved": { sign: "M1 5h8M5.8 1.8 9 5 5.8 8.2", color: "var(--fgColor-muted)" },
+};
+
 /**
- * GitHub's icons for a file, a folder and an open folder. Links, submodules and the files in a tree of changes have
- * other icons, which say more than that and are left alone.
+ * GitHub's icons for a file, a folder, an open folder and a changed file. Links and submodules have other icons, which
+ * say more than that and are left alone.
  */
-export const FILE_ICON_SELECTOR = "svg:is(.octicon-file, .octicon-file-directory-fill, .octicon-file-directory-open-fill)";
+export const FILE_ICON_SELECTOR = `svg:is(.octicon-file, .octicon-file-directory-fill, .octicon-file-directory-open-fill, ${Object.keys(CHANGED_FILE_ICONS).map((name) => `.${name}`).join(", ")})`;
 
 /** The file or folder that an icon stands for in a list, a tree or search results. Null for icons anywhere else. */
 export function listedItem(icon: Element): { path: string; folder: boolean; open: boolean } | null {

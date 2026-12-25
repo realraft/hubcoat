@@ -1,4 +1,4 @@
-import { APPLIED_KEY, type Applied, ICON_PACK_KEY, iconsKey, loadIconPack, saveGitHubMode } from "../storage";
+import { APPLIED_KEY, type Applied, ICON_PACK_KEY, ICON_SETTINGS_KEY, iconsKey, loadIconPack, loadIconSettings, saveGitHubMode } from "../storage";
 import { FIXED_MODE_SELECTOR, SIGNED_IN_SELECTOR } from "../theme/github";
 import { hideUntil } from "./cover";
 import { startIcons } from "./icons";
@@ -19,14 +19,17 @@ const theming = startTheming(root, {
 });
 
 const icons = startIcons(root, {
-  read: () => loadIconPack(storage),
+  read: async () => {
+    const [pack, settings] = await Promise.all([loadIconPack(storage), loadIconSettings(storage)]);
+    return pack && { pack, settings };
+  },
   onChange: (listener) => {
     let id: unknown;
     void storage.get(ICON_PACK_KEY).then((saved) => (id ??= saved[ICON_PACK_KEY]));
     storage.onChanged.addListener((changes) => {
       if (changes[ICON_PACK_KEY]) id = changes[ICON_PACK_KEY].newValue;
       // A newer version of the pack in use counts too.
-      if (changes[ICON_PACK_KEY] || changes[iconsKey(String(id))]) listener();
+      if (changes[ICON_PACK_KEY] || changes[ICON_SETTINGS_KEY] || changes[iconsKey(String(id))]) listener();
     });
   },
 });
