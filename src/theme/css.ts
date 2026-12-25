@@ -1,4 +1,6 @@
+import { GITHUB_MODE } from "../content/modes";
 import { type FontSettings, isFontName, NO_FONT } from "./font";
+import { COLOR_BLIND_THEMES, colorBlindVariables } from "./color-blind";
 import { defaultVariables } from "./defaults";
 import {
   CODE_SELECTORS,
@@ -18,7 +20,7 @@ import { buildPalette } from "./palette";
 import type { Theme } from "./types";
 
 /** Increase this when the generated CSS changes, so that saved CSS is rebuilt. */
-export const CSS_VERSION = 13;
+export const CSS_VERSION = 14;
 
 /** Builds the stylesheet for GitHub. It is empty without a theme and a font. */
 export function buildCss(theme: Theme | null, font: FontSettings = NO_FONT): string {
@@ -53,6 +55,10 @@ function themeRules(theme: Theme): string[] {
       ...pageVariables(palette),
       ...syntax.variables,
     }),
+    ...COLOR_BLIND_THEMES.map((name) => {
+      const chosen = onGitHubTheme(name);
+      return rule([chosen, `${chosen} [data-color-mode]`], colorBlindVariables(theme, palette, name));
+    }),
     rule(inPage(HEADER_SELECTORS), {
       ...headerVariables(palette),
       "background-color": palette.header,
@@ -74,6 +80,12 @@ function themeRules(theme: Theme): string[] {
     rule(inPage(DEFAULT_BUTTON_SELECTORS), { "--fgColor-muted": "var(--control-fgColor-rest)" }),
     ...syntax.fontRules.map(({ selectors, declarations }) => rule(selectors, declarations)),
   ];
+}
+
+/** Matches when the theme that GitHub would show has this in its name. */
+function onGitHubTheme(name: string): string {
+  const [light, dark] = [`[data-light-theme*=${name}]`, `[data-dark-theme*=${name}]`];
+  return `:root:is([${GITHUB_MODE}=light]${light}, [${GITHUB_MODE}=dark]${dark}, [${GITHUB_MODE}=auto]:is(${light}, ${dark}))`;
 }
 
 /** Makes the selectors more specific than the page-wide rule. */

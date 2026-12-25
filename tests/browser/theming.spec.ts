@@ -187,6 +187,29 @@ test("a light theme colors the buttons of a dark GitHub, which does not load its
   expect(colors[0]).not.toBe("rgb(246, 248, 250)");
 });
 
+test("follows GitHub's themes for color blindness, in the mode that GitHub would use", async ({ context, popup }) => {
+  await fakeGitHub(context, "dark");
+  await setApplied(popup, latte);
+  const page = await context.newPage();
+  await page.goto(URL_);
+  const green = () => page.evaluate(() => [document.documentElement, document.querySelector("section")!].map((element) => getComputedStyle(element).getPropertyValue("--fgColor-success")));
+  const set = (attribute: string, value: string) => page.evaluate(([name, value]) => document.documentElement.setAttribute(name!, value!), [attribute, value]);
+  const [usual, blue] = [["#40a02b", "#40a02b"], ["#1e66f5", "#1e66f5"]];
+  await expect.poll(green).toEqual(usual);
+  await set("data-dark-theme", "dark_colorblind_high_contrast");
+  expect(await green()).toEqual(blue);
+  await set("data-dark-theme", "dark_tritanopia");
+  expect(await green()).toEqual(blue);
+  // Now GitHub would show its usual light theme.
+  await set("data-color-mode", "light");
+  await expect.poll(green).toEqual(usual);
+  await set("data-light-theme", "light_colorblind");
+  expect(await green()).toEqual(blue);
+
+  await setApplied(popup, null);
+  await expect.poll(() => page.evaluate(() => document.documentElement.getAttributeNames().sort())).toEqual(["data-color-mode", "data-dark-theme", "data-light-theme"]);
+});
+
 for (const [mode, name] of [["light", "GitHub's own value"], ["dark", "a copy of it when GitHub has not loaded it"]] as const) {
   test(`the contribution graph uses ${name}`, async ({ context, popup }) => {
     // Someone who has chosen other colors for the graph, for example because of color blindness.

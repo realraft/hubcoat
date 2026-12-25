@@ -146,6 +146,23 @@ export function buildPalette({ colors: own, type }: Theme): Palette {
   };
 }
 
+/** The palette with other colors for what is good or added, and for what is bad or removed. */
+export function withStatusColors(palette: Palette, { green, red }: Pick<Palette, "green" | "red">): Palette {
+  const { page, purple, yellow, link } = palette;
+  const added = diffColors(page, green);
+  const removed = diffColors(page, red);
+  return {
+    ...palette,
+    green,
+    red,
+    onStatus: readableOnAll([green, red, purple, yellow, link]),
+    addedLine: added.line,
+    addedWord: added.word,
+    removedLine: removed.line,
+    removedWord: removed.word,
+  };
+}
+
 /** Changed words are drawn on top of changed lines, so they have to stand out from them. */
 function diffColors(page: string, base: string, line?: string, word?: string): { line: string; word: string } {
   if (line && word) {

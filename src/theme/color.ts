@@ -43,6 +43,22 @@ export function isTransparent(color: string): boolean {
   return channels(color)[3] === 0;
 }
 
+/** Where the color is on the color wheel, in degrees. Red is 0, green 120 and blue 240. */
+export function hue(color: string): number {
+  const [red, green, blue] = channels(color);
+  const most = Math.max(red, green, blue);
+  const range = most - Math.min(red, green, blue);
+  if (range === 0) return 0;
+  if (most === red) return (((green - blue) / range + 6) % 6) * 60;
+  return (most === green ? (blue - red) / range + 2 : (red - green) / range + 4) * 60;
+}
+
+/** How far the color is from gray, from 0 to 1. */
+export function saturation(color: string): number {
+  const [red, green, blue] = channels(color);
+  return (Math.max(red, green, blue) - Math.min(red, green, blue)) / 255;
+}
+
 /** WCAG relative luminance, from 0 (black) to 1 (white). */
 export function luminance(color: string): number {
   const linear = (value: number) => {
