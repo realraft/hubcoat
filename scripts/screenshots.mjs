@@ -8,9 +8,11 @@ const images = `${root}docs/images`;
 /** Shown in the pictures, so both have to be installed. */
 const FONTS = ["Hack Nerd Font Mono", "Cascadia Code"];
 
-/** A fixed version of a file, from a line where many kinds of code follow each other. */
-const FILE = "https://github.com/cli/cli/blob/0c8853fe5d5b5ec65e967daaf026b1f8ea130771/internal/text/text.go";
-const FIRST_LINE = 77;
+/** A fixed version of a file, from a line where most functions have ligatures such as => and ===. */
+const FILE = "https://github.com/sodiray/radash/blob/4cab1900d08e0997abc4f17aec3cbfe18958d766/src/typed.ts";
+const FIRST_LINE = 19;
+/** The first and last line of the part that is shown up close. */
+const CLOSE_UP = [35, 41];
 
 const context = await chromium.launchPersistentContext("", {
   channel: "chromium",
@@ -40,6 +42,13 @@ try {
     await github.waitForTimeout(500);
     await github.screenshot({ path: `${images}/${name}.png`, clip: { x: 0, y: 0, width: 840, height: 525 } });
   };
+  const takeCode = async (name) => {
+    await github.bringToFront();
+    await github.waitForTimeout(500);
+    const [first, last] = await Promise.all(CLOSE_UP.map((line) => github.locator(`#LC${line}`).boundingBox()));
+    const clip = { x: first.x, y: first.y - 6, width: 430, height: last.y + last.height - first.y + 12 };
+    await github.screenshot({ path: `${images}/${name}.png`, clip });
+  };
   const takePopup = async (name) => {
     await popup.bringToFront();
     await popup.mouse.move(0, 0);
@@ -58,6 +67,9 @@ try {
     await popup.setInputFiles("#file", `${root}tests/fixtures/${fixture}.vsix`);
     await popup.locator("#themes").getByText(fixture === "dracula" ? "Dracula Theme Soft" : "Catppuccin Mocha").waitFor();
   }
+  await useTheme("Catppuccin Mocha");
+  await takeCode("code-github-font");
+
   await openTab("Code fonts");
   for (const font of FONTS) {
     await popup.locator("#add-font").click();
@@ -73,6 +85,7 @@ try {
   await useTheme("Catppuccin Mocha");
   await takePopup("popup-themes");
   await takeGitHub("catppuccin-mocha");
+  await takeCode("code-ligatures");
 
   await useTheme("Catppuccin Latte");
   await openTab("Code fonts");

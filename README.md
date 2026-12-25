@@ -37,8 +37,8 @@
 | ![A file on GitHub in GitHub's own dark colors](docs/images/github-dark.png) | ![The same file in the colors of Catppuccin Mocha](docs/images/catppuccin-mocha.png) |
 | **Catppuccin Latte** | **Dracula** |
 | ![The same file in the colors of Catppuccin Latte](docs/images/catppuccin-latte.png) | ![The same file in the colors of Dracula](docs/images/dracula.png) |
-
-The themed pages also use Cascadia Code, with ligatures turned on.
+| **GitHub's code font** | **Cascadia Code with ligatures** |
+| ![A few lines of TypeScript in GitHub's code font](docs/images/code-github-font.png) | ![The same lines in Cascadia Code, where =>, === and !== are each drawn as one symbol](docs/images/code-ligatures.png) |
 
 ## What it does
 
@@ -92,7 +92,7 @@ The guide lists [everything it stores](docs/GUIDE.md#what-hubcoat-stores).
 
 Created by [realraft](https://github.com/realraft) and built with [Claude Code](https://claude.com/claude-code), using Claude Opus 5.6 by Anthropic.
 
-The screenshots show [Catppuccin](https://github.com/catppuccin/vscode) and [Dracula](https://github.com/dracula/visual-studio-code), both MIT licensed.
+The screenshots show the themes [Catppuccin](https://github.com/catppuccin/vscode) and [Dracula](https://github.com/dracula/visual-studio-code), and code from [radash](https://github.com/sodiray/radash). All are MIT licensed.
 
 ## License
 
