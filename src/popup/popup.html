@@ -9,58 +9,64 @@
   </head>
   <body class="loading">
     <main>
-      <div id="library" class="view">
-        <header>
-          <h1>Hubcoat</h1>
-          <div role="tablist" aria-label="Settings">
-            <button type="button" role="tab" id="themes-tab" aria-controls="themes-panel" aria-selected="true">Themes</button>
-            <button type="button" role="tab" id="fonts-tab" aria-controls="fonts-panel" aria-selected="false" tabindex="-1">Code fonts</button>
+      <div id="views" class="view">
+        <div id="library" class="view">
+          <header>
+            <h1>Hubcoat</h1>
+            <div role="tablist" aria-label="Settings">
+              <button type="button" role="tab" id="themes-tab" aria-controls="themes-panel" aria-selected="true">Themes</button>
+              <button type="button" role="tab" id="fonts-tab" aria-controls="fonts-panel" aria-selected="false" tabindex="-1">Code fonts</button>
+            </div>
+          </header>
+          <div role="tabpanel" id="themes-panel" class="view" aria-labelledby="themes-tab">
+            <ul id="themes" aria-label="Themes"></ul>
+            <p id="no-themes" class="help" hidden>Import a VS Code theme to use it on GitHub: a .vsix package or a .json theme file.</p>
           </div>
-        </header>
-        <div role="tabpanel" id="themes-panel" class="view" aria-labelledby="themes-tab">
-          <ul id="themes" aria-label="Themes"></ul>
-          <p id="no-themes" class="help" hidden>Import a VS Code theme to use it on GitHub: a .vsix package or a .json theme file.</p>
-        </div>
-        <div role="tabpanel" id="fonts-panel" class="view" aria-labelledby="fonts-tab" hidden>
-          <ul id="fonts" aria-label="Code fonts"></ul>
-          <p id="no-fonts" class="help" hidden>Add a font for code on GitHub, such as in files and diffs. All other text keeps GitHub's font.</p>
-          <div id="font-options" role="group" aria-label="Font options">
-            <label class="check">
-              <input type="checkbox" id="inline" disabled />
-              Use for inline code
-            </label>
-            <label class="check">
-              <input type="checkbox" id="ligatures" aria-describedby="no-ligatures" disabled />
-              Ligatures
-              <span id="no-ligatures" class="note" hidden>Not in this font</span>
-            </label>
-            <pre id="sample" aria-hidden="true"><span class="pl-c">// 0O 1lI</span>
+          <div role="tabpanel" id="fonts-panel" class="view" aria-labelledby="fonts-tab" hidden>
+            <ul id="fonts" aria-label="Code fonts"></ul>
+            <p id="no-fonts" class="help" hidden>Add a font for code on GitHub, such as in files and diffs. All other text keeps GitHub's font.</p>
+            <div id="font-options" role="group" aria-label="Font options">
+              <label class="check">
+                <input type="checkbox" id="inline" disabled />
+                Use for inline code
+              </label>
+              <label class="check">
+                <input type="checkbox" id="ligatures" aria-describedby="no-ligatures" disabled />
+                Ligatures
+                <span id="no-ligatures" class="note" hidden>Not in this font</span>
+              </label>
+              <pre id="sample" aria-hidden="true"><span class="pl-c">// 0O 1lI</span>
 <span class="pl-k">const</span> <span class="pl-en">isNew</span> <span class="pl-c1">=</span> (a, b) <span class="pl-c1">=&gt;</span> a <span class="pl-c1">!==</span> b;</pre>
+            </div>
           </div>
+        </div>
+        <section id="font-picker" class="view" aria-labelledby="picker-title" hidden>
+          <header>
+            <button type="button" id="back" aria-label="Back" title="Back">
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13 8H3m4.5-4.5L3 8l4.5 4.5" /></svg>
+            </button>
+            <h1 id="picker-title">Add a code font</h1>
+          </header>
+          <p id="picker-help" class="help">Only fonts installed on this computer can be used.</p>
+          <input type="search" id="search" placeholder="Search installed fonts…" aria-label="Search installed fonts" aria-describedby="picker-help" autocomplete="off" spellcheck="false" />
+          <label class="check">
+            <input type="checkbox" id="only-fixed-width" checked />
+            Only show fixed-width fonts
+            <span class="note">Recommended</span>
+          </label>
+          <ul id="installed" aria-labelledby="picker-title" hidden></ul>
+          <p id="no-matches" class="help" role="status"></p>
+        </section>
+        <div id="message">
+          <div id="status" role="status"></div>
+          <button type="button" id="dismiss" class="icon-button" aria-label="Dismiss" title="Dismiss" hidden></button>
         </div>
       </div>
-      <section id="font-picker" class="view" aria-labelledby="picker-title" hidden>
-        <header>
-          <button type="button" id="back" aria-label="Back" title="Back">
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13 8H3m4.5-4.5L3 8l4.5 4.5" /></svg>
-          </button>
-          <h1 id="picker-title">Add a code font</h1>
-        </header>
-        <p id="picker-help" class="help">Only fonts installed on this computer can be used.</p>
-        <input type="search" id="search" placeholder="Search installed fonts…" aria-label="Search installed fonts" aria-describedby="picker-help" autocomplete="off" spellcheck="false" />
-        <label class="check">
-          <input type="checkbox" id="only-fixed-width" checked />
-          Only show fixed-width fonts
-          <span class="note">Recommended</span>
-        </label>
-        <ul id="installed" aria-labelledby="picker-title" hidden></ul>
-      </section>
-      <div id="status" role="status"></div>
       <input type="file" id="file" accept=".vsix,.json" hidden />
       <button type="button" id="import" class="main-button">Import theme…</button>
       <button type="button" id="add-font" class="main-button" hidden>Add font…</button>
     </main>
-    <template id="remove-icon">
+    <template id="cross">
       <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7" /></svg>
     </template>
     <script src="popup.js"></script>

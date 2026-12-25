@@ -196,6 +196,46 @@ test("an import shows the new themes and no text, and nothing else moves", async
   expect(await popup.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen])).toHaveLength(2);
 });
 
+test("a message lies over the list until it is dismissed or something else is done, and moves nothing", async ({ popup }) => {
+  await popup.setViewportSize({ width: 400, height: 440 });
+  await file(popup).setInputFiles(fixtureFile("dracula"));
+  await file(popup).setInputFiles(fixtureFile("catppuccin"));
+  await expect(themes(popup)).toHaveCount(6);
+  const boxes = () => Promise.all(["#themes", "#import", "header"].map((selector) => popup.locator(selector).first().boundingBox()));
+  const before = await boxes();
+  const dismiss = popup.getByRole("button", { name: "Dismiss" });
+  await expect(dismiss).toBeHidden();
+  const fail = async () => {
+    await file(popup).setInputFiles(json("settings.json", { version: 1 }));
+    await expect(status(popup)).toContainText("not a color theme");
+    await expect(dismiss).toBeInViewport({ ratio: 1 });
+    expect(await boxes()).toEqual(before);
+  };
+
+  await fail();
+  await dismiss.press("Enter");
+  await expect(status(popup)).toBeEmpty();
+  await expect(dismiss).toBeHidden();
+  await expect(importButton(popup)).toBeFocused();
+  await fail();
+  await status(popup).click();
+  await expect(status(popup)).toBeEmpty();
+  await fail();
+  await theme(popup, "Frappé").click();
+  await expect(status(popup)).toBeEmpty();
+  await fail();
+  await popup.getByRole("tab", { name: "Code fonts" }).click();
+  await expect(status(popup)).toBeEmpty();
+
+  // A long report scrolls inside its box.
+  await popup.getByRole("tab", { name: "Themes" }).click();
+  const name = "A long name ".repeat(40).trim();
+  await file(popup).setInputFiles(json("Long.json", { name, colors: { "editor.background": "#ffffff", a: "red" } }));
+  await expect(status(popup)).toContainText("1 unusable value was skipped");
+  expect((await popup.locator("#message").boundingBox())!.height).toBeLessThan(120);
+  await expect(dismiss).toBeInViewport({ ratio: 1 });
+});
+
 test("says so when a theme cannot be saved, and keeps the library", async ({ popup }) => {
   await file(popup).setInputFiles(fixtureFile("dracula"));
   await expect(themes(popup)).toHaveCount(2);

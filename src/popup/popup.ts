@@ -27,7 +27,9 @@ const picker = element("font-picker");
 const searchInput = element<HTMLInputElement>("search");
 const fixedWidthBox = element<HTMLInputElement>("only-fixed-width");
 const installedList = element("installed");
+const noMatches = element("no-matches");
 const status = element("status");
+const dismissButton = element("dismiss");
 
 let githubMode: GitHubMode = "auto";
 
@@ -64,6 +66,12 @@ addFontButton.addEventListener("click", () => void openPicker());
 element("back").addEventListener("click", () => {
   closePicker();
   addFontButton.focus();
+});
+dismissButton.append(cross());
+element("message").addEventListener("click", () => {
+  showStatus([]);
+  // The button for dismissing it is gone, so the focus needs another place.
+  [importButton, addFontButton, searchInput].find((control) => control.checkVisibility())?.focus();
 });
 searchInput.addEventListener("input", filterFonts);
 fixedWidthBox.addEventListener("change", filterFonts);
@@ -115,6 +123,7 @@ async function openPicker(): Promise<void> {
   found = [];
   installedList.replaceChildren();
   installedList.hidden = true;
+  noMatches.textContent = "";
   showStatus([]);
   searchInput.focus();
 
@@ -154,9 +163,9 @@ function filterFonts(): void {
   for (const entry of found) entry.row.hidden = !shown.has(entry);
   installedList.hidden = shown.size === 0;
   // While fonts are still being added, a match can follow.
-  if (shown.size > 0 || searching) showStatus([]);
-  else if (matches.length > 0) showStatus([{ text: "No fixed-width font has this name. Turn off the option above to see others." }]);
-  else showStatus([{ text: "No installed font has this name. Install the font on this computer first, then add it here." }]);
+  if (shown.size > 0 || searching) noMatches.textContent = "";
+  else if (matches.length > 0) noMatches.textContent = "No fixed-width font has this name. Turn off the option above to see others.";
+  else noMatches.textContent = "No installed font has this name. Install the font on this computer first, then add it here.";
 }
 
 function installedRow(name: string): HTMLElement {
@@ -358,15 +367,19 @@ function row({ id, content, selected, select, removal }: Row): HTMLElement {
 }
 
 function removeButton(rowId: string, { name, remove, addButton }: NonNullable<Row["removal"]>): HTMLElement {
-  const button = create("button", { type: "button", className: "remove", id: `remove-${rowId}`, title: "Remove" });
+  const button = create("button", { type: "button", className: "icon-button remove", id: `remove-${rowId}`, title: "Remove" });
   button.setAttribute("aria-label", `Remove ${name}`);
-  button.append(element<HTMLTemplateElement>("remove-icon").content.cloneNode(true));
+  button.append(cross());
   button.addEventListener("click", async () => {
     if (!(await run(remove))) return;
     // Focus moves to the row that took this one's place.
     if (!document.getElementById(button.id)) addButton.focus();
   });
   return button;
+}
+
+function cross(): Node {
+  return element<HTMLTemplateElement>("cross").content.cloneNode(true);
 }
 
 function itemName(name: string): HTMLElement {
@@ -418,7 +431,9 @@ function errorText(error: unknown): string {
   return "Your changes could not be saved. Nothing was changed.";
 }
 
+/** Shows messages until the user dismisses them or does something else. They do not fade, because they say what went wrong. */
 function showStatus(messages: Message[]): void {
+  dismissButton.hidden = messages.length === 0;
   status.replaceChildren(
     ...messages.map(({ text, problem }) => create("p", { textContent: text, className: problem ? "problem" : "" })),
   );
