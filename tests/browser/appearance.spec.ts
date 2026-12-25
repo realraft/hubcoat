@@ -87,16 +87,16 @@ test("follows the theme as soon as it changes, and GitHub when it is turned off"
   await popup.evaluate(() => chrome.storage.local.set({ githubMode: "dark" }));
   await popup.reload();
   await expect.poll(() => popupColor(popup)).toBe(GITHUB_DARK);
-  await popup.getByLabel("Import theme…").setInputFiles(fixtureFile("dracula"));
+  await popup.locator("#file").setInputFiles(fixtureFile("dracula"));
   await expect.poll(() => popupColor(popup)).toBe(DRACULA_PAGE);
-  await popup.getByLabel("Import theme…").setInputFiles(fixtureFile("catppuccin"));
+  await popup.locator("#file").setInputFiles(fixtureFile("catppuccin"));
   await expect(themes(popup)).toHaveCount(6);
 
   await theme(popup, "Latte").click();
   await expect.poll(() => popupColor(popup)).toBe(LATTE_PAGE);
   expect(await popup.evaluate(() => {
     const style = (selector: string) => getComputedStyle(document.querySelector(selector)!);
-    return [style("html").colorScheme, style("body").color, style(".import label").backgroundColor];
+    return [style("html").colorScheme, style("body").color, style("#import").backgroundColor];
   })).toEqual(["light", "rgb(76, 79, 105)", "rgb(64, 160, 43)"]);
 
   await theme(popup, "Latte").click();
@@ -105,7 +105,7 @@ test("follows the theme as soon as it changes, and GitHub when it is turned off"
 
 test("opens in its final colors, without showing others first", async ({ context, popup }) => {
   await popup.emulateMedia({ colorScheme: "light" });
-  await popup.getByLabel("Import theme…").setInputFiles(fixtureFile("dracula"));
+  await popup.locator("#file").setInputFiles(fixtureFile("dracula"));
   await expect.poll(() => popupColor(popup)).toBe(DRACULA_PAGE);
   await context.addInitScript(() => {
     const frames: { color: string; visible: boolean }[] = [];
@@ -141,7 +141,7 @@ test("still opens and says so when the settings cannot be read", async ({ contex
   const popup = await context.newPage();
   await openPopup(popup);
   await expect(popup.getByRole("status")).toContainText("could not be read");
-  await expect(popup.getByLabel("Import theme…")).toBeEnabled();
+  await expect(popup.getByRole("button", { name: "Import theme…" })).toBeEnabled();
 });
 
 test("a code font only changes the names in the list, never the popup's text", async ({ popup }) => {
@@ -162,4 +162,20 @@ test("a code font only changes the names in the list, never the popup's text", a
   await expect(popup.locator("#fonts [aria-pressed=true]")).toBeVisible();
   expect(new Set(await fontsOf())).toEqual(new Set([text]));
   expect(await popup.locator("#fonts .name").evaluate((name) => getComputedStyle(name).fontFamily)).toBe(`"Hack Nerd Font Mono", ${text}`);
+});
+
+test("both main buttons react to the mouse", async ({ popup }) => {
+  for (const [tab, name] of [["Themes", "Import theme…"], ["Font", "Add font…"]] as const) {
+    await popup.getByRole("tab", { name: tab }).click();
+    const button = popup.getByRole("button", { name });
+    const look = () => button.evaluate((element) => getComputedStyle(element).backgroundColor);
+    const before = await look();
+    await button.hover();
+    expect(await look(), name).not.toBe(before);
+    await expect(button).toHaveCSS("cursor", "pointer");
+  }
+  await popup.getByRole("tab", { name: "Themes" }).click();
+  const chooser = popup.waitForEvent("filechooser");
+  await popup.getByRole("button", { name: "Import theme…" }).click();
+  await chooser;
 });

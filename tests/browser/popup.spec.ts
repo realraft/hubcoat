@@ -2,7 +2,8 @@ import type { Page } from "@playwright/test";
 import { expect, EXTENSION_ID, openProfile, test } from "./extension";
 import { activeThemes, background, DRACULA_PAGE, fakeGitHub, fixtureFile, GITHUB_LIGHT, LATTE_PAGE, theme, themes } from "./github";
 
-const file = (popup: Page) => popup.getByLabel("Import theme…");
+const file = (popup: Page) => popup.locator("#file");
+const importButton = (popup: Page) => popup.getByRole("button", { name: "Import theme…" });
 const status = (popup: Page) => popup.getByRole("status");
 const json = (name: string, content: unknown) => ({
   name, mimeType: "application/json", buffer: Buffer.from(JSON.stringify(content)),
@@ -11,7 +12,7 @@ const json = (name: string, content: unknown) => ({
 test("explains what to do before anything is imported", async ({ popup }) => {
   await expect(popup.getByText(/Choose a VS Code theme/)).toBeVisible();
   await expect(themes(popup)).toHaveCount(0);
-  await expect(file(popup)).toBeEnabled();
+  await expect(importButton(popup)).toBeEnabled();
   await expect(status(popup)).toBeEmpty();
 });
 
@@ -152,8 +153,8 @@ test("makes no network requests", async ({ context, popup }) => {
 test("can be used with only the keyboard", async ({ popup }) => {
   const press = (key: string) => popup.keyboard.press(key);
   const focused = () => popup.evaluate(() => {
-    const active = document.activeElement as HTMLInputElement;
-    return active.getAttribute("aria-label") ?? (active.labels?.[0] ?? active).textContent?.trim().replace(/\s+/g, " ");
+    const active = document.activeElement!;
+    return active.getAttribute("aria-label") ?? active.textContent;
   });
 
   // Set up well before the key press, because Playwright needs a moment to start intercepting.

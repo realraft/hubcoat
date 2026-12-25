@@ -214,7 +214,7 @@ test("the page for adding a font can be used right away with 500 fonts", async (
 test("themes and fonts are independent", async ({ popup }) => {
   const { page, code } = await openCode(popup, "dark");
   await popup.bringToFront();
-  await popup.getByLabel("Import theme…").setInputFiles(fixtureFile("catppuccin"));
+  await popup.locator("#file").setInputFiles(fixtureFile("catppuccin"));
   await theme(popup, "Latte").click();
   await openFontTab(popup);
   await add(popup, HACK);

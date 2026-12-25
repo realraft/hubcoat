@@ -260,25 +260,12 @@ li:has([aria-pressed="true"]) {
   text-decoration: none;
 }
 
-.import {
-  position: relative;
-}
-
-/* The input stays focusable, and its label serves as the visible button. */
-.import input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  opacity: 0;
-}
-
-.import input:disabled + label {
+.main-button:disabled {
   opacity: 0.6;
-  cursor: default;
+  pointer-events: none;
 }
 
-:focus-visible,
-.import input:focus-visible + label {
+:focus-visible {
   outline: 2px solid var(--focus-outline-color);
   outline-offset: 2px;
 }

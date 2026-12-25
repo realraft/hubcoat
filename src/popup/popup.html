@@ -24,10 +24,8 @@
             <p id="themes-help" class="help">Click a theme to use it. Click it again to turn it off.</p>
             <ul id="themes" aria-describedby="themes-help"></ul>
           </fieldset>
-          <div class="import">
-            <input type="file" id="file" accept=".vsix,.json" />
-            <label for="file" class="main-button">Import theme…</label>
-          </div>
+          <input type="file" id="file" accept=".vsix,.json" hidden />
+          <button type="button" id="import" class="main-button">Import theme…</button>
         </div>
         <div role="tabpanel" id="font-panel" aria-labelledby="font-tab" hidden>
           <p id="no-fonts" hidden>Add a font to use it for code on GitHub, with or without a theme.</p>

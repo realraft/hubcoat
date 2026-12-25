@@ -13,7 +13,7 @@ for (const name of ["catppuccin", "dracula"] as const) {
     const page = await context.newPage();
     await page.goto("https://github.com/");
     await popup.bringToFront();
-    await popup.getByLabel("Import theme…").setInputFiles(fixtureFile(name));
+    await popup.locator("#file").setInputFiles(fixtureFile(name));
 
     for (const [index, { theme }] of imported.entries()) {
       // Importing already turned the first one on, and another click would turn it off.

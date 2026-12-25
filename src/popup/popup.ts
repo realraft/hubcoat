@@ -13,6 +13,7 @@ const storage = chrome.storage.local;
 const tabs = [element("themes-tab"), element("font-tab")];
 const themeList = element("themes");
 const fontList = element("fonts");
+const importButton = element<HTMLButtonElement>("import");
 const fileInput = element<HTMLInputElement>("file");
 const inlineBox = element<HTMLInputElement>("inline");
 const ligaturesBox = element<HTMLInputElement>("ligatures");
@@ -47,6 +48,7 @@ for (const tab of tabs) {
     next.focus();
   });
 }
+importButton.addEventListener("click", () => fileInput.click());
 fileInput.addEventListener("change", () => {
   const file = fileInput.files?.[0];
   if (file) void importTheme(file);
@@ -144,7 +146,7 @@ function installedRow(name: string): HTMLElement {
 }
 
 async function importTheme(file: File): Promise<void> {
-  fileInput.disabled = true;
+  importButton.disabled = true;
   showStatus([{ text: "Importing…" }]);
   try {
     const result = await importFile(file);
@@ -155,10 +157,10 @@ async function importTheme(file: File): Promise<void> {
   } catch (error) {
     showStatus([{ text: errorText(error), problem: true }]);
   } finally {
-    fileInput.disabled = false;
+    importButton.disabled = false;
     // Lets the same file be chosen again.
     fileInput.value = "";
-    fileInput.focus();
+    importButton.focus();
   }
 }
 
@@ -231,7 +233,7 @@ function themeRow(theme: Theme, index: number, active: boolean): HTMLElement {
     turnOff: () => activateTheme(storage, null),
     turnedOff: "GitHub uses its own colors.",
     remove: () => removeTheme(storage, theme.id),
-    addControl: fileInput,
+    addButton: importButton,
   });
 }
 
@@ -245,7 +247,7 @@ function fontRow(name: string, index: number, active: boolean): HTMLElement {
     turnOff: () => setFont(storage, { family: "" }),
     turnedOff: "Code uses GitHub’s own font.",
     remove: () => removeFont(storage, name),
-    addControl: addFontButton,
+    addButton: addFontButton,
   });
 }
 
@@ -259,11 +261,11 @@ interface Row {
   turnedOff: string;
   remove(): Promise<State>;
   /** Gets the focus when the last row is removed. */
-  addControl: HTMLElement;
+  addButton: HTMLElement;
 }
 
 /** A theme or font in its list. Clicking it turns it on or off. */
-function row({ id, name, content, active, turnOn, turnOff, turnedOff, remove, addControl }: Row): HTMLElement {
+function row({ id, name, content, active, turnOn, turnOff, turnedOff, remove, addButton }: Row): HTMLElement {
   const use = create("button", { type: "button", className: "use", id, ariaPressed: String(active) });
   use.append(...content);
   use.addEventListener("click", async () => {
@@ -279,7 +281,7 @@ function row({ id, name, content, active, turnOn, turnOff, turnedOff, remove, ad
   removeButton.addEventListener("click", async () => {
     if (!(await run(remove))) return;
     // Focus moves to the row that took this one's place.
-    if (!document.getElementById(removeButton.id)) addControl.focus();
+    if (!document.getElementById(removeButton.id)) addButton.focus();
     showStatus([{ text: `Removed ${name}.` }]);
   });
 
