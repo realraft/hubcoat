@@ -98,6 +98,14 @@ function showSelected(list: HTMLElement): void {
   list.querySelector("[aria-current=true]")?.scrollIntoView({ block: "nearest", inline: "start" });
 }
 
+/** Scrolls the new themes into view, as far as they fit. That they are in the list says that the import worked. */
+function showImported(themes: Theme[]): void {
+  const ids = new Set(themes.map(({ id }) => id));
+  const rows = [...themeList.querySelectorAll("li")].filter((row) => ids.has(row.dataset.theme!));
+  const inUse = rows.find((row) => row.querySelector("[aria-current=true]"));
+  for (const row of [rows.at(-1), rows[0], inUse]) row?.scrollIntoView({ block: "nearest" });
+}
+
 async function openPicker(): Promise<void> {
   element("library").hidden = true;
   addFontButton.hidden = true;
@@ -165,19 +173,21 @@ function installedRow(name: string): HTMLElement {
 }
 
 async function importTheme(file: File): Promise<void> {
+  const label = importButton.textContent;
   importButton.disabled = true;
-  showStatus([{ text: "Importing…" }]);
+  importButton.textContent = "Importing…";
+  showStatus([]);
   try {
     const result = await importFile(file);
-    if (result.imported.length > 0) {
-      await renderAfter(() => addThemes(storage, result.imported.map(({ theme }) => theme)));
-    }
-    showStatus(describe(result));
-    showSelected(themeList);
+    const themes = result.imported.map(({ theme }) => theme);
+    if (themes.length > 0) await renderAfter(() => addThemes(storage, themes));
+    showStatus(problems(result));
+    showImported(themes);
   } catch (error) {
     showStatus([{ text: errorText(error), problem: true }]);
   } finally {
     importButton.disabled = false;
+    importButton.textContent = label;
     // Lets the same file be chosen again.
     fileInput.value = "";
     importButton.focus();
@@ -287,13 +297,15 @@ function githubColorsRow(selected: boolean): HTMLElement {
 }
 
 function themeRow(theme: Theme, index: number, selected: boolean): HTMLElement {
-  return row({
+  const item = row({
     id: `theme-${index}`,
     content: [preview(previewColors(theme)), itemName(theme.name), note(theme.type === "light" ? "Light" : "Dark")],
     selected,
     select: () => activateTheme(storage, theme.id),
     removal: { name: theme.name, remove: () => removeTheme(storage, theme.id), addButton: importButton },
   });
+  item.dataset.theme = theme.id;
+  return item;
 }
 
 function githubFontRow(selected: boolean): HTMLElement {
@@ -386,12 +398,9 @@ function preview({ menuBar, page, dots }: Preview): HTMLElement {
   return tile;
 }
 
-function describe({ imported, failed }: ImportResult): Message[] {
+/** What did not work in an import. The rest can be seen in the list. */
+function problems({ imported, failed }: ImportResult): Message[] {
   const messages: Message[] = [];
-  if (imported.length === 1) messages.push({ text: `Imported ${imported[0]!.theme.name}.` });
-  if (imported.length > 1) {
-    messages.push({ text: `Imported ${imported.length} themes: ${imported.map(({ theme }) => theme.name).join(", ")}.` });
-  }
   for (const { theme, skipped, notes } of imported) {
     if (skipped > 0) {
       const values = skipped === 1 ? "1 unusable value was" : `${skipped} unusable values were`;

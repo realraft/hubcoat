@@ -21,8 +21,9 @@ test("explains what to do before anything is imported", async ({ popup }) => {
 
 test("imports a package, lists its themes and activates the first", async ({ popup }) => {
   await file(popup).setInputFiles(fixtureFile("catppuccin"));
-  await expect(status(popup)).toContainText("Imported 4 themes");
   await expect(popup.getByRole("listitem")).toHaveText([/GitHub default/, /Frappé.*Dark/, /Latte.*Light/, /Macchiato.*Dark/, /Mocha.*Dark/]);
+  await expect(importButton(popup)).toBeEnabled();
+  await expect(status(popup)).toBeEmpty();
   await expectInUse(theme(popup, "Mocha"));
   await expect(popup.getByText(/Import a VS Code theme/)).toBeHidden();
 });
@@ -86,7 +87,6 @@ test("imports, switches and removes themes on an open GitHub page, and returns t
   await file(popup).setInputFiles(fixtureFile("dracula"));
   await shows(DRACULA_PAGE);
   await file(popup).setInputFiles(fixtureFile("catppuccin"));
-  await expect(status(popup)).toContainText("Imported 4 themes");
   await expect(themes(popup)).toHaveCount(6);
   await expectInUse(theme(popup, "Dracula Theme Dark"));
   await shows(DRACULA_PAGE);
@@ -145,7 +145,7 @@ test("importing the same package again updates it without duplicates", async ({ 
   await file(popup).setInputFiles(fixtureFile("catppuccin"));
   await theme(popup, "Latte").click();
   await file(popup).setInputFiles(fixtureFile("catppuccin"));
-  await expect(status(popup)).toContainText("Imported 4 themes");
+  await expect(importButton(popup)).toBeFocused();
   await expect(themes(popup)).toHaveCount(4);
   await expectInUse(theme(popup, "Latte"));
 });
@@ -153,14 +153,47 @@ test("importing the same package again updates it without duplicates", async ({ 
 test("reports skipped values, unusable files and unsupported types", async ({ popup }) => {
   const colors = { "editor.background": "#ffffff", a: "", b: "red" };
   await file(popup).setInputFiles(json("Mine.json", { colors }));
-  await expect(status(popup)).toContainText("Imported Mine.");
-  await expect(status(popup)).toContainText("Mine: 2 unusable values were skipped.");
+  await expect(status(popup)).toHaveText("Mine: 2 unusable values were skipped.");
+  await expect(theme(popup, "Mine")).toBeVisible();
 
   await file(popup).setInputFiles(json("settings.json", { version: 1 }));
   await expect(status(popup)).toContainText("not a color theme");
   await file(popup).setInputFiles({ name: "theme.txt", mimeType: "text/plain", buffer: Buffer.from("x") });
   await expect(status(popup)).toContainText("Choose a .vsix or .json file");
   await expect(themes(popup)).toHaveCount(1);
+});
+
+test("an import shows the new themes and no text, and nothing else moves", async ({ popup }) => {
+  const add = (names: string[]) => popup.evaluate(async (names) => {
+    const { state } = await chrome.storage.local.get<{ state: { themes: { id: string; name: string }[] } }>("state");
+    state.themes.push(...names.map((name) => ({ ...state.themes[0]!, id: name, name })));
+    await chrome.storage.local.set({ state });
+  }, names);
+  await popup.setViewportSize({ width: 400, height: 440 });
+  await file(popup).setInputFiles(fixtureFile("dracula"));
+  await expectInUse(theme(popup, "Dracula Theme Dark"));
+  await add(Array.from({ length: 12 }, (_, index) => `A theme ${index}`));
+  await popup.reload();
+  await expect(theme(popup, "Dracula Theme Dark")).toBeInViewport({ ratio: 1 });
+
+  // Notes everything that is ever shown, however briefly.
+  await popup.evaluate(() => {
+    const seen = new Set<string>();
+    Object.assign(window, { seen });
+    const note = () => {
+      seen.add(`list ${document.getElementById("themes")!.getBoundingClientRect().height}`);
+      seen.add(`text ${document.getElementById("status")!.textContent}`);
+    };
+    note();
+    new MutationObserver(note).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+  await file(popup).setInputFiles(json("Zebra.json", { name: "Zebra", colors: { "editor.background": "#ffffff" } }));
+  await expect(theme(popup, "Zebra")).toBeInViewport({ ratio: 1 });
+  await file(popup).setInputFiles(json("A first.json", { name: "A first", colors: { "editor.background": "#ffffff" } }));
+  await expect(theme(popup, "A first")).toBeInViewport({ ratio: 1 });
+  await expect(importButton(popup)).toBeFocused();
+  await expectInUse(theme(popup, "Dracula Theme Dark"));
+  expect(await popup.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen])).toHaveLength(2);
 });
 
 test("says so when a theme cannot be saved, and keeps the library", async ({ popup }) => {
