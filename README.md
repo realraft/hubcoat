@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="#what-it-does">Features</a> ·
-  <a href="#see-the-difference">Screenshots</a> ·
+  <a href="#screenshots">Screenshots</a> ·
   <a href="#install">Install</a> ·
   <a href="#get-started">Get started</a> ·
   <a href="#privacy">Privacy</a> ·
@@ -39,17 +39,15 @@
 - **Switches in one click.** Each theme has a small color preview, and open GitHub tabs change without a reload.
 - **Respects color blindness settings.** If you use one of GitHub's themes for color blindness, added and removed lines stay easy to tell apart.
 
-## See the difference
+## Screenshots
 
-The same file in GitHub's own dark theme and in three VS Code themes, each with a different code font.
-
-**GitHub's own dark theme**
-
-![A TypeScript file on GitHub in GitHub's own dark colors and font](docs/images/file-github-dark.png)
+The same two pages in three VS Code themes, each with a different code font.
 
 **Catppuccin Mocha** with GitHub's own font
 
-![The same file in the colors of Catppuccin Mocha](docs/images/file-catppuccin-mocha.png)
+![A TypeScript file on GitHub in the colors of Catppuccin Mocha](docs/images/file-catppuccin-mocha.png)
+
+![The main page of the vscode repository in the colors of Catppuccin Mocha](docs/images/repository-catppuccin-mocha.png)
 
 **Catppuccin Latte** with Cascadia Code and ligatures
 

@@ -62,8 +62,6 @@ try {
     await popup.locator("#themes").getByRole("button", { name }).first().click();
   };
 
-  await takeFile("github-dark");
-
   for (const fixture of ["catppuccin", "dracula"]) {
     await popup.setInputFiles("#file", `${root}tests/fixtures/${fixture}.vsix`);
     await popup.locator("#themes").getByText(fixture === "dracula" ? "Dracula Theme Soft" : "Catppuccin Mocha").waitFor();
@@ -72,6 +70,7 @@ try {
   await useTheme("Catppuccin Mocha");
   await takePopup("popup-themes");
   await takeFile("catppuccin-mocha");
+  await takeRepository("catppuccin-mocha");
 
   await openTab("Code fonts");
   for (const font of FONTS) {
