@@ -38,7 +38,9 @@ The popup's **Fonts** tab changes the font of code on GitHub, with or without a 
 1. Choose **Add font…**. The page that opens lists the fixed-width fonts installed on your computer, each in its own font. Search for one, or turn on **Show all fonts** to see the others too.
 2. Click a font. It joins your list and is used right away.
 3. Turn on **Use for inline code** to also use it for `code` within sentences and titles.
-4. Turn on **Ligatures** to draw combinations such as `!=` as one symbol, if the font has them. VS Code leaves them off unless you change its settings.
+4. Turn on **Ligatures** to draw combinations such as `!=` as one symbol. This is only available for fonts that have them. VS Code leaves them off unless you change its settings.
+
+The code sample below the settings shows the result, in your theme's colors.
 
 Your list works like the one for themes. Its first font is the one GitHub uses on your computer, marked **GitHub default**. The **×** button only takes a font off the list, and leaves it installed.
 

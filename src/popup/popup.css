@@ -17,6 +17,8 @@
   --button-primary-bgColor-rest: light-dark(#1f883d, #238636);
   --button-primary-bgColor-hover: light-dark(#1c8139, #29903b);
   --button-primary-fgColor-rest: #ffffff;
+  --prettylights-syntax-comment: light-dark(#59636e, #9198a1);
+  --prettylights-syntax-constant: light-dark(#0550ae, #79c0ff);
   --prettylights-syntax-entity: light-dark(#6639ba, #d2a8ff);
   --prettylights-syntax-keyword: light-dark(#cf222e, #ff7b72);
   --prettylights-syntax-string: light-dark(#0a3069, #a5d6ff);
@@ -267,6 +269,31 @@ li:has([aria-current="true"]) {
   margin-top: auto;
   padding-top: 8px;
   border-top: 1px solid var(--borderColor-default);
+}
+
+#sample {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  overflow: hidden;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 6px;
+  line-height: 20px;
+}
+
+#sample .pl-c {
+  color: var(--prettylights-syntax-comment);
+}
+
+#sample .pl-c1 {
+  color: var(--prettylights-syntax-constant);
+}
+
+#sample .pl-en {
+  color: var(--prettylights-syntax-entity);
+}
+
+#sample .pl-k {
+  color: var(--prettylights-syntax-keyword);
 }
 
 .main-button {

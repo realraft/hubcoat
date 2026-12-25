@@ -30,9 +30,12 @@
               Use for inline code
             </label>
             <label class="check">
-              <input type="checkbox" id="ligatures" disabled />
+              <input type="checkbox" id="ligatures" aria-describedby="no-ligatures" disabled />
               Ligatures
+              <span id="no-ligatures" class="note" hidden>Not in this font</span>
             </label>
+            <pre id="sample" aria-hidden="true"><span class="pl-c">// 0O 1lI</span>
+<span class="pl-k">const</span> <span class="pl-en">isNew</span> <span class="pl-c1">=</span> (a, b) <span class="pl-c1">=&gt;</span> a <span class="pl-c1">!==</span> b;</pre>
           </div>
         </div>
       </div>

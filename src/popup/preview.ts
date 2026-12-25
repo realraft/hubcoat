@@ -22,3 +22,8 @@ export function previewColors(theme: Theme): Preview {
   const { variables } = syntaxStyles(theme.tokenRules, palette);
   return { page: palette.page, code: [palette.text, ...SYNTAX.map((name) => variables[name]!)] };
 }
+
+/** The theme's italic, bold and underlined code, by GitHub's classes for code. */
+export function tokenStyles(theme: Theme) {
+  return syntaxStyles(theme.tokenRules, buildPalette(theme)).fontRules;
+}

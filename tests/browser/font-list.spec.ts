@@ -14,6 +14,7 @@ const fonts = (popup: Page) => popup.locator("#fonts .use:not(#github-font)");
 const font = (popup: Page, name: string) => fonts(popup).filter({ hasText: name });
 const inline = (popup: Page) => popup.getByRole("checkbox", { name: "Use for inline code" });
 const ligatures = (popup: Page) => popup.getByRole("checkbox", { name: "Ligatures" });
+const noLigatures = (popup: Page) => popup.getByText("Not in this font");
 const status = (popup: Page) => popup.getByRole("status");
 const addButton = (popup: Page) => popup.getByRole("button", { name: "Add font…" });
 const search = (popup: Page) => popup.getByRole("searchbox", { name: "Search installed fonts" });
@@ -61,6 +62,7 @@ test("starts empty, and explains how to add a font", async ({ popup }) => {
   await expect(githubFont(popup)).toHaveText(/\S.*GitHub default$/);
   await expect(inline(popup)).toBeDisabled();
   await expect(ligatures(popup)).toBeDisabled();
+  await expect(noLigatures(popup)).toBeHidden();
 });
 
 test("adds, switches and removes fonts on an open GitHub page, and returns to GitHub's", async ({ popup }) => {
@@ -159,6 +161,53 @@ test("a font that is already in the list is used, and not listed twice", async (
   await expect(fonts(popup)).toHaveText([CASCADIA, HACK]);
 });
 
+test("ligatures can only be chosen for a font that has them, and stay as they were", async ({ popup }) => {
+  await openFontTab(popup);
+  await add(popup, CASCADIA);
+  await expect(ligatures(popup)).toBeEnabled();
+  await ligatures(popup).check();
+  await add(popup, HACK);
+  await expect(noLigatures(popup)).toBeVisible();
+  await expect(ligatures(popup)).toBeDisabled();
+  await expect(ligatures(popup)).toBeChecked();
+  await expect(ligatures(popup)).toHaveAccessibleDescription("Not in this font");
+  await expect(inline(popup)).toBeEnabled();
+  await font(popup, CASCADIA).click();
+  await expect(noLigatures(popup)).toBeHidden();
+  await expect(ligatures(popup)).toBeEnabled();
+  await expect(ligatures(popup)).toBeChecked();
+});
+
+test("the sample shows the font, its ligatures and the theme's colors and italics", async ({ popup }) => {
+  await popup.bringToFront();
+  await popup.locator("#file").setInputFiles(fixtureFile("catppuccin"));
+  await theme(popup, "Latte").click();
+  await openFontTab(popup);
+  const sample = popup.locator("#sample");
+  const style = (selector: string, property: string) =>
+    popup.locator(selector).evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
+  const original = await style("#sample", "font-family");
+  expect(await style("#sample .pl-en", "color")).toBe("rgb(30, 102, 245)");
+  expect(await style("#sample .pl-en", "font-style")).toBe("italic");
+  expect(await style("#sample .pl-k", "font-style")).toBe("normal");
+
+  await add(popup, CASCADIA);
+  expect(await firstFonts(sample)).toEqual([CASCADIA]);
+  expect(await style("#sample", "font-variant-ligatures")).toBe("none");
+  const separate = await sample.screenshot();
+  await ligatures(popup).check();
+  await expect(sample).toHaveCSS("font-variant-ligatures", "normal");
+  expect((await sample.screenshot()).equals(separate)).toBe(false);
+
+  await githubFont(popup).click();
+  await expect(sample).toHaveCSS("font-family", original);
+  await tab(popup, "Themes").click();
+  await githubColors(popup).click();
+  await tab(popup, "Fonts").click();
+  await expect(popup.locator("#sample .pl-en")).toHaveCSS("font-style", "normal");
+  await expect(popup.locator("#sample .pl-en")).toHaveCSS("color", "rgb(102, 57, 186)");
+});
+
 test("marks a font that is no longer installed", async ({ popup }) => {
   // A made-up name, because Hack can really be installed on the computer that runs this.
   const name = "Test Mono";
@@ -170,6 +219,7 @@ test("marks a font that is no longer installed", async ({ popup }) => {
   await popup.reload();
   await tab(popup, "Fonts").click();
   await expect(font(popup, name)).toContainText("Not installed");
+  await expect(ligatures(popup)).toBeEnabled();
 });
 
 test("says when a font cannot be saved, and shows the one still in use", async ({ popup }) => {
@@ -315,6 +365,7 @@ test("every control has a name", async ({ popup }) => {
     expect(controls).toHaveLength(count);
     for (const control of controls) await expect(control).toHaveAccessibleName(/\w/);
   };
+  // The ligature setting has a name too while it is unavailable.
   await named(8);
   await expect(popup.getByRole("list", { name: "Code fonts" })).toBeVisible();
   await expect(popup.getByRole("group", { name: "Font options" })).toBeVisible();

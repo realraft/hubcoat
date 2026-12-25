@@ -20,6 +20,8 @@ export const POPUP_VARIABLES = [
   "--button-primary-bgColor-rest",
   "--button-primary-bgColor-hover",
   "--button-primary-fgColor-rest",
+  "--prettylights-syntax-comment",
+  "--prettylights-syntax-constant",
   "--prettylights-syntax-entity",
   "--prettylights-syntax-keyword",
   "--prettylights-syntax-string",

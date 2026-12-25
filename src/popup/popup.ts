@@ -2,12 +2,13 @@ import {
   activateTheme, addFont, addThemes, type GitHubMode, loadGitHubMode, loadState, rebuildCss, removeFont, removeTheme,
   setFont, type State,
 } from "../storage";
+import type { FontSettings } from "../theme/font";
 import { GITHUB_CODE_FONTS } from "../theme/github";
 import { importFile } from "../theme/import";
 import { ImportError, type ImportResult, type Theme } from "../theme/types";
 import { LAST_COLORS_KEY, popupVariables } from "./colors";
-import { firstInstalled, type InstalledFont, installedFonts, isInstalled } from "./installed";
-import { GITHUB_PREVIEW, type Preview, previewColors } from "./preview";
+import { firstInstalled, hasLigatures, type InstalledFont, installedFonts, isInstalled } from "./installed";
+import { GITHUB_PREVIEW, type Preview, previewColors, tokenStyles } from "./preview";
 
 const storage = chrome.storage.local;
 
@@ -20,6 +21,7 @@ const importButton = element<HTMLButtonElement>("import");
 const fileInput = element<HTMLInputElement>("file");
 const inlineBox = element<HTMLInputElement>("inline");
 const ligaturesBox = element<HTMLInputElement>("ligatures");
+const sample = element("sample");
 const addFontButton = element("add-font");
 const picker = element("font-picker");
 const searchInput = element<HTMLInputElement>("search");
@@ -222,9 +224,8 @@ function render({ themes, activeId, fonts, font }: State): void {
     githubFontRow(font.family === ""),
     ...sorted(fonts, (name) => name).map((name, index) => fontRow(name, index, name === font.family)),
   );
-  inlineBox.checked = font.inline;
-  ligaturesBox.checked = font.ligatures;
-  inlineBox.disabled = ligaturesBox.disabled = font.family === "";
+  showFontOptions(font);
+  showSample(font, activeTheme);
   if (focusedId) document.getElementById(focusedId)?.focus();
 }
 
@@ -244,6 +245,30 @@ function showColors(theme: Theme | undefined): void {
   } catch (error) {
     // Only costs the next popup its head start.
     console.warn(error);
+  }
+}
+
+function showFontOptions({ family, inline, ligatures }: FontSettings): void {
+  // Nothing is known about a font that is not installed here.
+  const noLigatures = family !== "" && isInstalled(family) && !hasLigatures(family);
+  inlineBox.checked = inline;
+  inlineBox.disabled = family === "";
+  ligaturesBox.checked = ligatures;
+  ligaturesBox.disabled = family === "" || noLigatures;
+  element("no-ligatures").hidden = !noLigatures;
+}
+
+/** Draws the sample code as GitHub's pages draw code with these settings. */
+function showSample({ family, ligatures }: FontSettings, theme: Theme | undefined): void {
+  sample.style.fontFamily = family ? `"${family}", ${GITHUB_CODE_FONTS}` : GITHUB_CODE_FONTS;
+  sample.style.fontVariantLigatures = family && !ligatures ? "none" : "";
+  const styles = theme ? tokenStyles(theme) : [];
+  for (const token of sample.querySelectorAll("span")) {
+    token.style.cssText = "";
+    for (const { selectors, declarations } of styles) {
+      if (!token.matches(selectors.join())) continue;
+      for (const [property, value] of Object.entries(declarations)) token.style.setProperty(property, value);
+    }
   }
 }
 
