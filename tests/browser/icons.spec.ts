@@ -15,7 +15,7 @@ const listRow = (path: string, name = "file", label = path) => {
   return `<tr id="folder-row-0" data-name="${path}"><td class="small" hidden>${link}</td><td class="large">${link}</td><td>Last commit message</td></tr>`;
 };
 const treeRow = (path: string, name = "file", { inside = "", suffix = "-item", label = path.split("/").at(-1) } = {}) =>
-  `<li id="${path}${suffix}" role="treeitem" data-name="${path}"><div><div><svg class="octicon octicon-chevron-right" width="12" height="12"></svg></div><div><div></div><div>${icon(name)}</div><span><span>${label}</span></span></div></div>${inside && `<ul role="group">${inside}</ul>`}</li>`;
+  `<li id="${path}${suffix}" role="treeitem" data-name="${path}"><div><div><svg class="octicon octicon-chevron-right" width="12" height="12"></svg></div><div style="display: flex; gap: 8px"><div></div><div style="display: flex">${icon(name)}</div><span style="flex: 1 1 auto"><span>${label}</span></span></div></div>${inside && `<ul role="group">${inside}</ul>`}</li>`;
 const resultRow = (path: string) =>
   `<a role="option" href="/owner/repo/blob/main/${path}" data-name="result ${path}"><div><div>${icon("file")}${path.replace("/", "/\u200b")}</div></div><div class="sr-only">Go to file</div></a>`;
 
@@ -67,7 +67,7 @@ const SHOWN = {
   "..": "folder", ".agents/src": "src", docs: "folder", "package.json": "package", "a%20b.JS": "js", "index.d.ts": "dts", LICENSE: "file",
   "link.js": "GitHub", module: "GitHub",
   lib: "open", "lib/src": "src-open", "lib/src/main.js": "js", "lib/src/ci.yml": "file", workflows: "folder", "workflows/ci.yml": "workflow",
-  "changes/src": "src-open", "changes/src/a.js": "GitHub", "b.js": "GitHub",
+  "changes/src": "src-open", "changes/src/a.js": "js", "b.js": "js",
   "result package.json": "package", "result test/a.js": "js",
   button: "GitHub", browse: "GitHub",
 };
@@ -99,6 +99,100 @@ test("shows the pack's icons for files and folders wherever they are listed, and
   await expect.poll(() => shown(page)).toEqual(SHOWN);
   await popup.getByRole("button", { name: "Remove Mine" }).click();
   await expect.poll(html).toBe(htmlBefore);
+});
+
+const CHANGES = `<style>:root { --fgColor-success: rgb(0, 128, 0); --fgColor-attention: rgb(200, 150, 0); --fgColor-danger: rgb(200, 0, 0); --fgColor-muted: rgb(90, 90, 90); }</style>
+  <ul role="tree">${treeRow("src", OPEN, { suffix: "", inside: ["added", "diff", "removed", "moved"].map((change) => treeRow(`src/${change}.js`, `file-${change}`, { suffix: "" })).join("") })}</ul>
+  <table>${listRow("a.js")}</table><button data-name="button">${icon("file-diff")}Files changed</button>`;
+const ICONS = { src: "src-open", "src/added.js": "js", "src/diff.js": "js", "src/removed.js": "js", "src/moved.js": "js", "a.js": "js", button: "GitHub" };
+const SIGNS = {
+  "src/added.js": { color: "rgb(0, 128, 0)", shape: "M5 1v8M1 5h8" },
+  "src/diff.js": { color: "rgb(200, 150, 0)", shape: "M5 .8v5.6M2.2 3.6h5.6M2.2 9h5.6" },
+  "src/removed.js": { color: "rgb(200, 0, 0)", shape: "M1 5h8" },
+  "src/moved.js": { color: "rgb(90, 90, 90)", shape: "M1 5h8M5.8 1.8 9 5 5.8 8.2" },
+};
+const signsAt = (place: "icon" | "end") => Object.fromEntries(Object.entries(SIGNS).map(([name, sign]) => [name, { ...sign, place, size: "10px 10px" }]));
+
+/** The sign that each row has, and whether it belongs to the icon or to the end of the row. */
+const signs = (page: Page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll<HTMLElement>("*")].flatMap((element) => {
+  const style = getComputedStyle(element, "::after");
+  if (style.content === "none") return [];
+  const shape = / d="([^"]*)"/.exec(decodeURIComponent(style.maskImage))?.[1];
+  const place = element.querySelector(":scope > svg") ? "icon" : "end";
+  return [[element.closest<HTMLElement>("[data-name]")!.dataset.name, { color: style.backgroundColor, shape, place, size: `${style.width} ${style.height}` }]];
+})));
+const setting = (popup: Page, name: string) => popup.getByRole("checkbox", { name });
+const IN_CHANGES = "Use in pull requests and commits";
+const AT_END = "Show + and − at the end of the row";
+
+test("changed files have the pack's icon with a sign, as the settings say", async ({ popup }) => {
+  await importIcons(popup);
+  const page = await openPage(popup, CHANGES);
+  const names = () => page.locator("li li span > span").evaluateAll((all) => all.map((name) => name.getBoundingClientRect().x));
+  await expect.poll(() => shown(page)).toEqual(ICONS);
+  expect(await signs(page)).toEqual(signsAt("icon"));
+  const beside = await names();
+  await page.emulateMedia({ forcedColors: "active" });
+  expect(await signs(page)).toEqual(signsAt("icon"));
+  await page.emulateMedia({ forcedColors: "none" });
+
+  await setting(popup, AT_END).check();
+  await expect.poll(() => signs(page)).toEqual(signsAt("end"));
+  expect(await shown(page)).toEqual(ICONS);
+  const atEnd = await names();
+  expect(beside).toEqual(atEnd.map((x) => x + 14));
+
+  await setting(popup, IN_CHANGES).uncheck();
+  await expect.poll(() => signs(page)).toEqual({});
+  expect(await shown(page)).toEqual({ ...ICONS, ...Object.fromEntries(Object.keys(SIGNS).map((name) => [name, "GitHub"])) });
+  // The names are where GitHub has them.
+  expect(await names()).toEqual(atEnd);
+  await page.reload();
+  await expect.poll(() => shown(page)).toMatchObject({ "a.js": "js", "src/diff.js": "GitHub" });
+
+  await setting(popup, IN_CHANGES).check();
+  await expect.poll(() => signs(page)).toEqual(signsAt("end"));
+});
+
+test("a changed file for which the pack has no icon keeps GitHub's, without a second sign", async ({ popup }) => {
+  await importIcons(popup, { iconDefinitions, fileExtensions: { ts: "js" } });
+  const page = await openPage(popup, `${CHANGES}<ul role="tree">${treeRow("b.ts", "file-added", { suffix: "" })}</ul>`);
+  await expect.poll(() => shown(page)).toMatchObject({ "b.ts": "js", "src/diff.js": "GitHub" });
+  expect(Object.keys(await signs(page))).toEqual(["b.ts"]);
+});
+
+test("with GitHub's own icons, the settings are grayed out, and whatever they are, the page is untouched", async ({ popup }) => {
+  const page = await openPage(popup, CHANGES);
+  const html = () => page.evaluate(() => document.documentElement.outerHTML);
+  const before = await html();
+  const settings = [setting(popup, IN_CHANGES), setting(popup, AT_END)];
+  const untouched = async () => {
+    for (const each of settings) await expect(each).toBeDisabled();
+    // Time for a wrong change to arrive.
+    await page.waitForTimeout(150);
+    expect(await html()).toBe(before);
+    expect(await signs(page)).toEqual({});
+  };
+  await popup.getByRole("tab", { name: "File icons" }).click();
+  await untouched();
+
+  await importIcons(popup);
+  await expect(settings[0]!).toBeEnabled();
+  await popup.locator("#github-icons").click();
+  await untouched();
+  // A click on a grayed out setting does nothing.
+  for (const each of settings) await each.click({ force: true });
+  expect(await popup.evaluate(async () => (await chrome.storage.local.get("iconSettings")).iconSettings)).toEqual({ changedFiles: true, signAtEnd: false });
+
+  // Even if they are changed in another window at that moment.
+  for (const changedFiles of [false, true]) {
+    for (const signAtEnd of [true, false]) {
+      await popup.evaluate((iconSettings) => chrome.storage.local.set({ iconSettings }), { changedFiles, signAtEnd });
+      await untouched();
+    }
+  }
+  await page.reload();
+  await untouched();
 });
 
 test("keeps up with GitHub: new rows, folders that open, rows used for another file, and a removed style", async ({ popup }) => {

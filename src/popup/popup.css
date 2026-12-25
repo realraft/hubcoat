@@ -8,6 +8,8 @@
   --fgColor-default: light-dark(#1f2328, #f0f6fc);
   --fgColor-muted: light-dark(#59636e, #9198a1);
   --fgColor-accent: light-dark(#0969da, #4493f8);
+  --fgColor-success: light-dark(#1a7f37, #3fb950);
+  --fgColor-attention: light-dark(#9a6700, #d29922);
   --fgColor-danger: light-dark(#d1242f, #f85149);
   --borderColor-default: light-dark(#d1d9e0, #3d444d);
   --focus-outline-color: light-dark(#0969da, #1f6feb);
@@ -350,20 +352,66 @@ path {
   color: var(--fgColor-accent);
 }
 
-#font-options {
+.options {
   flex: none;
   margin-top: auto;
   padding-top: 8px;
   border-top: 1px solid var(--borderColor-default);
 }
 
-#sample {
+.sample {
   margin: 8px 0 0;
   padding: 8px 12px;
   overflow: hidden;
   border: 1px solid var(--borderColor-default);
   border-radius: 6px;
   line-height: 20px;
+}
+
+/* The same two files in both places, because the settings only change one of them. */
+#icon-sample {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 0;
+}
+
+#icon-sample > div {
+  min-width: 0;
+  padding: 6px 12px 8px;
+}
+
+#icon-sample > div + div {
+  border-left: 1px solid var(--borderColor-default);
+}
+
+#icon-sample > div > div > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#icon-sample :is(img, svg) {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+#icon-sample .octicon {
+  color: var(--fgColor-muted);
+}
+
+#icon-sample .octicon-file-added .octicon {
+  color: var(--fgColor-success);
+}
+
+/* Beside the icon, it is as close as on GitHub. */
+#icon-sample :is(img, svg) + .sign {
+  margin-left: -4px;
+}
+
+#icon-sample .name + .sign {
+  margin-left: auto;
 }
 
 #sample .pl-c {

@@ -8,6 +8,8 @@ const packs = (popup: Page) => popup.locator("#icon-packs .use:not(#github-icons
 const pack = (popup: Page, name: string) => packs(popup).and(popup.getByRole("button", { name, exact: true }));
 const githubIcons = (popup: Page) => popup.locator("#github-icons");
 const importButton = (popup: Page) => popup.getByRole("button", { name: "Import icons…" });
+const inChanges = (popup: Page) => popup.getByRole("checkbox", { name: "Use in pull requests and commits" });
+const atEnd = (popup: Page) => popup.getByRole("checkbox", { name: "Show + and − at the end of the row" });
 const status = (popup: Page) => popup.getByRole("status");
 const choose = async (popup: Page, file: File | ReturnType<typeof fixtureFile>) =>
   popup.locator("#file").setInputFiles(file instanceof File
@@ -79,6 +81,49 @@ test("previews the same four icons of every pack, for the popup's light or dark 
   await expect(files.first()).not.toHaveAttribute("src", /light/);
 });
 
+test("the settings show what they change, beside what they do not change", async ({ popup }) => {
+  /** What each file in a half of the preview has, from left to right. */
+  const half = (id: string) => popup.locator(`#${id} > div`).evaluateAll((files) => files.map((file) => [...file.children].map((part) =>
+    part.matches("img") ? "pack" : part.matches(".sign") ? "sign" : part.matches("svg") ? `GitHub ${part.querySelector("path")!.getAttribute("d")!.length}` : part.textContent)));
+  const inRepository = () => half("icons-in-repository");
+  const inPullRequest = () => half("icons-in-pull-request");
+  const usual = [["pack", "index.js"], ["pack", "README.md"]];
+  await tab(popup, "File icons").click();
+  for (const box of [inChanges(popup), atEnd(popup)]) await expect(box).toBeDisabled();
+  await expect(inChanges(popup)).toBeChecked();
+  await expect(atEnd(popup)).not.toBeChecked();
+  const github = { repository: await inRepository(), pullRequest: await inPullRequest() };
+  // The same icon for both files in a repository, and one for each change in a pull request.
+  const icons = [...github.repository, ...github.pullRequest].map(([icon]) => icon);
+  expect(icons).toEqual([expect.stringContaining("GitHub"), icons[0], expect.stringContaining("GitHub"), expect.stringContaining("GitHub")]);
+  expect(new Set(icons).size).toBe(3);
+
+  await choose(popup, fixtureFile("material-icons"));
+  await expectInUse(pack(popup, "Material Icon Theme"));
+  expect(await inRepository()).toEqual(usual);
+  expect(await inPullRequest()).toEqual([["pack", "sign", "index.js"], ["pack", "sign", "README.md"]]);
+  await atEnd(popup).check();
+  await expect.poll(inPullRequest).toEqual([["pack", "index.js", "sign"], ["pack", "README.md", "sign"]]);
+  await inChanges(popup).uncheck();
+  await expect.poll(inPullRequest).toEqual(github.pullRequest);
+  expect(await inRepository()).toEqual(usual);
+  await expect(atEnd(popup)).toBeDisabled();
+  await expect(atEnd(popup)).toBeChecked();
+
+  await popup.reload();
+  await tab(popup, "File icons").click();
+  await expect(inChanges(popup)).not.toBeChecked();
+  await expect(inChanges(popup)).toBeEnabled();
+  await inChanges(popup).check();
+  await expect(atEnd(popup)).toBeEnabled();
+  await expect(atEnd(popup)).toBeChecked();
+
+  await githubIcons(popup).click();
+  await expect.poll(inRepository).toEqual(github.repository);
+  expect(await inPullRequest()).toEqual(github.pullRequest);
+  for (const box of [inChanges(popup), atEnd(popup)]) await expect(box).toBeDisabled();
+});
+
 test("whatever a file has is imported from any tab, and the popup shows where it went", async ({ popup }) => {
   const selected = (name: string) => expect(tab(popup, name)).toHaveAttribute("aria-selected", "true");
   await choose(popup, iconFile(ICONS, PICTURE));
@@ -138,22 +183,32 @@ test("can be used with only the keyboard, and every control has a name", async (
   await press("Enter");
   await expectInUse(pack(popup, "Catppuccin Mocha"));
   await expect(importButton(popup)).toBeFocused();
-  await press("Shift+Tab");
+  // Past the two settings, which are only reached while a pack is in use.
+  for (let stop = 0; stop < 3; stop++) await press("Shift+Tab");
   await press("Enter");
   await expect(packs(popup)).toHaveCount(3);
   await expect(importButton(popup)).toBeFocused();
+  // The pack in use is gone, so the settings are grayed out and skipped.
   await press("Shift+Tab");
   await press("Shift+Tab");
   await press("Space");
   await expectInUse(pack(popup, "Catppuccin Macchiato"));
   await expect(pack(popup, "Catppuccin Macchiato")).toBeFocused();
+  await press("Tab");
+  await press("Tab");
+  await expect(inChanges(popup)).toBeFocused();
+  await press("Tab");
+  await expect(atEnd(popup)).toBeFocused();
+  await press("Space");
+  await expect(atEnd(popup)).toBeChecked();
+  await expect(atEnd(popup)).toBeFocused();
   // Focus goes to the row that takes the place of a removed one.
   await popup.getByRole("button", { name: "Remove Catppuccin Frappé" }).focus();
   await press("Enter");
   await expect(popup.getByRole("button", { name: "Remove Catppuccin Latte" })).toBeFocused();
 
   const controls = await popup.locator("input:visible, button:visible").all();
-  expect(controls).toHaveLength(9);
+  expect(controls).toHaveLength(11);
   for (const control of controls) await expect(control).toHaveAccessibleName(/\w/);
   await expect(githubIcons(popup)).toHaveAccessibleName("Octicons GitHub default");
   await expect(popup.getByRole("list", { name: "File icons" })).toBeVisible();
