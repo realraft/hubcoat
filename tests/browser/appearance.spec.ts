@@ -157,7 +157,7 @@ test("a code font only changes the names in the list and the sample, never the p
   await popup.evaluate(() => {
     chrome.fontSettings.getFontList = async () => [{ fontId: "Hack Nerd Font Mono", displayName: "Hack Nerd Font Mono" }];
   });
-  await popup.getByRole("tab", { name: "Fonts" }).click();
+  await popup.getByRole("tab", { name: "Code fonts" }).click();
   await popup.getByRole("button", { name: "Add font…" }).click();
   await popup.locator("#installed button").click();
   await expect(popup.locator("#font-0[aria-current=true]")).toBeVisible();
@@ -166,7 +166,7 @@ test("a code font only changes the names in the list and the sample, never the p
 });
 
 test("both main buttons react to the mouse", async ({ popup }) => {
-  for (const [tab, name] of [["Themes", "Import theme…"], ["Fonts", "Add font…"]] as const) {
+  for (const [tab, name] of [["Themes", "Import theme…"], ["Code fonts", "Add font…"]] as const) {
     await popup.getByRole("tab", { name: tab }).click();
     const button = popup.getByRole("button", { name });
     const look = () => button.evaluate((element) => getComputedStyle(element).backgroundColor);
@@ -204,7 +204,7 @@ test("keeps its size, and everything but the lists in place, whatever it shows",
   const rowWidth = () => popup.locator("ul:visible li").first().evaluate((row) => row.getBoundingClientRect().width);
 
   await check();
-  await popup.getByRole("tab", { name: "Fonts" }).click();
+  await popup.getByRole("tab", { name: "Code fonts" }).click();
   await check();
   const width = await rowWidth();
 
@@ -221,7 +221,7 @@ test("keeps its size, and everything but the lists in place, whatever it shows",
     await chrome.storage.local.set({ state });
   }, longName);
   await popup.reload();
-  for (const [tab, note] of [["Themes", "Dark"], ["Fonts", "Not installed"]] as const) {
+  for (const [tab, note] of [["Themes", "Dark"], ["Code fonts", "Not installed"]] as const) {
     await popup.getByRole("tab", { name: tab }).click();
     await expect(popup.locator("ul:visible li")).toHaveCount(tab === "Themes" ? 21 : 17);
     await check();

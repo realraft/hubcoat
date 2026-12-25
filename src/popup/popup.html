@@ -14,7 +14,7 @@
           <h1>Hubcoat</h1>
           <div role="tablist" aria-label="Settings">
             <button type="button" role="tab" id="themes-tab" aria-controls="themes-panel" aria-selected="true">Themes</button>
-            <button type="button" role="tab" id="fonts-tab" aria-controls="fonts-panel" aria-selected="false" tabindex="-1">Fonts</button>
+            <button type="button" role="tab" id="fonts-tab" aria-controls="fonts-panel" aria-selected="false" tabindex="-1">Code fonts</button>
           </div>
         </header>
         <div role="tabpanel" id="themes-panel" class="view" aria-labelledby="themes-tab">
@@ -23,7 +23,7 @@
         </div>
         <div role="tabpanel" id="fonts-panel" class="view" aria-labelledby="fonts-tab" hidden>
           <ul id="fonts" aria-label="Code fonts"></ul>
-          <p id="no-fonts" class="help" hidden>Add a font to use it for code on GitHub, with or without a theme.</p>
+          <p id="no-fonts" class="help" hidden>Add a font for code on GitHub, such as in files and diffs. All other text keeps GitHub's font.</p>
           <div id="font-options" role="group" aria-label="Font options">
             <label class="check">
               <input type="checkbox" id="inline" disabled />
@@ -41,7 +41,7 @@
       </div>
       <section id="font-picker" class="view" aria-labelledby="picker-title" hidden>
         <header>
-          <h1 id="picker-title">Add a font</h1>
+          <h1 id="picker-title">Add a code font</h1>
           <button type="button" id="back">Back</button>
         </header>
         <p id="picker-help" class="help">Only fonts installed on this computer can be used.</p>
