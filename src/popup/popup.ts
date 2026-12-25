@@ -372,12 +372,13 @@ function fontName(name: string): HTMLElement {
   return label;
 }
 
-/** The page color with dots in the code colors. The name and type already say it in words. */
-function preview({ page, code }: Preview): HTMLElement {
+/** A tiny GitHub page: the menu bar, and the page below it with dots in its main colors. The name and type already say it in words. */
+function preview({ menuBar, page, dots }: Preview): HTMLElement {
   const tile = create("span", { className: "preview" });
   tile.setAttribute("aria-hidden", "true");
   tile.style.backgroundColor = page;
-  for (const color of code) {
+  tile.style.setProperty("--menu-bar", menuBar);
+  for (const color of dots) {
     const dot = create("span");
     dot.style.backgroundColor = color;
     tile.append(dot);

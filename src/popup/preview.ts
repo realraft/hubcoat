@@ -3,24 +3,26 @@ import { buildPalette } from "../theme/palette";
 import type { Theme } from "../theme/types";
 
 export interface Preview {
+  menuBar: string;
   page: string;
-  /** Normal text, keywords, strings and functions. */
-  code: string[];
+  /**
+   * Text, links and folders, the merge button, and what is closed or deleted. Not the colors of code,
+   * because every theme gives those a different order: green can be for strings or for functions.
+   */
+  dots: string[];
 }
-
-const SYNTAX = ["keyword", "string", "entity"].map((name) => `--prettylights-syntax-${name}`);
 
 /** GitHub's own colors, which popup.css has. */
 export const GITHUB_PREVIEW: Preview = {
+  menuBar: "var(--bgColor-inset)",
   page: "var(--bgColor-default)",
-  code: ["--fgColor-default", ...SYNTAX].map((name) => `var(${name})`),
+  dots: ["--fgColor-default", "--fgColor-accent", "--button-primary-bgColor-rest", "--fgColor-danger"].map((name) => `var(${name})`),
 };
 
 /** The colors that tell a theme apart, exactly as GitHub's pages get them. */
 export function previewColors(theme: Theme): Preview {
-  const palette = buildPalette(theme);
-  const { variables } = syntaxStyles(theme.tokenRules, palette);
-  return { page: palette.page, code: [palette.text, ...SYNTAX.map((name) => variables[name]!)] };
+  const { header, page, text, link, green, red } = buildPalette(theme);
+  return { menuBar: header, page, dots: [text, link, green, red] };
 }
 
 /** The theme's italic, bold and underlined code, by GitHub's classes for code. */

@@ -3,6 +3,9 @@ import { POPUP_VARIABLES } from "../../src/popup/colors";
 import { expect, test } from "../browser/extension";
 import { PAGES } from "./pages";
 
+/** The last one is only used in the preview of GitHub's own colors, for the menu bar. */
+const VARIABLES = [...POPUP_VARIABLES, "--bgColor-inset"];
+
 /** The variables as the browser draws them, because GitHub and the popup can write the same color differently. */
 const colors = (page: Page) =>
   page.evaluate((names) => {
@@ -13,7 +16,7 @@ const colors = (page: Page) =>
     });
     probe.remove();
     return Object.fromEntries(entries) as Record<string, string>;
-  }, POPUP_VARIABLES);
+  }, VARIABLES);
 
 const textFont = (page: Page) =>
   page.evaluate(() => {

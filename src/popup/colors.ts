@@ -24,7 +24,6 @@ export const POPUP_VARIABLES = [
   "--prettylights-syntax-constant",
   "--prettylights-syntax-entity",
   "--prettylights-syntax-keyword",
-  "--prettylights-syntax-string",
 ] as const;
 
 /** Where the popup keeps its last colors for the next time it opens. */

@@ -3,6 +3,7 @@
 .github {
   color-scheme: light dark;
   --bgColor-default: light-dark(#ffffff, #0d1117);
+  --bgColor-inset: light-dark(#f6f8fa, #010409);
   --bgColor-accent-muted: light-dark(#ddf4ff, #388bfd1a);
   --bgColor-danger-muted: light-dark(#ffebe9, #f851491a);
   --fgColor-default: light-dark(#1f2328, #f0f6fc);
@@ -21,7 +22,6 @@
   --prettylights-syntax-constant: light-dark(#0550ae, #79c0ff);
   --prettylights-syntax-entity: light-dark(#6639ba, #d2a8ff);
   --prettylights-syntax-keyword: light-dark(#cf222e, #ff7b72);
-  --prettylights-syntax-string: light-dark(#0a3069, #a5d6ff);
 }
 
 :root {
@@ -252,9 +252,12 @@ li:has([aria-current="true"]) {
   display: flex;
   flex: none;
   gap: 4px;
-  padding: 4px 8px;
+  /* A little more below the dots than above, so that they are level with the name. */
+  padding: 9px 8px 6px;
   border: 1px solid var(--borderColor-default);
   border-radius: 6px;
+  /* The menu bar, with the line that GitHub draws below it. */
+  background-image: linear-gradient(var(--menu-bar) 4px, var(--borderColor-default) 4px 5px, transparent 0);
   forced-color-adjust: none;
 }
 

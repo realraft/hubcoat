@@ -35,9 +35,11 @@ test("previews the colors of every theme, including ones saved before previews e
   await file(popup).setInputFiles(fixtureFile("catppuccin"));
   await expect(previews).toHaveCount(4);
   const imported = await colors();
-  expect(imported[3]).toEqual(["rgb(30, 30, 46)", "rgb(205, 214, 244)", "rgb(203, 166, 247)", "rgb(166, 227, 161)", "rgb(137, 180, 250)"]);
+  expect(imported[3]).toEqual(["rgb(30, 30, 46)", "rgb(205, 214, 244)", "rgb(137, 180, 250)", "rgb(166, 227, 161)", "rgb(243, 139, 168)"]);
   expect(imported[1]![0]).toBe(LATTE_PAGE);
   expect(new Set(imported.map(String)).size).toBe(4);
+  // Catppuccin Latte's menu bar.
+  await expect(previews.nth(1)).toHaveCSS("background-image", /^linear-gradient\(rgb\(220, 224, 232\) /);
 
   const saved = await popup.evaluate(() => chrome.storage.local.get());
   expect(JSON.stringify(saved)).not.toContain("preview");
@@ -55,6 +57,7 @@ test("GitHub's own colors are listed once, first, and previewed as the user's Gi
   await expect(popup.getByRole("listitem").filter({ hasText: "GitHub default" })).toHaveCount(1);
   await expect(popup.getByRole("listitem").first().getByRole("button")).toHaveCount(1);
 
+  const menuBars = { [GITHUB_LIGHT]: "rgb(246, 248, 250)", [GITHUB_DARK]: "rgb(1, 4, 9)" };
   for (const [mode, colorScheme, color] of [
     // Not signed in to GitHub yet.
     [undefined, "light", GITHUB_LIGHT],
@@ -67,6 +70,7 @@ test("GitHub's own colors are listed once, first, and previewed as the user's Gi
     if (mode) await popup.evaluate((githubMode) => chrome.storage.local.set({ githubMode }), mode);
     await popup.reload();
     await expect(tile, `GitHub ${mode}, system ${colorScheme}`).toHaveCSS("background-color", color);
+    expect(await tile.evaluate((element) => getComputedStyle(element).backgroundImage)).toContain(menuBars[color]);
     expect(await background(popup, "html")).toBe(LATTE_PAGE);
   }
 });
