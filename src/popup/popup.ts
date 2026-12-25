@@ -128,7 +128,28 @@ function showImported(list: HTMLElement, items: { id: string }[]): void {
   for (const row of [rows.at(-1), rows[0], inUse]) row?.scrollIntoView({ block: "nearest" });
 }
 
+/** As long as Windows waits for the second click of a double click. */
+const DOUBLE_CLICK_MS = 500;
+let lastClick: MouseEvent | undefined;
+/** The click that opened or closed the page for adding a font. */
+let switchedBy: MouseEvent | undefined;
+
+// The second click of a double click would hit whatever the first one brought up below the pointer.
+// Its detail does not tell, because browsers count from one again when another element is there.
+document.addEventListener("click", (event) => {
+  const again = switchedBy && event.detail > 0 && event.timeStamp - switchedBy.timeStamp < DOUBLE_CLICK_MS
+    && Math.hypot(event.x - switchedBy.x, event.y - switchedBy.y) < 5;
+  if (again) {
+    event.preventDefault();
+    event.stopPropagation();
+    return;
+  }
+  lastClick = event;
+  switchedBy = undefined;
+}, { capture: true });
+
 async function openPicker(): Promise<void> {
+  switchedBy = lastClick;
   element("library").hidden = true;
   addFontButton.hidden = true;
   picker.hidden = false;
@@ -160,6 +181,7 @@ async function openPicker(): Promise<void> {
 }
 
 function closePicker(): void {
+  switchedBy = lastClick;
   searching?.abort();
   searching = undefined;
   // Otherwise the list would be scrolled as far the next time.
@@ -472,6 +494,10 @@ function removeButton(rowId: string, { name, remove, addButton }: NonNullable<Ro
   const button = create("button", { type: "button", className: "icon-button remove", id: `remove-${rowId}`, title: "Remove" });
   button.setAttribute("aria-label", `Remove ${name}`);
   button.append(cross());
+  // Focus moves on to the next row, which would be removed as well.
+  button.addEventListener("keydown", (event) => {
+    if (event.repeat && event.key === "Enter") event.preventDefault();
+  });
   button.addEventListener("click", async () => {
     if (!(await run(remove))) return;
     // Focus moves to the row that took this one's place.

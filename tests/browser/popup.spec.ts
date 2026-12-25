@@ -354,6 +354,28 @@ test("can be used with only the keyboard", async ({ popup }) => {
   await expect.poll(focused).toBe("PrimerGitHub default");
 });
 
+test("holding Enter on a remove button removes one item, and every click removes one", async ({ popup }) => {
+  await file(popup).setInputFiles(fixtureFile("catppuccin"));
+  await expect(themes(popup)).toHaveCount(4);
+  const remove = popup.locator("#themes").getByRole("button", { name: /^Remove/ });
+  await remove.first().focus();
+  for (let press = 0; press < 5; press++) {
+    await popup.keyboard.down("Enter");
+    await popup.waitForTimeout(50);
+  }
+  await popup.keyboard.up("Enter");
+  await expect(themes(popup)).toHaveCount(3);
+  await expect(remove.first()).toBeFocused();
+  await popup.keyboard.press("Enter");
+  await expect(themes(popup)).toHaveCount(2);
+  // The next one comes up below the pointer, so clicking on goes through the list, however fast.
+  const { x, y } = (await remove.first().boundingBox())!;
+  for (const clickCount of [1, 2]) {
+    await popup.mouse.click(x + 14, y + 14, { clickCount });
+    await expect(themes(popup)).toHaveCount(2 - clickCount);
+  }
+});
+
 test("every control has a name", async ({ popup }) => {
   await file(popup).setInputFiles(fixtureFile("catppuccin"));
   await expect(themes(popup)).toHaveCount(4);
