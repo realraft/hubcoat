@@ -438,6 +438,16 @@ export const CHANGED_FILE_ICONS = {
  */
 export const FILE_ICON_SELECTOR = `svg:is(.octicon-file, .octicon-file-directory-fill, .octicon-file-directory-open-fill, ${Object.keys(CHANGED_FILE_ICONS).map((name) => `.${name}`).join(", ")})`;
 
+const CHANGED_FILE_SELECTOR = [
+  ...Object.keys(CHANGED_FILE_ICONS).map((name) => `.${name}`),
+  // GitHub's older page for pull requests, which it still shows without signing in. It has the sign at the end of the row.
+  '[role="treeitem"][data-tree-entry-type="file"] .octicon-file',
+].join(", ");
+
+export function isChangedFile(icon: Element): boolean {
+  return icon.matches(CHANGED_FILE_SELECTOR);
+}
+
 /** The file or folder that an icon stands for in a list, a tree or search results. Null for icons anywhere else. */
 export function listedItem(icon: Element): { path: string; folder: boolean; open: boolean } | null {
   const row = icon.closest("[role=treeitem], [role=option], tr");

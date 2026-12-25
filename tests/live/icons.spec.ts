@@ -86,6 +86,13 @@ for (const [fixture, label] of PACKS) {
         await expect.poll(async () => (await icons(page, CHANGED_FILES)).filter(({ changed, original }) => changed || !original), "changed files that do not get GitHub's icon back").toEqual([]);
       }
 
+      if (name === "diff") {
+        await popup.getByRole("checkbox", { name: /pull requests/ }).uncheck();
+        const changed = () => icons(page, "[role=treeitem] svg.octicon-file");
+        expect((await changed()).length).toBeGreaterThan(0);
+        await expect.poll(async () => (await changed()).filter(({ changed, original }) => changed || !original), "changed files on the older page that do not get GitHub's icon back").toEqual([]);
+      }
+
       const others = await icons(page, `svg.octicon:not(${FILE_ICON_SELECTOR})`);
       expect(others.length).toBeGreaterThan(0);
       expect.soft(others.filter(({ changed, original }) => changed || !original), "other icons that changed").toEqual([]);

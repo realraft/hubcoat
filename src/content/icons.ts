@@ -1,7 +1,7 @@
 import { type IconSettings, signStyle } from "../file-icons/changes";
 import { pictureFor } from "../file-icons/match";
 import { type IconPack, pictureUrl } from "../file-icons/pack";
-import { CHANGED_FILE_ICONS, FILE_ICON_SELECTOR, listedItem } from "../theme/github";
+import { CHANGED_FILE_ICONS, FILE_ICON_SELECTOR, isChangedFile, listedItem } from "../theme/github";
 import { isLight, MODE_ATTRIBUTES } from "./modes";
 
 export interface ShownIcons {
@@ -75,7 +75,7 @@ export function startIcons(root: HTMLElement, source: IconSource): Promise<void>
 
   function show(icon: Element): void {
     const { pack, settings } = shown!;
-    const wanted = icon.matches(FILE_ICON_SELECTOR) && (settings.changedFiles || !changedFileIcons.some((name) => icon.classList.contains(name)));
+    const wanted = icon.matches(FILE_ICON_SELECTOR) && (settings.changedFiles || !isChangedFile(icon));
     const item = wanted ? listedItem(icon) : null;
     const picture = item ? pictureFor(pack, item, light) : undefined;
     if (picture === undefined) return icon.removeAttribute(PICTURE);

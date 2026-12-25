@@ -154,6 +154,25 @@ test("changed files have the pack's icon with a sign, as the settings say", asyn
   await expect.poll(() => signs(page)).toEqual(signsAt("end"));
 });
 
+test("the settings also count on GitHub's older page for pull requests, which has a sign of its own", async ({ popup }) => {
+  await importIcons(popup);
+  // Arrives in two parts, as on a slow connection, so that the sign is missing at first.
+  const page = await openPage(popup, `<ul role="tree">${treeRow("src", OPEN, { inside: '<div id="older"></div>' })}</ul>
+    <ul role="tree">${treeRow("a.js")}</ul>`);
+  await setting(popup, IN_CHANGES).uncheck();
+  await page.evaluate(async ({ file, sign }) => {
+    document.querySelector("#older")!.innerHTML = `<li id="file-tree-item-diff-1" role="treeitem" data-name="older.js" data-tree-entry-type="file"><a href="#diff-1"><span>${file}</span><span>older.js</span><span class="sign"></span></a></li>`;
+    await new Promise(requestAnimationFrame);
+    document.querySelector(".sign")!.innerHTML = sign;
+  }, { file: icon("file"), sign: '<svg class="octicon octicon-diff-modified"><path></path></svg>' });
+  await expect.poll(() => shown(page)).toEqual({ src: "src-open", "older.js": "GitHub", "a.js": "js" });
+  await setting(popup, IN_CHANGES).check();
+  await expect.poll(() => shown(page)).toEqual({ src: "src-open", "older.js": "js and GitHub", "a.js": "js" });
+  expect(await signs(page)).toEqual({});
+  await setting(popup, IN_CHANGES).uncheck();
+  await expect.poll(() => shown(page)).toEqual({ src: "src-open", "older.js": "GitHub", "a.js": "js" });
+});
+
 test("a changed file for which the pack has no icon keeps GitHub's, without a second sign", async ({ popup }) => {
   await importIcons(popup, { iconDefinitions, fileExtensions: { ts: "js" } });
   const page = await openPage(popup, `${CHANGES}<ul role="tree">${treeRow("b.ts", "file-added", { suffix: "" })}</ul>`);
