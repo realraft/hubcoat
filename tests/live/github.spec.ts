@@ -37,7 +37,7 @@ for (const [fixture, label] of THEMES) {
       console.log([`\n${label}: ${name}`, "  colors that are not from the theme:", ...foreign.map((line) => `    ${line}`)].join("\n"));
 
       expect.soft(undefinedByGitHub, "variables that GitHub no longer defines").toEqual([]);
-      expect.soft(notCovered, "variables with a fixed color that the theme does not set").toEqual([]);
+      expect.soft(notCovered, "variables that the theme does not set").toEqual([]);
     });
   }
 }
@@ -56,13 +56,15 @@ async function compareVariables(page: Page, css: string) {
   const definitions = sheets.flatMap((text) => [...text.matchAll(/(--[\w-]+):([^;}]*)/g)]);
   const defined = new Set(definitions.map((match) => match[1]));
   const used = new Set([...css.matchAll(/^ {2}(--[\w-]+):/gm)].map((match) => match[1]!));
+  // Including links, because GitHub only loads its sheets for the user's own color mode.
+  const links = definitions.filter(([, , value]) => value!.includes("var(")).map((match) => match[1]!);
   const fixed = definitions
     // Fully transparent colors suit every theme.
     .filter(([, , value]) => /^#([\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i.test(value!) && !/^#([\da-f]{3}0|[\da-f]{6}00)$/i.test(value!))
     .map((match) => match[1]!);
   return {
     undefinedByGitHub: [...used].filter((name) => !defined.has(name)),
-    notCovered: [...new Set(fixed)].filter((name) => !used.has(name) && !LEFT_TO_GITHUB.test(name)),
+    notCovered: [...new Set([...fixed, ...links])].filter((name) => !used.has(name) && !LEFT_TO_GITHUB.test(name)),
   };
 }
 

@@ -12,11 +12,12 @@ import {
   sideBarVariables,
   syntaxStyles,
 } from "./github";
+import { linkedVariables } from "./links";
 import { buildPalette } from "./palette";
 import type { Theme } from "./types";
 
 /** Increase this when the generated CSS changes, so that saved CSS is rebuilt. */
-export const CSS_VERSION = 11;
+export const CSS_VERSION = 12;
 
 /** Builds the stylesheet for GitHub. It is empty without a theme and a font. */
 export function buildCss(theme: Theme | null, font: FontSettings = NO_FONT): string {
@@ -45,6 +46,7 @@ function themeRules(theme: Theme): string[] {
     // Matching every element with a color mode also covers sections that set their own.
     rule([":root", "[data-color-mode]"], {
       "color-scheme": theme.type,
+      ...linkedVariables(theme.type),
       ...pageVariables(palette),
       ...syntax.variables,
     }),
