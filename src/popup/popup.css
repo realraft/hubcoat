@@ -357,18 +357,41 @@ li :focus-visible {
 /* Lies over the end of the list, so that nothing moves. Never hidden either, only without a look while it is empty. */
 #message {
   position: absolute;
-  inset: auto 0 0;
+  bottom: -6px;
+  left: 50%;
+  translate: -50%;
 }
 
+/* In the page's colors the other way around, so that it does not look like a part of the list. */
 #message:has(p) {
   display: flex;
+  box-sizing: border-box;
+  align-items: center;
   gap: 8px;
-  padding: 8px 8px 8px 12px;
-  border: 1px solid var(--borderColor-default);
-  border-radius: 6px;
-  background: var(--bgColor-default);
-  box-shadow: 0 4px 16px #00000066;
+  width: max-content;
+  max-width: 344px;
+  padding: 8px 8px 8px 16px;
+  /* Only seen in the high-contrast mode of Windows, which removes the other colors. */
+  border: 1px solid transparent;
+  border-radius: 20px;
+  background: var(--fgColor-default);
+  box-shadow: 0 4px 16px #00000080;
+  color: var(--bgColor-default);
   cursor: pointer;
+  animation: appear 0.2s ease-out;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #message:has(p) {
+    animation: none;
+  }
 }
 
 /* Long reports about an import scroll. */
@@ -379,13 +402,29 @@ li :focus-visible {
   overflow-wrap: anywhere;
 }
 
+#dismiss {
+  color: inherit;
+  outline-color: currentcolor;
+}
+
 #dismiss:hover {
-  background: var(--control-transparent-bgColor-hover);
-  color: var(--fgColor-default);
+  background: color-mix(in srgb, currentcolor 16%, transparent);
 }
 
 #status .problem {
-  color: var(--fgColor-danger);
+  display: flex;
+  gap: 8px;
+}
+
+#status .problem::before {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--fgColor-danger);
+  content: "!" / "";
+  font-weight: 600;
+  text-align: center;
 }
 
 /* High-contrast mode removes background colors and shadows. */
