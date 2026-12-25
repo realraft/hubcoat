@@ -247,6 +247,13 @@ test("the first icon pack is used, and its icons are saved apart from the list",
   expect(applied(storage)).toBeNull();
 });
 
+test("a change made while an icon pack is imported comes after it, and its result has the pack", async () => {
+  const storage = fakeStorage();
+  const { iconPacks } = await importFile(fixture("catppuccin-icons"));
+  const [, state] = await Promise.all([addImported(storage, [], iconPacks), activateTheme(storage, null)]);
+  expect(state.iconPacks).toHaveLength(4);
+});
+
 test("importing an icon pack again updates it in place, and a pack in use stays in use", async () => {
   const storage = fakeStorage();
   await addImported(storage, [], [iconPack("a"), iconPack("b")]);
