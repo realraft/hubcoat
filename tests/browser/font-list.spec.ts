@@ -327,7 +327,7 @@ test("works with only the keyboard, and keeps the focus where the user is", asyn
   const press = (key: string) => popup.keyboard.press(key);
   await openFontTab(popup);
   await tab(popup, "Themes").click();
-  await press("ArrowRight");
+  await press("ArrowLeft");
   await expect(tab(popup, "Code fonts")).toBeFocused();
   await press("Tab");
   await expect(githubFont(popup)).toBeFocused();
@@ -394,7 +394,7 @@ test("tabs start on the themes, and arrow keys move between them", async ({ popu
   await expect(popup.getByRole("tabpanel", { name: "Themes" })).toBeVisible();
   await expect(popup.getByRole("tabpanel", { name: "Code fonts" })).toBeHidden();
   await tab(popup, "Themes").focus();
-  for (const [key, name] of [["ArrowRight", "Code fonts"], ["ArrowRight", "File icons"], ["ArrowRight", "Themes"], ["ArrowLeft", "File icons"], ["ArrowLeft", "Code fonts"], ["End", "File icons"], ["Home", "Themes"]] as const) {
+  for (const [key, name] of [["ArrowRight", "File icons"], ["ArrowRight", "Code fonts"], ["ArrowRight", "Themes"], ["ArrowLeft", "Code fonts"], ["ArrowLeft", "File icons"], ["End", "Code fonts"], ["Home", "Themes"]] as const) {
     await popup.keyboard.press(key);
     await expect(tab(popup, name)).toBeFocused();
     await expect(popup.getByRole("tabpanel", { name })).toBeVisible();

@@ -2,8 +2,8 @@
 
 - [Get a theme or icon pack](#get-a-theme-or-icon-pack)
 - [Use a theme](#use-a-theme)
-- [Use your code font](#use-your-code-font)
 - [Use file icons](#use-file-icons)
+- [Use your code font](#use-your-code-font)
 - [What to expect](#what-to-expect)
 - [What hubcoat stores](#what-hubcoat-stores)
 - [Update hubcoat](#update-hubcoat)
@@ -48,6 +48,23 @@ Each theme's preview is like a tiny GitHub page. The menu bar is on top. Below i
 
 The popup uses the theme's colors too, and only strengthens text that would be hard to read.
 
+## Use file icons
+
+The **File icons** tab replaces GitHub's file and folder icons with those of an icon pack, with or without a theme. VS Code calls these packs file icon themes. The icons appear in file lists, in the file tree and in the file search.
+
+1. Choose **Import icons…** and select the pack's `.vsix` file. If no pack is in use yet, the first one in the file is applied right away.
+2. Click a pack in the list to use it. Open GitHub tabs change immediately.
+
+Each pack's preview shows its icons for a folder, a JavaScript file, a JSON file and a Markdown file.
+
+**To go back to GitHub's icons,** click **Octicons** at the top of the list. That is the name of GitHub's own icons.
+
+**To remove or update a pack,** do the same as for a theme.
+
+Some packages contain both color themes and icons. You can import them from any tab, and get everything that is in them.
+
+Packs that draw their icons with a font do not work, because GitHub does not allow it. Among them are Seti, which is VS Code's default, and File Icons. The popup tells you when you import one.
+
 ## Use your code font
 
 The **Code fonts** tab changes the font of code on GitHub, with or without a theme: files, blame, diffs, code blocks and the code editor. Everything else keeps GitHub's fonts.
@@ -68,23 +85,6 @@ The code sample below the settings shows the result in your theme's colors.
 The first font in the list is the one GitHub uses on your computer, marked **GitHub default**. Click it to go back. The **×** button only takes a font off the list, and leaves it installed.
 
 Only installed fonts can be used, so a font has to be installed on every computer you use it on.
-
-## Use file icons
-
-The **File icons** tab replaces GitHub's file and folder icons with those of an icon pack, with or without a theme. VS Code calls these packs file icon themes. The icons appear in file lists, in the file tree and in the file search.
-
-1. Choose **Import icons…** and select the pack's `.vsix` file. If no pack is in use yet, the first one in the file is applied right away.
-2. Click a pack in the list to use it. Open GitHub tabs change immediately.
-
-Each pack's preview shows its icons for a folder, a JavaScript file, a JSON file and a Markdown file.
-
-**To go back to GitHub's icons,** click **Octicons** at the top of the list. That is the name of GitHub's own icons.
-
-**To remove or update a pack,** do the same as for a theme.
-
-Some packages contain both color themes and icons. You can import them from any tab, and get everything that is in them.
-
-Packs that draw their icons with a font do not work, because GitHub does not allow it. Among them are Seti, which is VS Code's default, and File Icons. The popup tells you when you import one.
 
 ## What to expect
 

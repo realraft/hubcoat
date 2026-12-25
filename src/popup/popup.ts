@@ -14,9 +14,9 @@ import { GITHUB_PREVIEW, type Preview, previewColors, tokenStyles } from "./prev
 const storage = chrome.storage.local;
 
 const themesTab = element("themes-tab");
-const fontsTab = element("fonts-tab");
 const iconsTab = element("icons-tab");
-const tabs = [themesTab, fontsTab, iconsTab];
+const fontsTab = element("fonts-tab");
+const tabs = [themesTab, iconsTab, fontsTab];
 const themeList = element("themes");
 const fontList = element("fonts");
 const iconPackList = element("icon-packs");

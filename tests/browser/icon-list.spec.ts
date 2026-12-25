@@ -130,7 +130,7 @@ test("can be used with only the keyboard, and every control has a name", async (
   const press = (key: string) => popup.keyboard.press(key);
   popup.on("filechooser", (chooser) => chooser.setFiles(fixtureFile("catppuccin-icons")));
   await tab(popup, "Themes").focus();
-  await press("End");
+  await press("ArrowRight");
   await press("Tab");
   await expect(githubIcons(popup)).toBeFocused();
   await press("Tab");

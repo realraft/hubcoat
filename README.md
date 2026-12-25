@@ -25,18 +25,18 @@
 
 <p align="center">
   <img src="docs/images/popup-themes.png" width="270" alt="The Themes tab, with a color preview beside each theme and Catppuccin Mocha in use">
-  <img src="docs/images/popup-fonts.png" width="270" alt="The Code fonts tab, with Cascadia Code in use and a sample of code below">
   <img src="docs/images/popup-icons.png" width="270" alt="The File icons tab, with four icons of each pack and Material Icon Theme in use">
+  <img src="docs/images/popup-fonts.png" width="270" alt="The Code fonts tab, with Cascadia Code in use and a sample of code below">
 </p>
 
-**hubcoat** is a browser extension that makes GitHub look like your editor. Import a VS Code theme, and the whole page takes on its colors. Add your code font and your file icons, and GitHub shows those too.
+**hubcoat** is a browser extension that makes GitHub look like your editor. Import a VS Code theme, and the whole page takes on its colors. Add your file icons and your code font, and GitHub shows those too.
 
 ## What it does
 
 - **Uses your VS Code themes.** Import a `.vsix` package or a `.json` theme file, light or dark.
 - **Themes the whole page.** Menus, side bars, buttons, statuses, diffs and code all get the theme's colors.
-- **Shows code in your font.** Pick any font installed on your computer, with or without a theme. Ligatures and inline code are optional.
 - **Shows your file icons.** Import a VS Code icon pack, and files and folders get its icons, with or without a theme. That includes special icons for folders such as `docs` and `src`.
+- **Shows code in your font.** Pick any font installed on your computer, with or without a theme. Ligatures and inline code are optional.
 - **Switches in one click.** Each theme has a small color preview, and open GitHub tabs change without a reload.
 - **Respects color blindness settings.** If you use one of GitHub's themes for color blindness, added and removed lines stay easy to tell apart.
 
@@ -87,7 +87,7 @@ The browser loads the extension from that folder each time it starts, so keep it
 2. Select the hubcoat icon in your browser's toolbar. If it is hidden, look under the **Extensions** button.
 3. Choose **Import theme…** and select the file.
 
-The first theme you import is applied right away. Icon packs work the same way. The [guide](docs/GUIDE.md) covers other places to get themes, using your code font and file icons, and what to expect.
+The first theme you import is applied right away. Icon packs work the same way. The [guide](docs/GUIDE.md) covers other places to get themes, using file icons and your code font, and what to expect.
 
 ## Privacy
 
@@ -99,7 +99,7 @@ The guide lists [everything it stores](docs/GUIDE.md#what-hubcoat-stores).
 
 ## Documentation
 
-- [Guide](docs/GUIDE.md): themes, code fonts, file icons, updating and what to expect
+- [Guide](docs/GUIDE.md): themes, file icons, code fonts, updating and what to expect
 - [Development](docs/DEVELOPMENT.md): commands, tests and automatic checks
 
 ## Credits

@@ -15,13 +15,17 @@
           <div id="message"><div id="status" role="status"></div></div>
           <div role="tablist" aria-label="Settings">
             <button type="button" role="tab" id="themes-tab" aria-controls="themes-panel" aria-selected="true">Themes</button>
-            <button type="button" role="tab" id="fonts-tab" aria-controls="fonts-panel" aria-selected="false" tabindex="-1">Code fonts</button>
             <button type="button" role="tab" id="icons-tab" aria-controls="icons-panel" aria-selected="false" tabindex="-1">File icons</button>
+            <button type="button" role="tab" id="fonts-tab" aria-controls="fonts-panel" aria-selected="false" tabindex="-1">Code fonts</button>
           </div>
         </header>
         <div role="tabpanel" id="themes-panel" class="view" aria-labelledby="themes-tab">
           <div class="list"><ul id="themes" aria-label="Themes"></ul></div>
           <p id="no-themes" class="help" hidden>Import a VS Code theme to use it on GitHub: a .vsix package or a .json theme file.</p>
+        </div>
+        <div role="tabpanel" id="icons-panel" class="view" aria-labelledby="icons-tab" hidden>
+          <div class="list"><ul id="icon-packs" aria-label="File icons"></ul></div>
+          <p id="no-icon-packs" class="help" hidden>Import a VS Code file icon theme, as a .vsix package, to see its file and folder icons on GitHub.</p>
         </div>
         <div role="tabpanel" id="fonts-panel" class="view" aria-labelledby="fonts-tab" hidden>
           <div class="list"><ul id="fonts" aria-label="Code fonts"></ul></div>
@@ -39,10 +43,6 @@
             <pre id="sample" aria-hidden="true"><span class="pl-c">// 0O 1lI</span>
 <span class="pl-k">const</span> <span class="pl-en">isNew</span> <span class="pl-c1">=</span> (a, b) <span class="pl-c1">=&gt;</span> a <span class="pl-c1">!==</span> b;</pre>
           </div>
-        </div>
-        <div role="tabpanel" id="icons-panel" class="view" aria-labelledby="icons-tab" hidden>
-          <div class="list"><ul id="icon-packs" aria-label="File icons"></ul></div>
-          <p id="no-icon-packs" class="help" hidden>Import a VS Code file icon theme, as a .vsix package, to see its file and folder icons on GitHub.</p>
         </div>
       </div>
       <section id="font-picker" class="view" aria-labelledby="picker-title" hidden>
