@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import type { BrowserContext, Locator, Page } from "@playwright/test";
+import { type BrowserContext, expect, type Locator, type Page } from "@playwright/test";
 import type { Applied } from "../../src/storage";
 import { buildCss, CSS_VERSION } from "../../src/theme/css";
 import type { FontSettings } from "../../src/theme/font";
@@ -54,10 +54,16 @@ export async function appliedTheme(name: "catppuccin" | "dracula", label: string
   return { css: buildCss(theme), type: theme.type, version: CSS_VERSION };
 }
 
-/** The buttons that turn each theme on and off. */
-export const themes = (popup: Page) => popup.locator("#themes button[aria-pressed]");
+/** The buttons that choose an imported theme, or GitHub's own colors. */
+export const themes = (popup: Page) => popup.locator("#themes .use:not(#github-colors)");
 export const theme = (popup: Page, name: string) => themes(popup).and(popup.getByRole("button", { name }));
-export const activeThemes = (popup: Page) => popup.getByRole("button", { pressed: true });
+export const githubColors = (popup: Page) => popup.locator("#github-colors");
+
+/** Exactly one item in a list is in use, and it is this one. */
+export async function expectInUse(item: Locator): Promise<void> {
+  await expect(item).toHaveAttribute("aria-current", "true");
+  await expect(item.page().locator("ul:visible [aria-current=true]")).toHaveCount(1);
+}
 
 export const HACK = "Hack Nerd Font Mono";
 /** Has ligatures, unlike Hack. */

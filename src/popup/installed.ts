@@ -30,6 +30,11 @@ export function isInstalled(name: string): boolean {
   return FALLBACKS.some((fallback) => width(`"${name}", ${fallback}`, SAMPLE) !== width(fallback, SAMPLE));
 }
 
+/** The first of the fonts in a CSS font list that is installed. */
+export function firstInstalled(fonts: string): string | undefined {
+  return fonts.split(",").map((name) => name.replaceAll('"', "").trim()).find(isInstalled);
+}
+
 function isFixedWidth(name: string): boolean {
   // Serif as the fallback, so that a font without these letters does not count.
   return width(`"${name}", serif`, "iiiiiiii") === width(`"${name}", serif`, "MMMMMMMM");
@@ -40,7 +45,7 @@ export async function* installedFonts(): AsyncGenerator<InstalledFont[]> {
   const listed = (await chrome.fontSettings.getFontList()).map(({ fontId }) => fontId);
   const names = [...new Set(listed)]
     .filter((name) => isFontName(name) && !SYMBOL_FONTS.test(name))
-    .sort((a, b) => a.localeCompare(b));
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
   let part: InstalledFont[] = [];
   let start = performance.now();

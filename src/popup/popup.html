@@ -9,43 +9,34 @@
   </head>
   <body class="loading">
     <main>
-      <div id="library">
+      <div id="library" class="view">
         <header>
           <h1>Hubcoat</h1>
           <div role="tablist" aria-label="Settings">
             <button type="button" role="tab" id="themes-tab" aria-controls="themes-panel" aria-selected="true">Themes</button>
-            <button type="button" role="tab" id="font-tab" aria-controls="font-panel" aria-selected="false" tabindex="-1">Font</button>
+            <button type="button" role="tab" id="fonts-tab" aria-controls="fonts-panel" aria-selected="false" tabindex="-1">Fonts</button>
           </div>
         </header>
-        <div role="tabpanel" id="themes-panel" aria-labelledby="themes-tab">
-          <p id="no-themes" hidden>Choose a VS Code theme to use on GitHub. You can import a <b>.vsix</b> package or a <b>.json</b> theme file.</p>
-          <fieldset id="theme-list" hidden>
-            <legend>Themes</legend>
-            <p id="themes-help" class="help">Click a theme to use it. Click it again to turn it off.</p>
-            <ul id="themes" aria-describedby="themes-help"></ul>
-          </fieldset>
-          <input type="file" id="file" accept=".vsix,.json" hidden />
-          <button type="button" id="import" class="main-button">Import theme…</button>
+        <div role="tabpanel" id="themes-panel" class="view" aria-labelledby="themes-tab">
+          <ul id="themes" aria-label="Themes"></ul>
+          <p id="no-themes" class="help" hidden>Import a VS Code theme to use it on GitHub: a .vsix package or a .json theme file.</p>
         </div>
-        <div role="tabpanel" id="font-panel" aria-labelledby="font-tab" hidden>
-          <p id="no-fonts" hidden>Add a font to use it for code on GitHub, with or without a theme.</p>
-          <fieldset id="font-list" hidden>
-            <legend>Code fonts</legend>
-            <p id="fonts-help" class="help">Click a font to use it. Click it again to turn it off.</p>
-            <ul id="fonts" aria-describedby="fonts-help"></ul>
-          </fieldset>
-          <label class="check">
-            <input type="checkbox" id="inline" disabled />
-            Use for inline code
-          </label>
-          <label class="check">
-            <input type="checkbox" id="ligatures" disabled />
-            Ligatures
-          </label>
-          <button type="button" id="add-font" class="main-button">Add font…</button>
+        <div role="tabpanel" id="fonts-panel" class="view" aria-labelledby="fonts-tab" hidden>
+          <ul id="fonts" aria-label="Code fonts"></ul>
+          <p id="no-fonts" class="help" hidden>Add a font to use it for code on GitHub, with or without a theme.</p>
+          <div id="font-options" role="group" aria-label="Font options">
+            <label class="check">
+              <input type="checkbox" id="inline" disabled />
+              Use for inline code
+            </label>
+            <label class="check">
+              <input type="checkbox" id="ligatures" disabled />
+              Ligatures
+            </label>
+          </div>
         </div>
       </div>
-      <section id="font-picker" aria-labelledby="picker-title" hidden>
+      <section id="font-picker" class="view" aria-labelledby="picker-title" hidden>
         <header>
           <h1 id="picker-title">Add a font</h1>
           <button type="button" id="back">Back</button>
@@ -59,7 +50,13 @@
         <ul id="installed" aria-labelledby="picker-title" hidden></ul>
       </section>
       <div id="status" role="status"></div>
+      <input type="file" id="file" accept=".vsix,.json" hidden />
+      <button type="button" id="import" class="main-button">Import theme…</button>
+      <button type="button" id="add-font" class="main-button" hidden>Add font…</button>
     </main>
+    <template id="remove-icon">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7" /></svg>
+    </template>
     <script src="popup.js"></script>
   </body>
 </html>

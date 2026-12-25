@@ -29,18 +29,18 @@ Edge loads the extension from that folder each time it starts, so keep the folde
 
 Each theme in the list has a small preview: its page color, with dots for its text, keyword, string and function colors.
 
-On the **Themes** tab, click a theme to use it. Click it again to turn it off and see GitHub's own colors. Open GitHub tabs change immediately, and so does the popup, which always has the same colors as GitHub. Importing a newer version of a theme replaces the old one.
+On the **Themes** tab, click a theme to use it, or **Primer**, the name of GitHub's own design, to go back to GitHub's colors. Open GitHub tabs change immediately, and so does the popup, which always has the same colors as GitHub. The **×** button removes a theme. Importing a newer version of a theme replaces the old one.
 
 ### Use your editor's font for code
 
-The popup's **Font** tab changes the font of code on GitHub, with or without a theme: files, blame, diffs, code blocks and the code editor. Everything else keeps GitHub's fonts.
+The popup's **Fonts** tab changes the font of code on GitHub, with or without a theme: files, blame, diffs, code blocks and the code editor. Everything else keeps GitHub's fonts.
 
 1. Choose **Add font…**. The page that opens lists the fixed-width fonts installed on your computer, each in its own font. Search for one, or turn on **Show all fonts** to see the others too.
 2. Click a font. It joins your list and is used right away.
 3. Turn on **Use for inline code** to also use it for `code` within sentences and titles.
 4. Turn on **Ligatures** to draw combinations such as `!=` as one symbol, if the font has them. VS Code leaves them off unless you change its settings.
 
-Your list works like the one for themes: click a font to use it, and click it again to go back to GitHub's own font. **Remove** only takes a font off the list, and leaves it installed.
+Your list works like the one for themes. Its first font is the one GitHub uses on your computer, marked **GitHub default**. The **×** button only takes a font off the list, and leaves it installed.
 
 Only installed fonts can be used, so a font has to be installed on every computer you use it on. A font made for text instead of code makes columns uneven.
 

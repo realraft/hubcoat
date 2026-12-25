@@ -8,10 +8,17 @@ export interface Preview {
   code: string[];
 }
 
+const SYNTAX = ["keyword", "string", "entity"].map((name) => `--prettylights-syntax-${name}`);
+
+/** GitHub's own colors, which popup.css has. */
+export const GITHUB_PREVIEW: Preview = {
+  page: "var(--bgColor-default)",
+  code: ["--fgColor-default", ...SYNTAX].map((name) => `var(${name})`),
+};
+
 /** The colors that tell a theme apart, exactly as GitHub's pages get them. */
 export function previewColors(theme: Theme): Preview {
   const palette = buildPalette(theme);
   const { variables } = syntaxStyles(theme.tokenRules, palette);
-  const syntax = ["keyword", "string", "entity"].map((name) => variables[`--prettylights-syntax-${name}`]!);
-  return { page: palette.page, code: [palette.text, ...syntax] };
+  return { page: palette.page, code: [palette.text, ...SYNTAX.map((name) => variables[name]!)] };
 }
