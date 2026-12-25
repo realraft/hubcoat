@@ -28,7 +28,7 @@
   <img src="docs/images/popup-add-font.png" width="270" alt="The page for adding a font, with a list of installed fonts">
 </p>
 
-hubcoat is a browser extension that makes GitHub look like your editor. Import a VS Code theme, and the whole page takes on its colors. Add your code font, and GitHub shows code in it.
+**hubcoat** is a browser extension that makes GitHub look like your editor. Import a VS Code theme, and the whole page takes on its colors. Add your code font, and GitHub shows code in it.
 
 ## See the difference
 
