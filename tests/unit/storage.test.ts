@@ -63,7 +63,7 @@ test("importing a theme again updates it in place", async () => {
   expect(applied(storage)!.css).toContain("--bgColor-default: #123456");
 });
 
-test("turning a theme off and on keeps the themes", async () => {
+test("choosing GitHub's own colors keeps the themes", async () => {
   const storage = fakeStorage();
   await addThemes(storage, [theme("a"), theme("b")]);
   await activateTheme(storage, "b");
@@ -152,7 +152,7 @@ test("font settings survive every change to the themes", async () => {
   expect(applied(storage)!.css).toContain("--bgColor-default: #123456");
 });
 
-test("turning the font off keeps the other font settings", async () => {
+test("choosing GitHub's own font keeps the other font settings", async () => {
   const storage = fakeStorage();
   await setFont(storage, { family: "Hack", inline: true });
   await setFont(storage, { family: "" });
@@ -179,7 +179,7 @@ test("an added font is used, and adding it again does not list it twice", async 
   expect(await addFont(storage, "Hack")).toMatchObject({ fonts: ["Hack", "Consolas"], font: { family: "Hack", ligatures: true } });
 });
 
-test("a font that is turned off stays in the list", async () => {
+test("a font that is not in use stays in the list", async () => {
   const storage = fakeStorage();
   await addFont(storage, "Hack");
   expect(await setFont(storage, { family: "" })).toMatchObject({ fonts: ["Hack"], font: { family: "" } });

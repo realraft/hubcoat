@@ -44,7 +44,7 @@ export async function addThemes(storage: StorageArea, added: Theme[]): Promise<S
   });
 }
 
-/** Null turns theming off. */
+/** Null stands for GitHub's own colors. */
 export async function activateTheme(storage: StorageArea, id: string | null): Promise<State> {
   return update(storage, (state) => ({ ...state, activeId: id }));
 }

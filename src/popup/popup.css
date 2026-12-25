@@ -1,27 +1,37 @@
-/* GitHub's own light and dark colors and text font. `npm run check:live` compares them with its pages. */
-:root {
+/* GitHub's own light and dark colors. `npm run check:live` compares them with its pages. */
+:root,
+.github {
   color-scheme: light dark;
   --bgColor-default: light-dark(#ffffff, #0d1117);
-  --bgColor-muted: light-dark(#f6f8fa, #151b23);
+  --bgColor-accent-muted: light-dark(#ddf4ff, #388bfd1a);
+  --bgColor-danger-muted: light-dark(#ffebe9, #f851491a);
   --fgColor-default: light-dark(#1f2328, #f0f6fc);
   --fgColor-muted: light-dark(#59636e, #9198a1);
   --fgColor-accent: light-dark(#0969da, #4493f8);
   --fgColor-danger: light-dark(#d1242f, #f85149);
   --borderColor-default: light-dark(#d1d9e0, #3d444d);
   --focus-outline-color: light-dark(#0969da, #1f6feb);
+  --control-transparent-bgColor-hover: light-dark(#818b981a, #656c7633);
+  --menuBar-bgColor: light-dark(#f6f8fa, #010409);
+  --menuBar-fgColor: light-dark(#1f2328, #f0f6fc);
   --button-primary-bgColor-rest: light-dark(#1f883d, #238636);
   --button-primary-bgColor-hover: light-dark(#1c8139, #29903b);
   --button-primary-fgColor-rest: #ffffff;
+  --prettylights-syntax-comment: light-dark(#59636e, #9198a1);
+  --prettylights-syntax-constant: light-dark(#0550ae, #79c0ff);
+  --prettylights-syntax-entity: light-dark(#6639ba, #d2a8ff);
+  --prettylights-syntax-keyword: light-dark(#cf222e, #ff7b72);
+}
+
+:root {
   --text-font: "Mona Sans VF", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Backtick Fix", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
   background: var(--bgColor-default);
   color: var(--fgColor-default);
 }
 
 body {
-  box-sizing: border-box;
   width: 400px;
   margin: 0 auto;
-  padding: 16px;
   /* Not on the root, because the browser gives the body of extension pages a font of its own. */
   font: 14px/1.5 var(--text-font);
 }
@@ -35,53 +45,85 @@ body {
   display: none !important;
 }
 
+/* The popup always has this size. Only the lists give way when something else needs room. */
+main {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 440px;
+  padding: 0 16px 16px;
+}
+
+.view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+/* Looks like the menu bar at the top of GitHub, from edge to edge. */
 header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
+  margin: 0 -16px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--borderColor-default);
+  background: var(--menuBar-bgColor);
+  color: var(--menuBar-fgColor);
 }
 
 h1 {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
+  font-weight: 600;
 }
 
 p {
-  margin: 0 0 12px;
+  margin: 0;
 }
 
 button {
-  padding: 4px 8px;
+  padding: 0;
   border: 0;
   border-radius: 6px;
   background: none;
-  color: var(--fgColor-muted);
+  color: inherit;
   font: inherit;
-  font-size: 12px;
   cursor: pointer;
 }
 
-button:hover {
-  color: var(--fgColor-default);
-  text-decoration: underline;
+[role="tablist"],
+#back {
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--menuBar-fgColor) 12%, var(--menuBar-bgColor));
 }
 
 [role="tablist"] {
-  display: flex;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
 }
 
-[role="tab"] {
-  padding: 4px 12px;
-  font-size: 14px;
+/* The same width for both, so that they stay in place when the bold one changes. The back button takes the place of the second. */
+[role="tab"],
+#back {
+  box-sizing: border-box;
+  width: 88px;
+  height: 32px;
+  border: 1px solid transparent;
 }
 
 [role="tab"][aria-selected="true"] {
-  background: var(--bgColor-muted);
-  box-shadow: inset 0 0 0 1px var(--borderColor-default);
+  border-color: var(--borderColor-default);
+  background: var(--bgColor-default);
   color: var(--fgColor-default);
   font-weight: 600;
+}
+
+#back:hover {
+  background: color-mix(in srgb, var(--menuBar-fgColor) 16%, var(--menuBar-bgColor));
 }
 
 input {
@@ -92,9 +134,12 @@ input {
 .check {
   display: flex;
   align-items: center;
-  gap: 6px;
-  width: fit-content;
-  margin-top: 8px;
+  gap: 8px;
+  height: 32px;
+}
+
+.check input {
+  margin: 0;
 }
 
 .check:has(:disabled) {
@@ -103,9 +148,9 @@ input {
 
 input[type="search"] {
   box-sizing: border-box;
-  display: block;
-  width: 100%;
-  padding: 5px 8px;
+  flex: none;
+  height: 32px;
+  padding: 0 8px;
   border: 1px solid var(--borderColor-default);
   border-radius: 6px;
   background: var(--bgColor-default);
@@ -116,41 +161,31 @@ input[type="search"] {
   color: var(--fgColor-muted);
 }
 
-.help {
-  margin: 0 0 8px;
+.help,
+.note {
   color: var(--fgColor-muted);
   font-size: 12px;
 }
 
-fieldset {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-/* The selected tab already says it on screen. */
-legend {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
 ul {
-  max-height: 320px;
+  min-height: 0;
   margin: 0;
   padding: 0;
-  overflow-y: auto;
+  overflow: hidden auto;
   border: 1px solid var(--borderColor-default);
   border-radius: 6px;
   list-style: none;
+  scrollbar-width: thin;
 }
 
+/* As wide as a list without a scrollbar. The padding is the scrollbar's place, so rows look the same with one. */
 li {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
+  width: calc(400px - 2 * 16px - 2px);
+  height: 40px;
+  padding-right: 12px;
 }
 
 li + li {
@@ -158,21 +193,18 @@ li + li {
 }
 
 li:hover {
-  background: var(--bgColor-muted);
+  background: var(--control-transparent-bgColor-hover);
 }
 
-li > :not(.use) {
-  margin-right: 6px;
-}
-
-#installed {
-  margin-top: 12px;
+li:has([aria-current="true"]) {
+  background: var(--bgColor-accent-muted);
+  box-shadow: inset 4px 0 var(--fgColor-accent);
 }
 
 /* Hundreds of fonts are only loaded and drawn when they scroll into view. */
 #installed li {
   content-visibility: auto;
-  contain-intrinsic-height: auto 37px;
+  contain-intrinsic-height: auto 40px;
 }
 
 .use {
@@ -181,29 +213,8 @@ li > :not(.use) {
   align-items: center;
   gap: 8px;
   min-width: 0;
-  padding: 8px;
-  color: var(--fgColor-default);
-  font-size: 14px;
-}
-
-.use:hover {
-  text-decoration: none;
-}
-
-.preview {
-  display: flex;
-  flex: none;
-  gap: 4px;
-  padding: 5px 6px;
-  border: 1px solid var(--borderColor-default);
-  border-radius: 6px;
-  forced-color-adjust: none;
-}
-
-.preview span {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+  height: 100%;
+  padding: 0 12px;
 }
 
 .name {
@@ -215,70 +226,102 @@ li > :not(.use) {
 .note {
   flex: none;
   margin-left: auto;
+}
+
+.remove {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
   color: var(--fgColor-muted);
-  font-size: 12px;
 }
 
-/* The words are for the eye only, because a pressed button is already announced as such. */
-[aria-pressed="true"] .note::before {
-  content: "In use" / "";
+/* Leaves the room that the button takes in other rows, so that all notes line up. */
+.use:last-child:has(.note) {
+  padding-right: calc(12px + 24px);
 }
 
-[aria-pressed="true"] .note:not(:empty)::before {
-  content: "In use · " / "";
+.remove:hover {
+  background: var(--bgColor-danger-muted);
+  color: var(--fgColor-danger);
 }
 
-[aria-pressed="true"] .name {
-  font-weight: 600;
+.remove path {
+  stroke: currentColor;
+  stroke-linecap: round;
 }
 
-li:has([aria-pressed="true"]) {
-  background: var(--bgColor-muted);
-  box-shadow: inset 4px 0 var(--fgColor-accent);
+.preview {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  /* A little more below the dots than above, so that they are level with the name. */
+  padding: 9px 8px 6px;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 6px;
+  /* The menu bar, with the line that GitHub draws below it. */
+  background-image: linear-gradient(var(--menu-bar) 4px, var(--borderColor-default) 4px 5px, transparent 0);
+  forced-color-adjust: none;
+}
+
+.preview span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+#font-options {
+  flex: none;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--borderColor-default);
+}
+
+#sample {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  overflow: hidden;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 6px;
+  line-height: 20px;
+}
+
+#sample .pl-c {
+  color: var(--prettylights-syntax-comment);
+}
+
+#sample .pl-c1 {
+  color: var(--prettylights-syntax-constant);
+}
+
+#sample .pl-en {
+  color: var(--prettylights-syntax-entity);
+}
+
+#sample .pl-k {
+  color: var(--prettylights-syntax-keyword);
 }
 
 .main-button {
-  box-sizing: border-box;
-  display: block;
-  position: relative;
-  width: 100%;
-  margin-top: 12px;
-  padding: 7px;
+  flex: none;
+  height: 36px;
   border: 1px solid transparent;
-  border-radius: 6px;
   background: var(--button-primary-bgColor-rest);
   color: var(--button-primary-fgColor-rest);
-  font-size: 14px;
   font-weight: 600;
-  text-align: center;
-  cursor: pointer;
 }
 
 .main-button:hover {
   background: var(--button-primary-bgColor-hover);
-  color: var(--button-primary-fgColor-rest);
-  text-decoration: none;
 }
 
-.import {
-  position: relative;
-}
-
-/* The input stays focusable, and its label serves as the visible button. */
-.import input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  opacity: 0;
-}
-
-.import input:disabled + label {
+.main-button:disabled {
   opacity: 0.6;
-  cursor: default;
+  pointer-events: none;
 }
 
-:focus-visible,
-.import input:focus-visible + label {
+:focus-visible {
   outline: 2px solid var(--focus-outline-color);
   outline-offset: 2px;
 }
@@ -287,9 +330,17 @@ li :focus-visible {
   outline-offset: -2px;
 }
 
-#status p {
-  margin: 8px 0 0;
+/* Long reports about an import scroll, so that the list keeps some room. */
+#status {
+  flex: none;
+  max-height: 96px;
+  overflow-y: auto;
   overflow-wrap: anywhere;
+}
+
+/* Takes no room and no gap. Hiding it instead would keep screen readers from announcing the next message. */
+#status:empty {
+  position: absolute;
 }
 
 #status .problem {
@@ -299,10 +350,10 @@ li :focus-visible {
 /* High-contrast mode removes background colors and shadows. */
 @media (forced-colors: active) {
   [role="tab"][aria-selected="true"] {
-    outline: 1px solid Highlight;
+    border-color: Highlight;
   }
 
-  li:has([aria-pressed="true"]) {
+  li:has([aria-current="true"]) {
     border-left: 4px solid Highlight;
   }
 
