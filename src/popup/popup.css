@@ -191,7 +191,21 @@ ul {
   border: 1px solid var(--borderColor-default);
   border-radius: 6px;
   list-style: none;
-  scrollbar-width: thin;
+}
+
+/* Drawn here, because the system can hide scrollbars until something is scrolled. It is only there when there is more to see. */
+::-webkit-scrollbar {
+  width: 12px;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentcolor 50%, transparent) content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, currentcolor 75%, transparent);
 }
 
 /* As wide as a list without a scrollbar. The padding is the scrollbar's place, so rows look the same with one. */
@@ -366,9 +380,13 @@ li :focus-visible {
   width: 28px;
   height: 28px;
   color: var(--menuBar-fgColor-attention);
-  animation:
-    pulse 1.2s ease-in-out 4,
-    expire 10s forwards;
+  cursor: default;
+  animation: expire 10s forwards;
+}
+
+/* Not the button itself, whose edges would move under the mouse. */
+#warning svg {
+  animation: pulse 1.2s ease-in-out infinite;
 }
 
 #warning.problem {
@@ -379,14 +397,14 @@ li :focus-visible {
   stroke-width: 1.5;
 }
 
-/* The time does not run while someone reads. */
+/* The time does not run while someone reads, but the sign still pulses. */
 #message:is(:hover, :focus-within) #warning {
   animation-play-state: paused;
 }
 
 @keyframes pulse {
   50% {
-    transform: scale(1.3);
+    transform: scale(1.15);
   }
 }
 
@@ -401,8 +419,8 @@ li :focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #warning {
-    animation: expire 10s forwards;
+  #warning svg {
+    animation: none;
   }
 }
 

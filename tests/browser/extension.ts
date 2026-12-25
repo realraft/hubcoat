@@ -10,6 +10,8 @@ export const EXTENSION_ID = "ldjcbohekfndokobnamhmpmefkbiahmn";
 function launch(profile = ""): Promise<BrowserContext> {
   return chromium.launchPersistentContext(profile, {
     channel: process.env.HUBCOAT_CHANNEL ?? "chromium",
+    // Playwright hides scrollbars otherwise.
+    ignoreDefaultArgs: ["--hide-scrollbars"],
     args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`],
   });
 }

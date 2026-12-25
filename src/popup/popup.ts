@@ -435,7 +435,10 @@ function showStatus(messages: Message[]): void {
   if (messages.length === 0) return;
   // A new sign each time, so that its time starts again.
   message.prepend(element<HTMLTemplateElement>("warning-sign").content.cloneNode(true));
-  element("warning").classList.toggle("problem", messages.some(({ problem }) => problem));
+  const sign = element("warning");
+  sign.classList.toggle("problem", messages.some(({ problem }) => problem));
+  // A click would leave the focus on the sign, and its text open. The keyboard can still get there.
+  sign.addEventListener("mousedown", (event) => event.preventDefault());
 }
 
 function create<K extends keyof HTMLElementTagNameMap>(

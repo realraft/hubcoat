@@ -224,7 +224,7 @@ test("a warning sign beside the title shows what went wrong, and moves nothing",
     await expect(sign).toHaveAccessibleDescription(/not a color theme/);
     expect(await boxes()).toEqual(before);
   };
-  const time = () => sign.evaluate((element) => element.getAnimations().find((animation) => (animation as CSSAnimation).animationName === "expire")!.currentTime as number);
+  const time = (name = "expire") => sign.evaluate((element, name) => element.getAnimations({ subtree: true }).find((animation) => (animation as CSSAnimation).animationName === name)!.currentTime as number, name);
 
   // The text only shows while the mouse or the focus is there, and the time stands still meanwhile.
   await fail();
@@ -234,11 +234,16 @@ test("a warning sign beside the title shows what went wrong, and moves nothing",
   await status(popup).hover();
   await expect(status(popup)).toHaveCSS("opacity", "1");
   const paused = await time();
+  const pulse = await time("pulse");
   await popup.waitForTimeout(300);
   expect(await time()).toBe(paused);
+  expect(await time("pulse")).toBeGreaterThan(pulse);
+  // A click does nothing.
+  await sign.click();
+  await expect(importButton(popup)).toBeFocused();
   await popup.mouse.move(200, 430);
   await expect(status(popup)).toHaveCSS("opacity", "0");
-  await expect.poll(time).toBeGreaterThan(paused);
+  await expect.poll(() => time()).toBeGreaterThan(paused);
   await sign.focus();
   await expect(status(popup)).toHaveCSS("opacity", "1");
   await importButton(popup).focus();
@@ -266,6 +271,10 @@ test("a warning sign beside the title shows what went wrong, and moves nothing",
   await sign.hover();
   await expect(status(popup)).toContainText("1 unusable value was skipped");
   await expect(status(popup)).toBeInViewport({ ratio: 1 });
+  // Its scrollbar always takes its place, unlike the system's own.
+  for (const scroller of [status(popup), popup.locator("#themes")]) {
+    expect(await scroller.evaluate((element: HTMLElement) => element.offsetWidth - element.clientWidth - 2)).toBe(12);
+  }
 });
 
 test("says so when a theme cannot be saved, and keeps the library", async ({ popup }) => {
