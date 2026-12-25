@@ -183,13 +183,36 @@ input[type="search"] {
   font-size: 12px;
 }
 
+/* Wider than what is above and below it by the scrollbar, which is beside the rows and not on them. */
+.list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-right: -12px;
+}
+
+.list:has(> [hidden]) {
+  display: none;
+}
+
+/* The frame lies over the rows, because they scroll and it does not. The shadow hides their corners outside it. */
+.list::after {
+  position: absolute;
+  inset: 0 12px 0 0;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 6px;
+  box-shadow: 0 0 0 2px var(--bgColor-default);
+  content: "";
+  pointer-events: none;
+}
+
+/* The padding is the room for the frame. */
 ul {
   min-height: 0;
   margin: 0;
-  padding: 0;
+  padding: 1px;
   overflow: hidden auto;
-  border: 1px solid var(--borderColor-default);
-  border-radius: 6px;
   list-style: none;
 }
 
@@ -208,7 +231,7 @@ ul {
   background-color: color-mix(in srgb, currentcolor 75%, transparent);
 }
 
-/* As wide as a list without a scrollbar. The padding is the scrollbar's place, so rows look the same with one. */
+/* As wide as the frame, with or without a scrollbar. */
 li {
   box-sizing: border-box;
   display: flex;

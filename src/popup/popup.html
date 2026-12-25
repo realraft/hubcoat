@@ -19,11 +19,11 @@
           </div>
         </header>
         <div role="tabpanel" id="themes-panel" class="view" aria-labelledby="themes-tab">
-          <ul id="themes" aria-label="Themes"></ul>
+          <div class="list"><ul id="themes" aria-label="Themes"></ul></div>
           <p id="no-themes" class="help" hidden>Import a VS Code theme to use it on GitHub: a .vsix package or a .json theme file.</p>
         </div>
         <div role="tabpanel" id="fonts-panel" class="view" aria-labelledby="fonts-tab" hidden>
-          <ul id="fonts" aria-label="Code fonts"></ul>
+          <div class="list"><ul id="fonts" aria-label="Code fonts"></ul></div>
           <p id="no-fonts" class="help" hidden>Add a font for code on GitHub, such as in files and diffs. All other text keeps GitHub's font.</p>
           <div id="font-options" role="group" aria-label="Font options">
             <label class="check">
@@ -54,7 +54,7 @@
           Only show fixed-width fonts
           <span class="note">Recommended</span>
         </label>
-        <ul id="installed" aria-labelledby="picker-title" hidden></ul>
+        <div class="list"><ul id="installed" aria-labelledby="picker-title" hidden></ul></div>
         <p id="installed-note" class="help" role="status"></p>
       </section>
       <input type="file" id="file" accept=".vsix,.json" hidden />

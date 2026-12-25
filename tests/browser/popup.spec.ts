@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, EXTENSION_ID, openProfile, test } from "./extension";
 import {
   background, DRACULA_PAGE, expectInUse, fakeGitHub, fixtureFile, GITHUB_DARK, GITHUB_LIGHT, githubColors, LATTE_PAGE, theme, themes,
@@ -271,10 +271,12 @@ test("a warning sign beside the title shows what went wrong, and moves nothing",
   await sign.hover();
   await expect(status(popup)).toContainText("1 unusable value was skipped");
   await expect(status(popup)).toBeInViewport({ ratio: 1 });
-  // Its scrollbar always takes its place, unlike the system's own.
-  for (const scroller of [status(popup), popup.locator("#themes")]) {
-    expect(await scroller.evaluate((element: HTMLElement) => element.offsetWidth - element.clientWidth - 2)).toBe(12);
-  }
+  // Scrollbars always take their place, unlike the system's own, and the one of a list is beside its rows.
+  const scrollbar = (scroller: Locator) => scroller.evaluate((element: HTMLElement) => element.offsetWidth - element.clientWidth - 2 * element.clientLeft);
+  expect(await scrollbar(status(popup))).toBe(12);
+  expect(await scrollbar(popup.locator("#themes"))).toBe(12);
+  const [list, row] = await Promise.all([popup.locator("#themes"), popup.locator("#themes li").first()].map((part) => part.boundingBox()));
+  expect(row!.x + row!.width).toBeLessThan(list!.x + list!.width - 12);
 });
 
 test("says so when a theme cannot be saved, and keeps the library", async ({ popup }) => {
