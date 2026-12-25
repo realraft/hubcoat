@@ -19,6 +19,7 @@ const themeList = element("themes");
 const fontList = element("fonts");
 const importButton = element<HTMLButtonElement>("import");
 const fileInput = element<HTMLInputElement>("file");
+const importLabel = importButton.textContent;
 const inlineBox = element<HTMLInputElement>("inline");
 const ligaturesBox = element<HTMLInputElement>("ligatures");
 const sample = element("sample");
@@ -182,7 +183,6 @@ function installedRow(name: string): HTMLElement {
 }
 
 async function importTheme(file: File): Promise<void> {
-  const label = importButton.textContent;
   importButton.disabled = true;
   importButton.textContent = "Importing…";
   showStatus([]);
@@ -196,7 +196,7 @@ async function importTheme(file: File): Promise<void> {
     showStatus([{ text: errorText(error), problem: true }]);
   } finally {
     importButton.disabled = false;
-    importButton.textContent = label;
+    importButton.textContent = importLabel;
     // Lets the same file be chosen again.
     fileInput.value = "";
     importButton.focus();

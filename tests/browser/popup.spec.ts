@@ -163,6 +163,20 @@ test("reports skipped values, unusable files and unsupported types", async ({ po
   await expect(themes(popup)).toHaveCount(1);
 });
 
+test("the import button gets its name back when two imports overlap", async ({ popup }) => {
+  await popup.evaluate(() => {
+    const input = document.querySelector<HTMLInputElement>("#file")!;
+    for (const name of ["One", "Two"]) {
+      const files = new DataTransfer();
+      files.items.add(new File([JSON.stringify({ name, colors: { "editor.background": "#ffffff" } })], `${name}.json`));
+      input.files = files.files;
+      input.dispatchEvent(new Event("change"));
+    }
+  });
+  await expect(themes(popup)).toHaveCount(2);
+  await expect(importButton(popup)).toBeFocused();
+});
+
 test("an import shows the new themes and no text, and nothing else moves", async ({ popup }) => {
   const add = (names: string[]) => popup.evaluate(async (names) => {
     const { state } = await chrome.storage.local.get<{ state: { themes: { id: string; name: string }[] } }>("state");
