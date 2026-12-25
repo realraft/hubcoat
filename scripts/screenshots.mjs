@@ -33,6 +33,9 @@ try {
   // The bar above the code stays in place while the page scrolls below it.
   await file.locator(`#LC${FIRST_LINE}`).evaluate((line) => window.scrollBy(0, line.getBoundingClientRect().top - 91));
 
+  // The tree starts at the folder that the file is in, so that the picture has icons of folders and files.
+  await file.locator('[id="extensions/ipynb-item"]').evaluate((folder) => folder.scrollIntoView({ block: "start", container: "nearest" }));
+
   const repository = await context.newPage();
   await repository.goto(REPOSITORY);
   await repository.waitForTimeout(2000);
@@ -61,12 +64,22 @@ try {
     await openTab("Themes");
     await popup.locator("#themes").getByRole("button", { name }).first().click();
   };
+  const useIcons = async (name) => {
+    await openTab("File icons");
+    await popup.locator("#icon-packs").getByRole("button", { name }).first().click();
+  };
 
-  for (const fixture of ["catppuccin", "dracula"]) {
+  for (const [fixture, list, last] of [
+    ["catppuccin", "#themes", "Catppuccin Mocha"],
+    ["dracula", "#themes", "Dracula Theme Soft"],
+    ["catppuccin-icons", "#icon-packs", "Catppuccin Mocha"],
+    ["material-icons", "#icon-packs", "Material Icon Theme"],
+  ]) {
     await popup.setInputFiles("#file", `${root}tests/fixtures/${fixture}.vsix`);
-    await popup.locator("#themes").getByText(fixture === "dracula" ? "Dracula Theme Soft" : "Catppuccin Mocha").waitFor();
+    await popup.locator(list).getByText(last).waitFor();
   }
   // With GitHub's own font.
+  await useIcons("Catppuccin Mocha");
   await useTheme("Catppuccin Mocha");
   await takePopup("popup-themes");
   await takeFile("catppuccin-mocha");
@@ -85,6 +98,7 @@ try {
   // The font added last is in use.
   await popup.locator("#ligatures").check();
 
+  await useIcons("Catppuccin Latte");
   await useTheme("Catppuccin Latte");
   await openTab("Code fonts");
   await takePopup("popup-fonts");
@@ -92,6 +106,8 @@ try {
   await takeRepository("catppuccin-latte");
 
   await useTheme("Dracula Theme");
+  await useIcons("Material Icon Theme");
+  await takePopup("popup-icons");
   await openTab("Code fonts");
   await popup.locator("#fonts").getByText(FONTS[0], { exact: true }).click();
   await takeFile("dracula");

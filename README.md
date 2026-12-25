@@ -26,38 +26,39 @@
 <p align="center">
   <img src="docs/images/popup-themes.png" width="270" alt="The Themes tab, with a color preview beside each theme and Catppuccin Mocha in use">
   <img src="docs/images/popup-fonts.png" width="270" alt="The Code fonts tab, with Cascadia Code in use and a sample of code below">
-  <img src="docs/images/popup-add-font.png" width="270" alt="The page for adding a font, with a list of installed fonts">
+  <img src="docs/images/popup-icons.png" width="270" alt="The File icons tab, with four icons of each pack and Material Icon Theme in use">
 </p>
 
-**hubcoat** is a browser extension that makes GitHub look like your editor. Import a VS Code theme, and the whole page takes on its colors. Add your code font, and GitHub shows code in it.
+**hubcoat** is a browser extension that makes GitHub look like your editor. Import a VS Code theme, and the whole page takes on its colors. Add your code font and your file icons, and GitHub shows those too.
 
 ## What it does
 
 - **Uses your VS Code themes.** Import a `.vsix` package or a `.json` theme file, light or dark.
 - **Themes the whole page.** Menus, side bars, buttons, statuses, diffs and code all get the theme's colors.
 - **Shows code in your font.** Pick any font installed on your computer, with or without a theme. Ligatures and inline code are optional.
+- **Shows your file icons.** Import a VS Code icon pack, and files and folders get its icons, with or without a theme. That includes special icons for folders such as `docs` and `src`.
 - **Switches in one click.** Each theme has a small color preview, and open GitHub tabs change without a reload.
 - **Respects color blindness settings.** If you use one of GitHub's themes for color blindness, added and removed lines stay easy to tell apart.
 
 ## Screenshots
 
-The same two pages in three VS Code themes, each with a different code font.
+The same two pages in three VS Code themes, with different file icons and code fonts.
 
-**Catppuccin Mocha** with GitHub's own font
+**Catppuccin Mocha** with its matching icons and GitHub's own font
 
-![The main page of the vscode repository in the colors of Catppuccin Mocha](docs/images/repository-catppuccin-mocha.png)
+![The main page of the vscode repository in the colors of Catppuccin Mocha, with an outlined icon for each kind of folder and file](docs/images/repository-catppuccin-mocha.png)
 
 ![A TypeScript file on GitHub in the colors of Catppuccin Mocha](docs/images/file-catppuccin-mocha.png)
 
-**Catppuccin Latte** with Cascadia Code and ligatures
+**Catppuccin Latte** with its matching icons, and Cascadia Code with ligatures
 
-![The main page of the vscode repository in the colors of Catppuccin Latte](docs/images/repository-catppuccin-latte.png)
+![The main page of the vscode repository in the colors of Catppuccin Latte, with the same icons in darker colors](docs/images/repository-catppuccin-latte.png)
 
 ![The same file in the colors of Catppuccin Latte, where ===, !== and => are each drawn as one symbol](docs/images/file-catppuccin-latte.png)
 
-**Dracula** with Hack Nerd Font Mono
+**Dracula** with Material Icon Theme and Hack Nerd Font Mono
 
-![The main page of the vscode repository in the colors of Dracula](docs/images/repository-dracula.png)
+![The main page of the vscode repository in the colors of Dracula, with filled, colorful folder and file icons](docs/images/repository-dracula.png)
 
 ![The same file in the colors of Dracula and in Hack Nerd Font Mono](docs/images/file-dracula.png)
 
@@ -86,26 +87,26 @@ The browser loads the extension from that folder each time it starts, so keep it
 2. Select the hubcoat icon in your browser's toolbar. If it is hidden, look under the **Extensions** button.
 3. Choose **Import theme…** and select the file.
 
-The first theme you import is applied right away. The [guide](docs/GUIDE.md) covers other places to get themes, using your code font, and what to expect.
+The first theme you import is applied right away. Icon packs work the same way. The [guide](docs/GUIDE.md) covers other places to get themes, using your code font and file icons, and what to expect.
 
 ## Privacy
 
-- Your themes, fonts and settings stay in your browser.
-- hubcoat makes no network requests and never runs code from a theme package.
+- Your themes, icon packs, fonts and settings stay in your browser.
+- hubcoat makes no network requests and never runs code from a package you import.
 - It can only access `https://github.com/`.
 
 The guide lists [everything it stores](docs/GUIDE.md#what-hubcoat-stores).
 
 ## Documentation
 
-- [Guide](docs/GUIDE.md): themes, code fonts, updating and what to expect
+- [Guide](docs/GUIDE.md): themes, code fonts, file icons, updating and what to expect
 - [Development](docs/DEVELOPMENT.md): commands, tests and automatic checks
 
 ## Credits
 
 Created by [realraft](https://github.com/realraft) and built with [Claude Code](https://claude.com/claude-code), using Claude Opus 5.6 by Anthropic.
 
-The screenshots show the themes [Catppuccin](https://github.com/catppuccin/vscode) and [Dracula](https://github.com/dracula/visual-studio-code) on the pages of [VS Code](https://github.com/microsoft/vscode). All three projects are MIT licensed.
+The screenshots show the themes [Catppuccin](https://github.com/catppuccin/vscode) and [Dracula](https://github.com/dracula/visual-studio-code) on the pages of [VS Code](https://github.com/microsoft/vscode), with the icons of [Catppuccin Icons](https://github.com/catppuccin/vscode-icons) and [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme). All five projects are MIT licensed.
 
 ## License
 
