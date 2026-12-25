@@ -28,9 +28,9 @@ const picker = element("font-picker");
 const searchInput = element<HTMLInputElement>("search");
 const fixedWidthBox = element<HTMLInputElement>("only-fixed-width");
 const installedList = element("installed");
-const noMatches = element("no-matches");
+const installedNote = element("installed-note");
+const message = element("message");
 const status = element("status");
-const dismissButton = element("dismiss");
 
 let githubMode: GitHubMode = "auto";
 
@@ -68,11 +68,8 @@ element("back").addEventListener("click", () => {
   closePicker();
   addFontButton.focus();
 });
-dismissButton.append(cross());
-element("message").addEventListener("click", () => {
-  showStatus([]);
-  // The button for dismissing it is gone, so the focus needs another place.
-  [importButton, addFontButton, searchInput].find((control) => control.checkVisibility())?.focus();
+message.addEventListener("animationend", ({ animationName }) => {
+  if (animationName === "expire") showStatus([]);
 });
 searchInput.addEventListener("input", filterFonts);
 fixedWidthBox.addEventListener("change", filterFonts);
@@ -124,7 +121,7 @@ async function openPicker(): Promise<void> {
   found = [];
   installedList.replaceChildren();
   installedList.hidden = true;
-  noMatches.textContent = "";
+  installedNote.textContent = "";
   showStatus([]);
   searchInput.focus();
 
@@ -142,7 +139,7 @@ async function openPicker(): Promise<void> {
   } catch (error) {
     if (signal.aborted) return;
     console.error(error);
-    showStatus([{ text: "The fonts on this computer could not be listed.", problem: true }]);
+    installedNote.textContent = "The fonts on this computer could not be listed.";
   }
 }
 
@@ -164,9 +161,9 @@ function filterFonts(): void {
   for (const entry of found) entry.row.hidden = !shown.has(entry);
   installedList.hidden = shown.size === 0;
   // While fonts are still being added, a match can follow.
-  if (shown.size > 0 || searching) noMatches.textContent = "";
-  else if (matches.length > 0) noMatches.textContent = "No fixed-width font has this name. Turn off the option above to see others.";
-  else noMatches.textContent = "No installed font has this name. Install the font on this computer first, then add it here.";
+  if (shown.size > 0 || searching) installedNote.textContent = "";
+  else if (matches.length > 0) installedNote.textContent = "No fixed-width font has this name. Turn off the option above to see others.";
+  else installedNote.textContent = "No installed font has this name. Install the font on this computer first, then add it here.";
 }
 
 function installedRow(name: string): HTMLElement {
@@ -431,12 +428,14 @@ function errorText(error: unknown): string {
   return "Your changes could not be saved. Nothing was changed.";
 }
 
-/** Shows messages until the user dismisses them or does something else. They do not fade, because they say what went wrong. */
+/** Shows a warning sign with the messages, for a few seconds or until the user does something else. */
 function showStatus(messages: Message[]): void {
-  dismissButton.hidden = messages.length === 0;
-  status.replaceChildren(
-    ...messages.map(({ text, problem }) => create("p", { textContent: text, className: problem ? "problem" : "" })),
-  );
+  document.getElementById("warning")?.remove();
+  status.replaceChildren(...messages.map(({ text }) => create("p", { textContent: text })));
+  if (messages.length === 0) return;
+  // A new sign each time, so that its time starts again.
+  message.prepend(element<HTMLTemplateElement>("warning-sign").content.cloneNode(true));
+  element("warning").classList.toggle("problem", messages.some(({ problem }) => problem));
 }
 
 function create<K extends keyof HTMLElementTagNameMap>(

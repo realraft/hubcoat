@@ -16,7 +16,7 @@ const inline = (popup: Page) => popup.getByRole("checkbox", { name: "Use for inl
 const ligatures = (popup: Page) => popup.getByRole("checkbox", { name: "Ligatures" });
 const noLigatures = (popup: Page) => popup.getByText("Not in this font");
 const status = (popup: Page) => popup.locator("#status");
-const noMatches = (popup: Page) => popup.getByRole("region", { name: "Add a code font" }).getByRole("status");
+const installedNote = (popup: Page) => popup.getByRole("region", { name: "Add a code font" }).getByRole("status");
 const addButton = (popup: Page) => popup.getByRole("button", { name: "Add font…" });
 const search = (popup: Page) => popup.getByRole("searchbox", { name: "Search installed fonts" });
 const onlyFixedWidth = (popup: Page) => popup.getByRole("checkbox", { name: "Only show fixed-width fonts Recommended" });
@@ -138,18 +138,18 @@ test("searches installed fonts, and says what to do when one is missing", async 
   await addButton(popup).click();
   await search(popup).fill("nerd");
   await expect(installed(popup)).toHaveText([HACK]);
-  await expect(noMatches(popup)).toBeEmpty();
+  await expect(installedNote(popup)).toBeEmpty();
 
   await search(popup).fill("sans");
   await expect(installed(popup)).toHaveCount(0);
-  await expect(noMatches(popup)).toContainText("No fixed-width font has this name");
+  await expect(installedNote(popup)).toContainText("No fixed-width font has this name");
   await onlyFixedWidth(popup).uncheck();
   await expect(installed(popup)).toHaveText([SANS]);
 
   for (const text of ["Fira Code", EVIL, "</style><b>"]) {
     await search(popup).fill(text);
     await expect(installed(popup)).toHaveCount(0);
-    await expect(noMatches(popup)).toContainText("Install the font on this computer first");
+    await expect(installedNote(popup)).toContainText("Install the font on this computer first");
   }
   await expect(search(popup)).toBeVisible();
 
@@ -157,7 +157,7 @@ test("searches installed fonts, and says what to do when one is missing", async 
   await popup.getByRole("button", { name: "Back" }).click();
   await addButton(popup).click();
   await expect(search(popup)).toHaveValue("");
-  await expect(noMatches(popup)).toBeEmpty();
+  await expect(installedNote(popup)).toBeEmpty();
   await expect(installed(popup)).toHaveText([CASCADIA, HACK]);
 });
 
@@ -247,10 +247,7 @@ test("says when the installed fonts cannot be listed", async ({ popup }) => {
   await openFontTab(popup);
   await popup.evaluate(() => { chrome.fontSettings.getFontList = () => Promise.reject(new Error("No fonts")); });
   await addButton(popup).click();
-  await expect(status(popup)).toContainText("could not be listed");
-  await popup.getByRole("button", { name: "Dismiss" }).click();
-  await expect(status(popup)).toBeEmpty();
-  await expect(search(popup)).toBeFocused();
+  await expect(installedNote(popup)).toContainText("could not be listed");
 });
 
 test("lists the fonts of this computer", async ({ popup }) => {

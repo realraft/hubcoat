@@ -53,6 +53,8 @@ export function popupVariables(theme: Theme): Variables {
     // Names of the popup's own, because GitHub's menu bar only gives the usual variables other values.
     "--menuBar-bgColor": header,
     "--menuBar-fgColor": readable(headerText, [header, control]),
+    "--menuBar-fgColor-attention": readable(palette.yellow, [header], MIN_MARK_CONTRAST),
+    "--menuBar-fgColor-danger": readable(palette.red, [header], MIN_MARK_CONTRAST),
   };
 }
 

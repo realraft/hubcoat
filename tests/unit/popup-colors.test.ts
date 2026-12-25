@@ -15,6 +15,8 @@ function onGitHub(theme: Theme): Record<string, string> {
     ...Object.fromEntries(POPUP_VARIABLES.map((name) => [name, value(page, name)])),
     "--menuBar-bgColor": value(menuBar, "background-color"),
     "--menuBar-fgColor": value(menuBar, "--fgColor-default"),
+    "--menuBar-fgColor-attention": value(page, "--fgColor-attention"),
+    "--menuBar-fgColor-danger": value(page, "--fgColor-danger"),
   };
 }
 
@@ -30,11 +32,11 @@ test.each([
   expect(popupVariables(theme)).toEqual(onGitHub(theme));
 });
 
-test("only the text that is hard to read differs from GitHub", async () => {
+test("only what is hard to see differs from GitHub", async () => {
   const latte = await fixtureTheme("catppuccin", "Catppuccin Latte");
   const popup = popupVariables(latte);
   const github = onGitHub(latte);
-  expect(Object.keys(popup).filter((name) => popup[name] !== github[name])).toEqual(["--fgColor-muted", "--menuBar-fgColor"]);
+  expect(Object.keys(popup).filter((name) => popup[name] !== github[name])).toEqual(["--fgColor-muted", "--menuBar-fgColor", "--menuBar-fgColor-attention"]);
 });
 
 const themes: [string, () => Theme | Promise<Theme>][] = [
@@ -65,6 +67,8 @@ test.each(themes)("all text has enough contrast, and what is in use stands out, 
   const bar = color("--menuBar-bgColor");
   const barText = color("--menuBar-fgColor");
   for (const share of [0, 0.12, 0.16]) expect(contrast(barText, mix(bar, barText, share)), `the menu bar with ${share}`).toBeGreaterThanOrEqual(4.5);
+  // The warning sign beside the title.
+  for (const name of ["--menuBar-fgColor-attention", "--menuBar-fgColor-danger"]) expect(contrast(color(name), bar), name).toBeGreaterThanOrEqual(3);
   // The edge of the row in use, ticked boxes, and the icon on a button for removing.
   for (const name of ["--bgColor-default", "--bgColor-accent-muted"]) expect(contrast(color("--fgColor-accent"), color(name))).toBeGreaterThanOrEqual(3);
   expect(contrast(color("--fgColor-danger"), color("--bgColor-danger-muted"))).toBeGreaterThan(3);

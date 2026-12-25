@@ -210,44 +210,62 @@ test("an import shows the new themes and no text, and nothing else moves", async
   expect(await popup.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen])).toHaveLength(2);
 });
 
-test("a message lies over the list until it is dismissed or something else is done, and moves nothing", async ({ popup }) => {
+test("a warning sign beside the title shows what went wrong, and moves nothing", async ({ popup }) => {
   await popup.setViewportSize({ width: 400, height: 440 });
   await file(popup).setInputFiles(fixtureFile("dracula"));
   await file(popup).setInputFiles(fixtureFile("catppuccin"));
   await expect(themes(popup)).toHaveCount(6);
-  const boxes = () => Promise.all(["#themes", "#import", "header"].map((selector) => popup.locator(selector).first().boundingBox()));
+  const boxes = () => Promise.all(["h1", "[role=tablist]", "#themes", "#import"].map((selector) => popup.locator(selector).first().boundingBox()));
   const before = await boxes();
-  const dismiss = popup.getByRole("button", { name: "Dismiss" });
-  await expect(dismiss).toBeHidden();
+  const sign = popup.getByRole("button", { name: "Warning" });
+  await expect(sign).toHaveCount(0);
   const fail = async () => {
     await file(popup).setInputFiles(json("settings.json", { version: 1 }));
-    await expect(status(popup)).toContainText("not a color theme");
-    await expect(dismiss).toBeInViewport({ ratio: 1 });
+    await expect(sign).toHaveAccessibleDescription(/not a color theme/);
     expect(await boxes()).toEqual(before);
   };
+  const time = () => sign.evaluate((element) => element.getAnimations().find((animation) => (animation as CSSAnimation).animationName === "expire")!.currentTime as number);
 
+  // The text only shows while the mouse or the focus is there, and the time stands still meanwhile.
   await fail();
-  await dismiss.press("Enter");
-  await expect(status(popup)).toBeEmpty();
-  await expect(dismiss).toBeHidden();
-  await expect(importButton(popup)).toBeFocused();
+  await expect(status(popup)).toHaveCSS("opacity", "0");
+  await sign.hover();
+  await expect(status(popup)).toHaveCSS("opacity", "1");
+  await status(popup).hover();
+  await expect(status(popup)).toHaveCSS("opacity", "1");
+  const paused = await time();
+  await popup.waitForTimeout(300);
+  expect(await time()).toBe(paused);
+  await popup.mouse.move(200, 430);
+  await expect(status(popup)).toHaveCSS("opacity", "0");
+  await expect.poll(time).toBeGreaterThan(paused);
+  await sign.focus();
+  await expect(status(popup)).toHaveCSS("opacity", "1");
+  await importButton(popup).focus();
+
+  // It goes away by itself. A new message gets the full time again.
+  await sign.evaluate((element) => element.getAnimations().forEach((animation) => { animation.currentTime = 9_000; }));
   await fail();
-  await status(popup).click();
+  expect(await time()).toBeLessThan(9_000);
+  await sign.evaluate((element) => element.getAnimations().forEach((animation) => { animation.currentTime = 9_900; }));
+  await expect(sign).toHaveCount(0);
   await expect(status(popup)).toBeEmpty();
+
+  // So does it when something else is done.
   await fail();
   await theme(popup, "Frappé").click();
-  await expect(status(popup)).toBeEmpty();
+  await expect(sign).toHaveCount(0);
   await fail();
   await popup.getByRole("tab", { name: "Code fonts" }).click();
-  await expect(status(popup)).toBeEmpty();
+  await expect(sign).toHaveCount(0);
 
   // A long report scrolls inside its box.
   await popup.getByRole("tab", { name: "Themes" }).click();
-  const name = "A long name ".repeat(40).trim();
+  const name = "A long name ".repeat(60).trim();
   await file(popup).setInputFiles(json("Long.json", { name, colors: { "editor.background": "#ffffff", a: "red" } }));
+  await sign.hover();
   await expect(status(popup)).toContainText("1 unusable value was skipped");
-  expect((await popup.locator("#message").boundingBox())!.height).toBeLessThan(120);
-  await expect(dismiss).toBeInViewport({ ratio: 1 });
+  await expect(status(popup)).toBeInViewport({ ratio: 1 });
 });
 
 test("says so when a theme cannot be saved, and keeps the library", async ({ popup }) => {
