@@ -8,10 +8,15 @@ const setting = (popup: Page) => popup.getByRole("checkbox", { name: "Switch wit
 const markedFor = (popup: Page, mode: "light" | "dark") => popup.locator("#themes .use", { has: popup.getByRole("img", { name: `Used in ${mode} mode`, includeHidden: true }) }).locator(".name");
 const popupColor = (popup: Page) => background(popup, "html");
 
+/** A light and a dark theme were chosen before, and the dark one is in use. */
 test.beforeEach(async ({ popup }) => {
   await popup.emulateMedia({ colorScheme: "dark" });
   await popup.locator("#file").setInputFiles(fixtureFile("catppuccin"));
   await expect(themes(popup)).toHaveCount(4);
+  for (const name of ["Catppuccin Latte", "Catppuccin Mocha"]) {
+    await theme(popup, name).click();
+    await expectInUse(theme(popup, name));
+  }
 });
 
 test("chooses a theme for each mode, and marks them", async ({ context, popup }) => {
@@ -19,10 +24,9 @@ test("chooses a theme for each mode, and marks them", async ({ context, popup })
   const page = await context.newPage();
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("https://github.com/owner/repo");
-  await theme(popup, "Catppuccin Mocha").click();
   await expect(popup.getByRole("img", { name: /^Used in/, includeHidden: true })).toHaveCount(0);
 
-  // The light theme of the same package is already there.
+  // The light theme that was chosen last is already there.
   await setting(popup).check();
   await expect(markedFor(popup, "light")).toHaveText("Catppuccin Latte");
   await expect(markedFor(popup, "dark")).toHaveText("Catppuccin Mocha");
@@ -40,7 +44,6 @@ test("chooses a theme for each mode, and marks them", async ({ context, popup })
 });
 
 test("the popup changes with the system, and a theme for the other mode is only marked", async ({ popup }) => {
-  await theme(popup, "Catppuccin Mocha").click();
   await setting(popup).check();
   await expect.poll(() => popupColor(popup)).toBe(MOCHA_PAGE);
   await popup.emulateMedia({ colorScheme: "light" });
@@ -112,7 +115,6 @@ test("Primer is for both modes, and the setting is grayed out without a theme", 
 });
 
 test("opens in the colors for the current mode, without showing the others first", async ({ context, popup }) => {
-  await theme(popup, "Catppuccin Mocha").click();
   await setting(popup).check();
   await expect(markedFor(popup, "light")).toHaveCount(1);
   await context.addInitScript(() => {

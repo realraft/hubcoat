@@ -35,32 +35,25 @@ test("starts empty", async () => {
   });
 });
 
-test("the first theme of the first import becomes active", async () => {
+test("an import only adds to the list, whether something is in use or not", async () => {
   const storage = fakeStorage();
-  await addImported(storage, [theme("a", "#aaaaaa"), theme("b")]);
-  expect(await loadState(storage)).toMatchObject({ activeId: "a" });
+  await addImported(storage, [theme("a", "#aaaaaa"), theme("b")], [iconPack("a")]);
+  expect(await loadState(storage)).toMatchObject({ themes: [{ id: "a" }, { id: "b" }], activeId: null, lightId: null, darkId: null, iconPackId: null });
+  expect(applied(storage)).toBeNull();
+  expect(await loadIconPack(storage)).toBeNull();
+
+  await activateTheme(storage, "a");
+  await chooseIconPack(storage, "a");
+  await addImported(storage, [theme("c")], [iconPack("c")]);
+  expect(await loadState(storage)).toMatchObject({ activeId: "a", iconPackId: "a" });
   expect(applied(storage)).toMatchObject({ type: "light" });
   expect(applied(storage)!.css).toContain("--bgColor-default: #aaaaaa");
-});
-
-test("later imports do not change the active theme", async () => {
-  const storage = fakeStorage();
-  await addImported(storage, [theme("a")]);
-  await addImported(storage, [theme("b")]);
-  expect((await loadState(storage)).activeId).toBe("a");
-});
-
-test("an import while no theme is active turns its first theme on", async () => {
-  const storage = fakeStorage();
-  await addImported(storage, [theme("a")]);
-  await activateTheme(storage, null);
-  await addImported(storage, [theme("b"), theme("c")]);
-  expect((await loadState(storage)).activeId).toBe("b");
 });
 
 test("importing a theme again updates it in place", async () => {
   const storage = fakeStorage();
   await addImported(storage, [theme("a"), theme("b")]);
+  await activateTheme(storage, "a");
   await addImported(storage, [theme("a", "#123456")]);
   const state = await loadState(storage);
   expect(state.themes.map(({ id }) => id)).toEqual(["a", "b"]);
@@ -82,6 +75,7 @@ test("choosing GitHub's own colors keeps the themes", async () => {
 test("removing the active theme stops theming, removing another does not", async () => {
   const storage = fakeStorage();
   await addImported(storage, [theme("a"), theme("b"), theme("c")]);
+  await activateTheme(storage, "a");
   await removeTheme(storage, "b");
   expect(await loadState(storage)).toMatchObject({ activeId: "a", themes: [{ id: "a" }, { id: "c" }] });
   await removeTheme(storage, "a");
@@ -97,9 +91,15 @@ describe("switching with the system", () => {
     return { activeId, lightId, darkId, followSystem };
   };
 
-  test("the first light and the first dark theme of the first import are ready for it", async () => {
+  /** Imports the themes and chooses them, so that the last one is in use. */
+  const importAndChoose = async (storage: StorageArea, ...themes: Parameters<typeof addImported>[1]) => {
+    await addImported(storage, themes);
+    for (const { id } of themes) await activateTheme(storage, id);
+  };
+
+  test("the last light and the last dark theme that were chosen are ready for it", async () => {
     const storage = fakeStorage();
-    await addImported(storage, [night, day, dusk]);
+    await importAndChoose(storage, dusk, day, night);
     expect(await choice(storage)).toEqual({ activeId: "night", lightId: "day", darkId: "night", followSystem: false });
     expect(applied(storage)).toMatchObject({ type: "dark" });
     await setFollowSystem(storage, true, "dark");
@@ -121,7 +121,7 @@ describe("switching with the system", () => {
 
   test.each([["light", "day"], ["dark", "night"]] as const)("turning it off while the system is %s keeps what shows", async (system, shown) => {
     const storage = fakeStorage();
-    await addImported(storage, [day, night]);
+    await importAndChoose(storage, day, night);
     await setFollowSystem(storage, true, system);
     await setFollowSystem(storage, false, system);
     expect(await choice(storage)).toEqual({ activeId: shown, lightId: "day", darkId: "night", followSystem: false });
@@ -130,7 +130,7 @@ describe("switching with the system", () => {
 
   test("a mode without a theme has GitHub's colors, and keeps the code font", async () => {
     const storage = fakeStorage();
-    await addImported(storage, [night]);
+    await importAndChoose(storage, night);
     await setFollowSystem(storage, true, "light");
     expect(both(storage)).toMatchObject({ light: null, dark: { type: "dark" } });
     await setFont(storage, { family: "Hack" });
@@ -145,19 +145,19 @@ describe("switching with the system", () => {
 
   test("removing one theme keeps the other, and Primer clears both", async () => {
     const storage = fakeStorage();
-    await addImported(storage, [day, night]);
+    await importAndChoose(storage, night, day);
     await setFollowSystem(storage, true, "dark");
     await removeTheme(storage, "night");
     expect(await choice(storage)).toEqual({ activeId: "day", lightId: "day", darkId: null, followSystem: true });
     expect(both(storage)).toMatchObject({ light: { type: "light" }, dark: null });
-    // One theme is still in use, so a new one does not take the other place by itself.
+    // An import does not fill the other place.
     await addImported(storage, [night]);
     expect(await choice(storage)).toMatchObject({ darkId: null });
     await activateTheme(storage, null);
     expect(await choice(storage)).toEqual({ activeId: null, lightId: null, darkId: null, followSystem: true });
     expect(both(storage)).toMatchObject({ light: null, dark: null });
     await addImported(storage, [day, night]);
-    expect(await choice(storage)).toMatchObject({ lightId: "day", darkId: "night" });
+    expect(await choice(storage)).toMatchObject({ lightId: null, darkId: null });
   });
 
   test("the theme in use in a library from before counts as the last one of its kind", async () => {
@@ -167,22 +167,17 @@ describe("switching with the system", () => {
 
   test("a theme that comes back dark instead of light is no longer the light one", async () => {
     const storage = fakeStorage();
-    await addImported(storage, [day, night]);
+    await importAndChoose(storage, day, night);
     await setFollowSystem(storage, true, "light");
     expect(await loadState(storage)).toMatchObject({ lightId: "day", darkId: "night" });
     await addImported(storage, [{ ...night, id: "day" }]);
     expect(await loadState(storage)).toMatchObject({ lightId: null, darkId: "night" });
     expect(both(storage)).toMatchObject({ light: null, dark: { type: "dark" } });
-
-    // Without another one, it is used for its new mode.
-    await removeTheme(storage, "night");
-    await addImported(storage, [day]);
-    expect(await loadState(storage)).toMatchObject({ lightId: "day", darkId: null });
   });
 
   test("the theme in use stays in use when it comes back dark instead of light", async () => {
     const storage = fakeStorage();
-    await addImported(storage, [day, night]);
+    await importAndChoose(storage, night, day);
     const state = await addImported(storage, [{ ...night, id: "day" }]);
     expect(state).toMatchObject({ activeId: "day", lightId: null, darkId: "day" });
     expect(applied(storage)).toMatchObject({ type: "dark" });
@@ -190,7 +185,7 @@ describe("switching with the system", () => {
 
   test("CSS for both modes is rebuilt when one of them changed", async () => {
     const storage = fakeStorage();
-    await addImported(storage, [day, night]);
+    await importAndChoose(storage, day, night);
     await setFollowSystem(storage, true, "dark");
     const current = both(storage);
     storage.data.applied = { ...current, dark: { ...current.dark, css: "old" } };
@@ -211,6 +206,7 @@ test("a failed save leaves everything as it was", async () => {
 test("CSS that this version builds differently is rebuilt, current CSS is left alone", async () => {
   const storage = fakeStorage();
   await addImported(storage, [theme("a")]);
+  await activateTheme(storage, "a");
   const current = applied(storage)!;
   // Browsers do not keep the order. A version before this one also saved a number.
   storage.data.applied = { version: 20, type: current.type, css: current.css };
@@ -233,6 +229,7 @@ test("nothing is saved before the first change", async () => {
 test.each(["onInstalled", "onStartup"])("the background script rebuilds old CSS: %s", async (event) => {
   const storage = fakeStorage();
   await addImported(storage, [theme("a")]);
+  await activateTheme(storage, "a");
   const current = applied(storage)!;
   storage.data.applied = { ...current, css: "old" };
   const listeners: Record<string, () => void> = {};
@@ -364,15 +361,15 @@ const iconPack = (id: string, picture = `<svg>${id}</svg>`) => ({
   id, name: id, leftOut: 0, pack: { pictures: [picture, "<svg>js</svg>"], names: { ...NONE, folder: 0, fileExtensions: { js: 1 } } },
 });
 
-test("the first icon pack is used, and its icons are saved apart from the list", async () => {
+test("a pack's icons are saved apart from the list", async () => {
   const storage = fakeStorage();
   expect(await loadIconPack(storage)).toBeNull();
   const state = await addImported(storage, [], [iconPack("a"), iconPack("b")]);
-  expect(state).toMatchObject({ iconPackId: "a", activeId: null });
   expect(state.iconPacks).toEqual([
     { id: "a", name: "a", preview: ["<svg>a</svg>", "<svg>js</svg>", null, null] },
     { id: "b", name: "b", preview: ["<svg>b</svg>", "<svg>js</svg>", null, null] },
   ]);
+  await chooseIconPack(storage, "a");
   expect(await loadIconPack(storage)).toEqual(iconPack("a").pack);
   await chooseIconPack(storage, "b");
   expect(await loadIconPack(storage)).toEqual(iconPack("b").pack);
@@ -394,7 +391,7 @@ test("importing an icon pack again updates it in place, and a pack in use stays 
   await addImported(storage, [], [iconPack("a"), iconPack("b")]);
   await chooseIconPack(storage, "b");
   const state = await addImported(storage, [theme("t")], [iconPack("a"), iconPack("b", "<svg>new</svg>"), iconPack("c")]);
-  expect(state).toMatchObject({ iconPackId: "b", activeId: "t", iconPacks: [{ id: "a" }, { id: "b" }, { id: "c" }] });
+  expect(state).toMatchObject({ iconPackId: "b", iconPacks: [{ id: "a" }, { id: "b" }, { id: "c" }] });
   expect(state.iconPacks[1]!.preview[0]).toBe("<svg>new</svg>");
   expect((await loadIconPack(storage))!.pictures[0]).toBe("<svg>new</svg>");
 });
@@ -402,6 +399,7 @@ test("importing an icon pack again updates it in place, and a pack in use stays 
 test("a removed icon pack leaves nothing behind", async () => {
   const storage = fakeStorage();
   await addImported(storage, [], [iconPack("a"), iconPack("b")]);
+  await chooseIconPack(storage, "a");
   expect(await removeIconPack(storage, "b")).toMatchObject({ iconPackId: "a", iconPacks: [{ id: "a" }] });
   expect(storage.data).not.toHaveProperty(iconsKey("b"));
   expect(await removeIconPack(storage, "a")).toMatchObject({ iconPackId: null, iconPacks: [] });
@@ -412,6 +410,7 @@ test("a removed icon pack leaves nothing behind", async () => {
 test("an icon pack is removed even if its icons cannot be deleted", async () => {
   const storage = fakeStorage();
   await addImported(storage, [], [iconPack("a")]);
+  await chooseIconPack(storage, "a");
   storage.remove = async () => { throw new Error("Storage failed"); };
   const logged = vi.spyOn(console, "error").mockImplementation(() => {});
   expect(await removeIconPack(storage, "a")).toMatchObject({ iconPackId: null, iconPacks: [] });
@@ -431,6 +430,7 @@ test("an icon pack that cannot be saved leaves everything as it was", async () =
 test("icon packs and themes do not affect each other", async () => {
   const storage = fakeStorage();
   await addImported(storage, [theme("a"), theme("b")], [iconPack("a")]);
+  await chooseIconPack(storage, "a");
   await activateTheme(storage, "b");
   await removeTheme(storage, "b");
   await setFont(storage, { family: "Hack" });
@@ -442,7 +442,7 @@ test("a library saved before icon packs existed still loads", async () => {
   const storage = fakeStorage({ state: { themes: [theme("a")], activeId: "a", fonts: ["Hack"], font: { family: "Hack", inline: true, ligatures: false } } });
   expect(await loadState(storage)).toMatchObject({ activeId: "a", fonts: ["Hack"], iconPacks: [], iconPackId: null });
   expect(await loadIconPack(storage)).toBeNull();
-  expect(await addImported(storage, [], [iconPack("a")])).toMatchObject({ activeId: "a", iconPackId: "a", font: { inline: true } });
+  expect(await addImported(storage, [], [iconPack("a")])).toMatchObject({ activeId: "a", iconPacks: [{ id: "a" }], font: { inline: true } });
 });
 
 test("the settings for icons are saved for GitHub's pages, and survive every change to the packs", async () => {
@@ -462,6 +462,7 @@ test("the settings for icons are saved for GitHub's pages, and survive every cha
 test("icons that are missing or damaged are an error, and not an empty pack", async () => {
   const storage = fakeStorage();
   await addImported(storage, [], [iconPack("a")]);
+  await chooseIconPack(storage, "a");
   storage.data[iconsKey("a")] = "bm90IGljb25z";
   await expect(loadIconPack(storage)).rejects.toThrow();
   delete storage.data[iconsKey("a")];
@@ -475,6 +476,7 @@ test("the real packs take little space, and have all pictures of their previews"
     const state = await addImported(storage, [], iconPacks);
     expect(JSON.stringify(storage.data).length).toBeLessThan(limit);
     for (const { preview } of state.iconPacks) expect(new Set(preview.map((picture) => picture ?? "none")).size).toBe(4);
+    await chooseIconPack(storage, iconPacks[0]!.id);
     expect(await loadIconPack(storage)).toEqual(iconPacks[0]!.pack);
   }
 });

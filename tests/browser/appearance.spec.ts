@@ -89,6 +89,7 @@ test("follows the theme as soon as it changes, and GitHub without one", async ({
   await popup.reload();
   await expect.poll(() => popupColor(popup)).toBe(GITHUB_DARK);
   await popup.locator("#file").setInputFiles(fixtureFile("dracula"));
+  await theme(popup, "Dracula Theme, Dark").click();
   await expect.poll(() => popupColor(popup)).toBe(DRACULA_PAGE);
   await popup.locator("#file").setInputFiles(fixtureFile("catppuccin"));
   await expect(themes(popup)).toHaveCount(6);
@@ -107,6 +108,7 @@ test("follows the theme as soon as it changes, and GitHub without one", async ({
 test("opens in its final colors, without showing others first", async ({ context, popup }) => {
   await popup.emulateMedia({ colorScheme: "light" });
   await popup.locator("#file").setInputFiles(fixtureFile("dracula"));
+  await theme(popup, "Dracula Theme, Dark").click();
   await expect.poll(() => popupColor(popup)).toBe(DRACULA_PAGE);
   await context.addInitScript(() => {
     const frames: { color: string; visible: boolean }[] = [];
