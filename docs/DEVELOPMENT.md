@@ -21,12 +21,23 @@ To run the browser tests in Edge instead, set the environment variable `HUBCOAT_
 
 - GitHub has removed a variable that hubcoat sets
 - GitHub has a fixed color that hubcoat misses
+- a part of a page that hubcoat looks for, such as a file tree or a button, is not found anywhere
 - the code font is not used where it should be
 - a file or folder does not get its icon, or an icon that should stay GitHub's changes
 - a changed file has no sign for its change
 - the popup no longer has GitHub's colors and text font
 
 It also lists colors that are not from the theme, which can be intended.
+
+The check is not signed in, so it cannot see these pages. Look at them yourself from time to time, with a theme and a code font in use:
+
+- the menu bar and the dashboard at github.com
+- **Files changed** in a pull request
+- the editors for a file and for a gist
+- a log in the **Actions** tab
+- forms with text areas, selection lists or date fields, such as in your settings
+
+`tests/live/selectors.spec.ts` lists what belongs to these pages.
 
 ## When GitHub changes its design
 
