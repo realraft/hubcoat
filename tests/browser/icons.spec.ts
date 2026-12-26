@@ -421,11 +421,17 @@ test("a folder with 500 files takes hardly any longer", async ({ popup }) => {
     return Math.min(...times);
   }, rows);
   await expect.poll(() => page.evaluate(() => document.querySelectorAll("html > style").length)).toBeGreaterThan(0);
-  const withPack = await time();
-  expect(await page.locator("svg[data-hubcoat-icon]").count()).toBe(1000);
-  await popup.locator("#github-icons").evaluate((button: HTMLButtonElement) => button.click());
-  await expect(page.locator("svg[data-hubcoat-icon]")).toHaveCount(0);
-  const without = await time();
+  let [withPack, without] = [Infinity, Infinity];
+  // In turns, so that a busy moment of the computer does not only count for one of them.
+  for (let round = 0; round < 3; round++) {
+    withPack = Math.min(withPack, await time());
+    await expect(page.locator("svg[data-hubcoat-icon]")).toHaveCount(1000);
+    await popup.locator("#github-icons").evaluate((button: HTMLButtonElement) => button.click());
+    await expect(page.locator("svg[data-hubcoat-icon]")).toHaveCount(0);
+    without = Math.min(without, await time());
+    await popup.locator("#icon-pack-0").evaluate((button: HTMLButtonElement) => button.click());
+    await expect(page.locator("svg[data-hubcoat-icon]")).toHaveCount(1000);
+  }
   test.info().annotations.push({ type: "milliseconds", description: `${withPack.toFixed(1)} with a pack, ${without.toFixed(1)} without` });
   // Compared with the time that the browser needs for the rows, which also depends on the computer.
   expect(withPack / without).toBeLessThan(2);
