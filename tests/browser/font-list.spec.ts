@@ -156,6 +156,21 @@ test("does not offer a font again that is in the list already, until it is remov
   await expect(installed(popup)).toHaveText([HACK]);
 });
 
+test("offers a removed font again, also when the removal is saved only after opening the page", async ({ popup }) => {
+  await openFontTab(popup);
+  await add(popup, HACK);
+  await popup.evaluate(() => {
+    const save = chrome.storage.local.set.bind(chrome.storage.local);
+    chrome.storage.local.set = async (items: object) => {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      return save(items);
+    };
+  });
+  await popup.getByRole("button", { name: `Remove ${HACK}` }).click();
+  await addButton(popup).click();
+  await expect(installed(popup)).toHaveText([CASCADIA, HACK]);
+});
+
 test("searches installed fonts, and says what to do when one is missing", async ({ popup }) => {
   await openFontTab(popup);
   await addButton(popup).click();
