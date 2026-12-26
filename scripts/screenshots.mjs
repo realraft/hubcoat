@@ -81,7 +81,11 @@ try {
   // With GitHub's own font.
   await useIcons("Catppuccin Mocha");
   await useTheme("Catppuccin Mocha");
+  // Shows the sun and the moon beside the two themes. Turned off again, the one for dark mode stays.
+  await popup.emulateMedia({ colorScheme: "dark" });
+  await popup.locator("#follow-system").check();
   await takePopup("popup-themes");
+  await popup.locator("#follow-system").uncheck();
   await takeFile("catppuccin-mocha");
   await takeRepository("catppuccin-mocha");
 
