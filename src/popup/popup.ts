@@ -217,9 +217,9 @@ async function openPicker(): Promise<void> {
   try {
     for await (const fonts of installedFonts()) {
       if (signal.aborted) return;
-      const added = fonts.map((font) => ({ font, row: installedRow(font.name) }));
-      found.push(...added);
-      installedList.append(...added.map(({ row }) => row));
+      const more = fonts.filter(({ name }) => !rendered?.fonts.includes(name)).map((font) => ({ font, row: installedRow(font.name) }));
+      found.push(...more);
+      installedList.append(...more.map(({ row }) => row));
       filterFonts();
     }
     searching = undefined;
@@ -245,8 +245,8 @@ function closePicker(): void {
 }
 
 function filterFonts(): void {
-  const text = searchInput.value.trim();
-  const matches = found.filter(({ font }) => font.name.toLowerCase().includes(text.toLowerCase()));
+  const text = searchInput.value.trim().toLowerCase();
+  const matches = found.filter(({ font }) => font.name.toLowerCase().includes(text));
   const shown = new Set(fixedWidthBox.checked ? matches.filter(({ font }) => font.fixedWidth) : matches);
   for (const entry of found) entry.row.hidden = !shown.has(entry);
   installedList.hidden = shown.size === 0;
@@ -254,8 +254,9 @@ function filterFonts(): void {
   // While fonts are still being added, a match can follow.
   let help = "";
   if (shown.size === 0 && !searching) {
-    help = matches.length > 0 ? "No fixed-width font has this name. Turn off the option above to see others."
-      : "No installed font has this name. Install the font on this computer first, then add it here.";
+    const added = rendered?.fonts.some((name) => name.toLowerCase().includes(text));
+    if (matches.length > 0) help = `${added ? "Already in your list." : "No fixed-width font has this name."} Turn off the option above to see others.`;
+    else help = added ? "Already in your list." : "No installed font has this name. Install the font on this computer first, then add it here.";
   }
   // Screen readers would read the same text again after every letter.
   if (installedNote.textContent !== help) installedNote.textContent = help;

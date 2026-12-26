@@ -117,7 +117,8 @@ try {
   await takeFile("dracula");
   await takeRepository("dracula");
   await popup.locator("#add-font").click();
-  await popup.locator("#installed").getByText(FONTS[0], { exact: true }).waitFor();
+  // Without the fonts that were added above. Consolas is part of Windows.
+  await popup.locator("#installed").getByText("Consolas", { exact: true }).waitFor();
   await takePopup("popup-add-font");
 } finally {
   await context.close();
