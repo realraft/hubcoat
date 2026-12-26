@@ -94,7 +94,7 @@ test("Primer is for both modes, and the setting is grayed out without a theme", 
   // It is in use already, but only in this mode.
   await githubColors(popup).click();
   await expect(markedFor(popup, "dark")).toHaveCount(0);
-  await expect(setting(popup)).toBeDisabled();
+  await expect(setting(popup)).toBeEnabled();
   await expect(setting(popup)).toBeChecked();
   await popup.emulateMedia({ colorScheme: "dark" });
   await expect.poll(() => popupColor(popup)).toBe(GITHUB_DARK);
@@ -103,6 +103,12 @@ test("Primer is for both modes, and the setting is grayed out without a theme", 
   await theme(popup, "Catppuccin Mocha").click();
   await expect(setting(popup)).toBeEnabled();
   await expect(markedFor(popup, "dark")).toHaveText("Catppuccin Mocha");
+
+  // It can always be turned off, but turning it on would do nothing without a theme.
+  await githubColors(popup).click();
+  await setting(popup).uncheck();
+  await expect(setting(popup)).toBeDisabled();
+  await expect(setting(popup)).not.toBeChecked();
 });
 
 test("opens in the colors for the current mode, without showing the others first", async ({ context, popup }) => {

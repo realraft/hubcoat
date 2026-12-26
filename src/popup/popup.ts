@@ -251,8 +251,8 @@ function render(state: State): void {
     })),
   );
   followSystemBox.checked = followSystem;
-  // It would have no effect.
-  followSystemBox.disabled = !lightId && !darkId;
+  // It would have no effect. It can always be turned off, though.
+  followSystemBox.disabled = !lightId && !darkId && !followSystem;
   element("no-fonts").hidden = fonts.length > 0;
   fontList.replaceChildren(
     githubFontRow(font.family === ""),
