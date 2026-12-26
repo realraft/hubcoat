@@ -121,18 +121,19 @@ test("a screen reader finds one thing in each row to choose it, and one to remov
       const text = [role, name, description].map((part) => part?.value).filter(Boolean).join(" ");
       return [...(ignored ? [] : [text]), ...childIds.flatMap(inside)];
     };
-    return inside(nodes.find(({ role }) => role?.value === "list")!.nodeId).slice(1);
+    return inside(nodes.find(({ role, name }) => role?.value === "group" && !name?.value.endsWith("options"))!.nodeId).slice(1);
   };
-  const row = (label: string) => ["listitem", `button ${label}`, `button Remove ${label.split(",")[0]}`];
+  const row = (label: string) => [`button ${label}`, `button Remove ${label.split(",")[0]}`];
 
-  await expect.poll(async () => (await inList()).slice(0, 8)).toEqual(["listitem", "button Primer, GitHub default", ...row("Catppuccin Frappé, Dark"), ...row("Catppuccin Latte, Used in light mode, Light")]);
+  await expect.poll(async () => (await inList()).slice(0, 5)).toEqual(["button Primer, GitHub default", ...row("Catppuccin Frappé, Dark"), ...row("Catppuccin Latte, Used in light mode, Light")]);
   await popup.getByRole("tab", { name: "File icons" }).click();
-  expect((await inList()).slice(0, 5)).toEqual(["listitem", "button Octicons, GitHub default", ...row("Catppuccin Frappé")]);
+  expect((await inList()).slice(0, 3)).toEqual(["button Octicons, GitHub default", ...row("Catppuccin Frappé")]);
   await popup.getByRole("tab", { name: "Code fonts" }).click();
-  expect((await inList()).slice(2, 5)).toEqual(row("Arial"));
+  expect((await inList()).slice(-2)).toEqual([expect.stringMatching(/^button Georgia/), "button Remove Georgia"]);
   await popup.getByRole("button", { name: "Add font…" }).click();
-  await expect(popup.locator("#installed li:not([hidden])")).toHaveCount(2);
-  expect(await inList()).toEqual(["listitem", "button Consolas", "listitem", "button Courier New"]);
+  await popup.getByRole("checkbox", { name: "Only show fixed-width fonts" }).uncheck();
+  await expect(popup.locator("#installed li:not([hidden])")).toHaveCount(FONTS.length);
+  expect(await inList()).toEqual(FONTS.map((name) => `button ${name}`));
 });
 
 test("the focus stays in the list when an item is removed, or a change cannot be saved", async ({ popup }) => {

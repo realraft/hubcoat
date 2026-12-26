@@ -21,7 +21,7 @@ test("explains what to do before anything is imported", async ({ popup }) => {
 
 test("imports a package, lists its themes and activates the first", async ({ popup }) => {
   await file(popup).setInputFiles(fixtureFile("catppuccin"));
-  await expect(popup.getByRole("listitem")).toHaveText([/GitHub default/, /Frappé.*Dark/, /Latte.*Light/, /Macchiato.*Dark/, /Mocha.*Dark/]);
+  await expect(popup.locator("#themes li")).toHaveText([/GitHub default/, /Frappé.*Dark/, /Latte.*Light/, /Macchiato.*Dark/, /Mocha.*Dark/]);
   await expect(importButton(popup)).toBeEnabled();
   await expect(status(popup)).toBeEmpty();
   await expectInUse(theme(popup, "Mocha"));
@@ -54,9 +54,9 @@ test("GitHub's own colors are listed once, first, and previewed as the user's Gi
   await file(popup).setInputFiles(fixtureFile("catppuccin"));
   await theme(popup, "Latte").click();
   await expect.poll(() => background(popup, "html")).toBe(LATTE_PAGE);
-  await expect(popup.getByRole("listitem").first()).toHaveText("Primer GitHub default");
-  await expect(popup.getByRole("listitem").filter({ hasText: "GitHub default" })).toHaveCount(1);
-  await expect(popup.getByRole("listitem").first().getByRole("button")).toHaveCount(1);
+  await expect(popup.locator("#themes li").first()).toHaveText("Primer GitHub default");
+  await expect(popup.locator("#themes li").filter({ hasText: "GitHub default" })).toHaveCount(1);
+  await expect(popup.locator("#themes li").first().getByRole("button")).toHaveCount(1);
 
   const menuBars = { [GITHUB_LIGHT]: "rgb(246, 248, 250)", [GITHUB_DARK]: "rgb(1, 4, 9)" };
   for (const [mode, colorScheme, color] of [
@@ -137,7 +137,7 @@ test("sorts themes by name, whatever order they were imported in", async ({ popu
     await file(popup).setInputFiles(json(`${name}.json`, { name, colors: { "editor.background": "#ffffff" } }));
     await expect(theme(popup, name)).toBeVisible();
   }
-  await expect(popup.getByRole("listitem").locator(".name")).toHaveText(["Primer", "Ábaco", "Theme 9", "Theme 10", "zebra"]);
+  await expect(popup.locator("#themes li").locator(".name")).toHaveText(["Primer", "Ábaco", "Theme 9", "Theme 10", "zebra"]);
   await expectInUse(theme(popup, "Theme 10"));
 });
 
@@ -312,7 +312,7 @@ test("can be used with only the keyboard", async ({ popup }) => {
   const press = (key: string) => popup.keyboard.press(key);
   const focused = () => popup.evaluate(() => {
     const active = document.activeElement!;
-    return active.getAttribute("aria-label") ?? (active.getAttribute("title") || active.textContent);
+    return active.getAttribute("aria-label") ?? active.textContent;
   });
 
   // Set up well before the key press, because Playwright needs a moment to start intercepting.
@@ -388,7 +388,7 @@ test("every control has a name", async ({ popup }) => {
   const controls = await popup.locator("input:visible, button:visible").all();
   expect(controls).toHaveLength(14);
   for (const control of controls) await expect(control).toHaveAccessibleName(/\w/);
-  await expect(popup.getByRole("list", { name: "Themes" })).toBeVisible();
+  await expect(popup.getByRole("group", { name: "Themes" })).toBeVisible();
   await expect(popup.getByRole("button", { name: "Remove Catppuccin Latte" })).toBeVisible();
 });
 

@@ -236,7 +236,7 @@ test("can be used with only the keyboard, and every control has a name", async (
   expect(controls).toHaveLength(11);
   for (const control of controls) await expect(control).toHaveAccessibleName(/\w/);
   await expect(githubIcons(popup)).toHaveAccessibleName("Octicons, GitHub default");
-  await expect(popup.getByRole("list", { name: "File icons" })).toBeVisible();
+  await expect(popup.getByRole("group", { name: "File icons" })).toBeVisible();
 });
 
 test("themes and icons are independent, and both stay after the browser restarts", async ({}, testInfo) => {

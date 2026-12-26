@@ -279,9 +279,7 @@ function installedRow(name: string): HTMLElement {
     await run(() => addFont(storage, name));
     fontList.querySelector<HTMLElement>("[aria-current=true]")?.focus();
   });
-  const row = create("li");
-  row.append(use);
-  return row;
+  return listRow(use);
 }
 
 async function importFrom(file: File): Promise<void> {
@@ -571,9 +569,13 @@ function row({ id, content, selected, clickable, later, select, removal }: Row):
     if (!later) for (const other of use.closest("ul")!.querySelectorAll(".use")) other.ariaCurrent = String(other === use);
     void run(select);
   });
-  const item = create("li");
-  item.append(use);
-  if (removal) item.append(removeButton(id, removal));
+  return listRow(use, ...(removal ? [removeButton(id, removal)] : []));
+}
+
+/** Screen readers would stop at the row itself as well, before the buttons in it. */
+function listRow(...buttons: HTMLElement[]): HTMLElement {
+  const item = create("li", { role: "none" });
+  item.append(...buttons);
   return item;
 }
 
@@ -588,7 +590,8 @@ function useButton(content: HTMLElement[], properties: Partial<HTMLButtonElement
 }
 
 function removeButton(rowId: string, { name, remove }: NonNullable<Row["removal"]>): HTMLElement {
-  const button = create("button", { type: "button", className: "icon-button remove", id: `remove-${rowId}`, tabIndex: -1, title: `Remove ${name}` });
+  const button = create("button", { type: "button", className: "icon-button remove", id: `remove-${rowId}`, tabIndex: -1, ariaLabel: `Remove ${name}` });
+  // The tooltip is on the cross, because screen readers would read one on the button after its name.
   button.append(cross());
   // Focus moves on to the next row, which would be removed as well.
   button.addEventListener("keydown", (event) => {
