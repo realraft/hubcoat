@@ -25,7 +25,7 @@ test("contains only validated colors and fixed text", async () => {
       tokenColors: [{ scope: ["comment", evil], settings: { foreground: "#123456", fontStyle: `italic ${evil}` } }],
     }),
   );
-  const value = /^(#[\da-f]{6}([\da-f]{2})?|var\(--hubcoat-button-fgColor, #[\da-f]{6}\)|none|light|dark|italic|bold|underline|line-through|underline line-through|(var\(--borderWidth-default\) solid |var\(--focus-outline-width\) solid )?var\(--[\w-]+\))$/;
+  const value = /^(#[\da-f]{6}([\da-f]{2})?|var\(--hubcoat-button-fgColor, #[\da-f]{6}\)|none|inherit|light|dark|italic|bold|underline|line-through|underline line-through|(var\(--borderWidth-default\) solid |var\(--focus-outline-width\) solid )?var\(--[\w-]+\))$/;
   for (const theme of [imported[0]!.theme, ...themes]) {
     // A font that cannot be a name is left out, even if it was saved somehow.
     expect(buildCss(theme, { ...NO_FONT, family: evil })).toBe(buildCss(theme));

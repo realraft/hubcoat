@@ -49,6 +49,21 @@ This works for every other theme too, and includes your own color changes.
 
 **To update a theme,** import its newer version. It replaces the old one.
 
+### Switch between a light and a dark theme
+
+Turn on **Switch with my system's light and dark mode** below the list to use two themes, as VS Code can too:
+
+- Click a light theme to use it in light mode. A sun appears beside it.
+- Click a dark theme to use it in dark mode. A moon appears beside it.
+
+The highlighted theme is the one that shows right now. When your system changes, so do open GitHub tabs. GitHub's own light or dark setting makes no difference.
+
+If you choose only one theme, GitHub has its own colors in the other mode. **Primer** brings them back in both modes. When you turn the setting off, the theme that shows at that moment stays.
+
+If the theme does not change with your system, look for a light or dark setting in your browser. In Edge, it is **Overall appearance** under `edge://settings/appearance`. It comes before your system's.
+
+### Previews
+
 Each theme's preview is like a tiny GitHub page. The menu bar is on top. Below it is the page color, with dots that are always in the same order:
 
 1. Text
@@ -109,6 +124,7 @@ Only installed fonts can be used, so a font has to be installed on every compute
 - **Faint interface text is strengthened.** GitHub has far more secondary text than VS Code, such as dates and commit messages. Where that text, a link, a status or a label is hard to read, hubcoat adjusts its color or the color behind it just enough. Code and the page's main text always keep the theme's exact colors.
 - **Main buttons use the theme's green.** Statuses use its green, red, and purple or magenta, so that they keep their meaning.
 - **GitHub's themes for color blindness still count.** If you have chosen one in GitHub's appearance settings, the theme's blue stands for green, and its orange for red where red is hard to see.
+- **Logs of GitHub Actions use the theme's terminal colors.** Text that would be hard to read is strengthened, as in VS Code's terminal. On a colored background it is black or white.
 - **Issue labels keep their own colors,** because each repository chooses them.
 - **Strongly colored borders are toned down,** because GitHub draws many more borders than VS Code.
 - **Some icons stay GitHub's,** such as those of submodules and of links to other files.
@@ -122,7 +138,7 @@ Only installed fonts can be used, so a font has to be installed on every compute
 All of this stays in your browser:
 
 - the themes and icon packs you import, and the names of the fonts you add
-- which theme, icon pack, font and settings are in use
+- which themes, icon pack, font and settings are in use
 - whether your GitHub is light or dark, so that the popup can match it
 
 It asks the browser for the names of your installed fonts only to list them when you add one.

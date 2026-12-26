@@ -22,6 +22,12 @@
         <div role="tabpanel" id="themes-panel" class="view" aria-labelledby="themes-tab">
           <div class="list"><ul id="themes" aria-label="Themes"></ul></div>
           <p id="no-themes" class="help" hidden>Import a VS Code theme to use it on GitHub: a .vsix package or a .json theme file.</p>
+          <div class="options" role="group" aria-label="Theme options">
+            <label class="check">
+              <input type="checkbox" id="follow-system" disabled />
+              Switch with my system's light and dark mode
+            </label>
+          </div>
         </div>
         <div role="tabpanel" id="icons-panel" class="view" aria-labelledby="icons-tab" hidden>
           <div class="list"><ul id="icon-packs" aria-label="File icons"></ul></div>
@@ -102,6 +108,12 @@
     </template>
     <template id="octicon-file-diff">
       <svg class="octicon" viewBox="0 0 16 16" width="16" height="16"><path d="M1 1.75C1 .784 1.784 0 2.75 0h7.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16H2.75A1.75 1.75 0 0 1 1 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25V4.664a.25.25 0 0 0-.073-.177l-2.914-2.914a.25.25 0 0 0-.177-.073ZM8 3.25a.75.75 0 0 1 .75.75v1.5h1.5a.75.75 0 0 1 0 1.5h-1.5v1.5a.75.75 0 0 1-1.5 0V7h-1.5a.75.75 0 0 1 0-1.5h1.5V4A.75.75 0 0 1 8 3.25Zm-3 8a.75.75 0 0 1 .75-.75h4.5a.75.75 0 0 1 0 1.5h-4.5a.75.75 0 0 1-.75-.75Z" /></svg>
+    </template>
+    <template id="sun">
+      <svg viewBox="0 0 16 16" width="16" height="16" role="img"><title>Used in light mode</title><path d="M5 8a3 3 0 1 0 6 0 3 3 0 1 0-6 0M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1.1 1.1M11.9 11.9 13 13M13 3l-1.1 1.1M4.1 11.9 3 13" /></svg>
+    </template>
+    <template id="moon">
+      <svg viewBox="0 0 16 16" width="16" height="16" role="img"><title>Used in dark mode</title><path d="M13.5 9.5A6 6 0 0 1 6.5 2.5a6 6 0 1 0 7 7Z" /></svg>
     </template>
     <template id="cross">
       <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7" /></svg>

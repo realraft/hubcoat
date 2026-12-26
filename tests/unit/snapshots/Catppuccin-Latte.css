@@ -459,6 +459,94 @@
   --codeMirror-syntax-fgColor-string: #40a02b !important;
   --codeMirror-syntax-fgColor-support: #fe640b !important;
   --codeMirror-syntax-fgColor-variable: #e64553 !important;
+  --color-ansi-black: #5c5f77 !important;
+  --color-ansi-black-bright: #66697e !important;
+  --color-ansi-red: #d20f39 !important;
+  --color-ansi-red-bright: #d3273b !important;
+  --color-ansi-green: #307820 !important;
+  --color-ansi-green-bright: #337a2b !important;
+  --color-ansi-yellow: #915c13 !important;
+  --color-ansi-yellow-bright: #8f601b !important;
+  --color-ansi-blue: #1c61e9 !important;
+  --color-ansi-blue-bright: #3e63e5 !important;
+  --color-ansi-magenta: #984d84 !important;
+  --color-ansi-magenta-bright: #985082 !important;
+  --color-ansi-cyan: #12757a !important;
+  --color-ansi-cyan-bright: #22777e !important;
+  --color-ansi-white: #676a72 !important;
+  --color-ansi-white-bright: #676970 !important;
+  --color-ansi-gray: #66697e !important;
+}
+:root .ansibg-b {
+  background-color: #5c5f77 !important;
+  color: #ffffff !important;
+}
+:root .ansibg-b-br {
+  background-color: #6c6f85 !important;
+  color: #ffffff !important;
+}
+:root .ansibg-r {
+  background-color: #d20f39 !important;
+  color: #ffffff !important;
+}
+:root .ansibg-r-br {
+  background-color: #de293e !important;
+  color: #ffffff !important;
+}
+:root .ansibg-g {
+  background-color: #40a02b !important;
+  color: #000000 !important;
+}
+:root .ansibg-g-br {
+  background-color: #49af3d !important;
+  color: #000000 !important;
+}
+:root .ansibg-y {
+  background-color: #df8e1d !important;
+  color: #000000 !important;
+}
+:root .ansibg-y-br {
+  background-color: #eea02d !important;
+  color: #000000 !important;
+}
+:root .ansibg-bl {
+  background-color: #1e66f5 !important;
+  color: #ffffff !important;
+}
+:root .ansibg-bl-br {
+  background-color: #456eff !important;
+  color: #000000 !important;
+}
+:root .ansibg-m {
+  background-color: #ea76cb !important;
+  color: #000000 !important;
+}
+:root .ansibg-m-br {
+  background-color: #fe85d8 !important;
+  color: #000000 !important;
+}
+:root .ansibg-c {
+  background-color: #179299 !important;
+  color: #000000 !important;
+}
+:root .ansibg-c-br {
+  background-color: #2d9fa8 !important;
+  color: #000000 !important;
+}
+:root .ansibg-w {
+  background-color: #acb0be !important;
+  color: #000000 !important;
+}
+:root .ansibg-w-br {
+  background-color: #bcc0cc !important;
+  color: #000000 !important;
+}
+:root .ansibg-gr {
+  background-color: #6c6f85 !important;
+  color: #ffffff !important;
+}
+:root [class*="ansibg-"] [class*="ansifg-"]:not([class*="ansibg-"]) {
+  color: inherit !important;
 }
 :root:is([data-hubcoat-github-mode=light][data-light-theme*=colorblind], [data-hubcoat-github-mode=dark][data-dark-theme*=colorblind], [data-hubcoat-github-mode=auto]:is([data-light-theme*=colorblind], [data-dark-theme*=colorblind])), :root:is([data-hubcoat-github-mode=light][data-light-theme*=colorblind], [data-hubcoat-github-mode=dark][data-dark-theme*=colorblind], [data-hubcoat-github-mode=auto]:is([data-light-theme*=colorblind], [data-dark-theme*=colorblind])) [data-color-mode] {
   --fgColor-success: #1b5cdc !important;
@@ -530,6 +618,26 @@
   --diffBlob-hunkNum-bgColor-rest: var(--controlTrack-bgColor-rest) !important;
   --diffBlob-hunkNum-bgColor-hover: var(--controlTrack-bgColor-active) !important;
   --diffBlob-hunkNum-fgColor-hover: var(--fgColor-default) !important;
+  --color-ansi-red: #b14608 !important;
+  --color-ansi-red-bright: #b14608 !important;
+  --color-ansi-green: #1c61e9 !important;
+  --color-ansi-green-bright: #1c61e9 !important;
+}
+:root:is([data-hubcoat-github-mode=light][data-light-theme*=colorblind], [data-hubcoat-github-mode=dark][data-dark-theme*=colorblind], [data-hubcoat-github-mode=auto]:is([data-light-theme*=colorblind], [data-dark-theme*=colorblind])) .ansibg-r {
+  background-color: #fe640b !important;
+  color: #000000 !important;
+}
+:root:is([data-hubcoat-github-mode=light][data-light-theme*=colorblind], [data-hubcoat-github-mode=dark][data-dark-theme*=colorblind], [data-hubcoat-github-mode=auto]:is([data-light-theme*=colorblind], [data-dark-theme*=colorblind])) .ansibg-r-br {
+  background-color: #fe640b !important;
+  color: #000000 !important;
+}
+:root:is([data-hubcoat-github-mode=light][data-light-theme*=colorblind], [data-hubcoat-github-mode=dark][data-dark-theme*=colorblind], [data-hubcoat-github-mode=auto]:is([data-light-theme*=colorblind], [data-dark-theme*=colorblind])) .ansibg-g {
+  background-color: #1e66f5 !important;
+  color: #ffffff !important;
+}
+:root:is([data-hubcoat-github-mode=light][data-light-theme*=colorblind], [data-hubcoat-github-mode=dark][data-dark-theme*=colorblind], [data-hubcoat-github-mode=auto]:is([data-light-theme*=colorblind], [data-dark-theme*=colorblind])) .ansibg-g-br {
+  background-color: #1e66f5 !important;
+  color: #ffffff !important;
 }
 :root:is([data-hubcoat-github-mode=light][data-light-theme*=colorblind], [data-hubcoat-github-mode=dark][data-dark-theme*=colorblind], [data-hubcoat-github-mode=auto]:is([data-light-theme*=colorblind], [data-dark-theme*=colorblind])) #repos-file-tree-sidebar, :root:is([data-hubcoat-github-mode=light][data-light-theme*=colorblind], [data-hubcoat-github-mode=dark][data-dark-theme*=colorblind], [data-hubcoat-github-mode=auto]:is([data-light-theme*=colorblind], [data-dark-theme*=colorblind])) #diff-comparison-viewer-container [class*="PageLayout-PaneWrapper"]:not([data-position="end"]), :root:is([data-hubcoat-github-mode=light][data-light-theme*=colorblind], [data-hubcoat-github-mode=dark][data-dark-theme*=colorblind], [data-hubcoat-github-mode=auto]:is([data-light-theme*=colorblind], [data-dark-theme*=colorblind])) file-tree, :root:is([data-hubcoat-github-mode=light][data-light-theme*=colorblind], [data-hubcoat-github-mode=dark][data-dark-theme*=colorblind], [data-hubcoat-github-mode=auto]:is([data-light-theme*=colorblind], [data-dark-theme*=colorblind])) [class*="PageLayout-PaneWrapper"]:has(#diff_file_tree), :root:is([data-hubcoat-github-mode=light][data-light-theme*=colorblind], [data-hubcoat-github-mode=dark][data-dark-theme*=colorblind], [data-hubcoat-github-mode=auto]:is([data-light-theme*=colorblind], [data-dark-theme*=colorblind])) .feed-left-sidebar {
   --fgColor-accent: #1b5cdc !important;
@@ -578,6 +686,16 @@
   --diffBlob-hunkNum-bgColor-rest: var(--controlTrack-bgColor-rest) !important;
   --diffBlob-hunkNum-bgColor-hover: var(--controlTrack-bgColor-active) !important;
   --diffBlob-hunkNum-fgColor-hover: var(--fgColor-default) !important;
+  --color-ansi-green: #1c61e9 !important;
+  --color-ansi-green-bright: #1c61e9 !important;
+}
+:root:is([data-hubcoat-github-mode=light][data-light-theme*=tritanopia], [data-hubcoat-github-mode=dark][data-dark-theme*=tritanopia], [data-hubcoat-github-mode=auto]:is([data-light-theme*=tritanopia], [data-dark-theme*=tritanopia])) .ansibg-g {
+  background-color: #1e66f5 !important;
+  color: #ffffff !important;
+}
+:root:is([data-hubcoat-github-mode=light][data-light-theme*=tritanopia], [data-hubcoat-github-mode=dark][data-dark-theme*=tritanopia], [data-hubcoat-github-mode=auto]:is([data-light-theme*=tritanopia], [data-dark-theme*=tritanopia])) .ansibg-g-br {
+  background-color: #1e66f5 !important;
+  color: #ffffff !important;
 }
 :root:is([data-hubcoat-github-mode=light][data-light-theme*=tritanopia], [data-hubcoat-github-mode=dark][data-dark-theme*=tritanopia], [data-hubcoat-github-mode=auto]:is([data-light-theme*=tritanopia], [data-dark-theme*=tritanopia])) #repos-file-tree-sidebar, :root:is([data-hubcoat-github-mode=light][data-light-theme*=tritanopia], [data-hubcoat-github-mode=dark][data-dark-theme*=tritanopia], [data-hubcoat-github-mode=auto]:is([data-light-theme*=tritanopia], [data-dark-theme*=tritanopia])) #diff-comparison-viewer-container [class*="PageLayout-PaneWrapper"]:not([data-position="end"]), :root:is([data-hubcoat-github-mode=light][data-light-theme*=tritanopia], [data-hubcoat-github-mode=dark][data-dark-theme*=tritanopia], [data-hubcoat-github-mode=auto]:is([data-light-theme*=tritanopia], [data-dark-theme*=tritanopia])) file-tree, :root:is([data-hubcoat-github-mode=light][data-light-theme*=tritanopia], [data-hubcoat-github-mode=dark][data-dark-theme*=tritanopia], [data-hubcoat-github-mode=auto]:is([data-light-theme*=tritanopia], [data-dark-theme*=tritanopia])) [class*="PageLayout-PaneWrapper"]:has(#diff_file_tree), :root:is([data-hubcoat-github-mode=light][data-light-theme*=tritanopia], [data-hubcoat-github-mode=dark][data-dark-theme*=tritanopia], [data-hubcoat-github-mode=auto]:is([data-light-theme*=tritanopia], [data-dark-theme*=tritanopia])) .feed-left-sidebar {
   --fgColor-accent: #1b5cdc !important;

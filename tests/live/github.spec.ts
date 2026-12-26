@@ -43,8 +43,8 @@ for (const [fixture, label] of THEMES) {
   }
 }
 
-/** Meant to keep their own colors: black, white, avatars, shadows, labels, charts and terminal output. */
-const LEFT_TO_GITHUB = /^--(fgColor-(black|white)|bgColor-(black|white)|avatar|shadow|label|display|data|contribution|(color-)?ansi)/;
+/** Meant to keep their own colors: black, white, avatars, shadows, labels and charts. The theme's terminal colors replace the last ones where they are used. */
+const LEFT_TO_GITHUB = /^--(fgColor-(black|white)|bgColor-(black|white)|avatar|shadow|label|display|data|contribution|ansi)/;
 
 /** Compares with all of GitHub's themes, which it lists on every page, including the ones it has not loaded. */
 async function compareVariables(page: Page, css: string) {

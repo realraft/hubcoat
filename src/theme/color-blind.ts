@@ -1,5 +1,5 @@
 import { contrast, hue, saturation } from "./color";
-import { pageVariables, sideBarColors, syntaxStyles, type Variables } from "./github";
+import { type LogColor, logColors, pageVariables, sideBarColors, syntaxStyles, type Variables } from "./github";
 import { type Palette, withStatusColors } from "./palette";
 import type { Theme, ThemeType } from "./types";
 
@@ -36,6 +36,15 @@ function colorBlindPalette(theme: Theme, palette: Palette, name: ColorBlindTheme
 /** The side bar has its own versions of the status colors, so they have to be replaced there too. */
 export function colorBlindSideBar(theme: Theme, palette: Palette, name: ColorBlindTheme): Variables {
   return sideBarColors(colorBlindPalette(theme, palette, name));
+}
+
+/** The colors in logs that GitHub replaces in these themes. */
+export function colorBlindLogColors(theme: Theme, palette: Palette, name: ColorBlindTheme): LogColor[] {
+  const { green, red } = colorBlindPalette(theme, palette, name);
+  return logColors(theme, palette).flatMap((each) => {
+    if (each.name.includes("green")) return { ...each, color: green };
+    return each.name.includes("red") && name === "colorblind" ? { ...each, color: red } : [];
+  });
 }
 
 /** The page's variables that differ from the usual ones. */

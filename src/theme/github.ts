@@ -5,10 +5,11 @@
  * GitHub's other color variables refer to the ones set here, so they do not need to be listed. That
  * has to hold for all of GitHub's themes: some use a fixed color where others use a reference.
  */
-import { contrast, enough, mix, readable, readableOn, withAlpha } from "./color";
+import { contrast, enough, flatten, isTransparent, mix, parseHex, readable, readableOn, withAlpha } from "./color";
+import { defaultVariables } from "./defaults";
 import type { Palette } from "./palette";
 import { findTokenStyle } from "./syntax";
-import type { TokenRule } from "./types";
+import type { Theme, TokenRule } from "./types";
 
 export type Variables = Record<string, string>;
 
@@ -82,7 +83,7 @@ export function pageVariables(p: Palette): Variables {
   // GitHub has far more secondary text than VS Code. It always stays fainter than the page's text.
   const mutedText = readable(p.mutedText, surfaces, enough(p.text, p.page), p.text);
   const tint = (color: string, text = color, most = 0.15) => mix(p.page, color, tintShare(p.page, color, [text, link, mutedText, p.text], most));
-  const control = contrast(p.text, p.control) >= enough(p.text, p.page) ? p.control : mix(p.page, p.text, 0.08);
+  const control = contrast(p.text, mix(p.control, p.text, 0.14)) >= enough(p.text, p.page) ? p.control : mix(p.page, p.text, 0.08);
   const neutral = tintShare(p.page, p.text, [link, mutedText], 0.12);
   const mutedBorder = (color: string) => withAlpha(color, 0.4);
   // Text on these is the same color as on the status colors, so they must suit it too.
@@ -165,8 +166,8 @@ export function pageVariables(p: Palette): Variables {
 
     // GitHub has the page's text on these, so they cannot always be like the theme's buttons.
     "--control-bgColor-rest": control,
-    "--control-bgColor-hover": mix(control, p.text, 0.08),
-    "--control-bgColor-active": mix(control, p.text, 0.14),
+    "--control-bgColor-hover": behind(mix(control, p.text, 0.08), p.text, p),
+    "--control-bgColor-active": behind(mix(control, p.text, 0.14), p.text, p),
     "--control-fgColor-rest": p.text,
     "--button-default-bgColor-rest": p.control,
     "--button-default-bgColor-hover": mix(p.control, p.controlText, 0.08),
@@ -393,6 +394,46 @@ function variablesFixedBySomeThemes(p: Palette, { link, red, mutedText }: Readab
     "--buttonKeybindingHint-danger-borderColor-hover": withAlpha(onRed, 0.1),
   };
 }
+
+/** One of the colors that programs can use in the logs of GitHub Actions. */
+export interface LogColor {
+  /** GitHub's variable for it. */
+  name: string;
+  /** GitHub's class for a background in it. */
+  background: string;
+  color: string;
+}
+
+/** GitHub's short names for them in its classes. */
+const LOG_COLORS = { black: "b", red: "r", green: "g", yellow: "y", blue: "bl", magenta: "m", cyan: "c", white: "w" };
+
+/** The theme's colors for a terminal, or GitHub's where the theme has none. */
+export function logColors({ colors, type }: Theme, { page }: Palette): LogColor[] {
+  const defaults = defaultVariables(type);
+  const find = (id: string, github: string) => {
+    const own = colors[id];
+    return own && !isTransparent(own) ? flatten(own, page) : parseHex(defaults[github])!;
+  };
+  return [
+    ...Object.entries(LOG_COLORS).flatMap(([name, short]) => {
+      const title = name[0]!.toUpperCase() + name.slice(1);
+      return [
+        { name: `--color-ansi-${name}`, background: `.ansibg-${short}`, color: find(`terminal.ansi${title}`, `--ansi-${name}`) },
+        { name: `--color-ansi-${name}-bright`, background: `.ansibg-${short}-br`, color: find(`terminal.ansiBright${title}`, `--ansi-${name}Bright`) },
+      ];
+    }),
+    // Terminals have no gray of its own: it is what they call bright black.
+    { name: "--color-ansi-gray", background: ".ansibg-gr", color: find("terminal.ansiBrightBlack", "--ansi-gray") },
+  ];
+}
+
+/** For text on the page. As in VS Code, it always stays readable, such as black in a dark theme. */
+export function logVariables(colors: LogColor[], { page }: Palette): Variables {
+  return Object.fromEntries(colors.map(({ name, color }) => [name, readable(color, [page])]));
+}
+
+/** Text that has a color of its own inside a colored background. */
+export const LOG_TEXT_ON_COLOR = '[class*="ansibg-"] [class*="ansifg-"]:not([class*="ansibg-"])';
 
 /** GitHub's own fonts for code, used when the chosen one is not installed. */
 export const GITHUB_CODE_FONTS = 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { colorBlindVariables } from "../../src/theme/color-blind";
 import { contrast, flatten } from "../../src/theme/color";
-import { buttonVariables, headerVariables, inputVariables, pageVariables, sideBarVariables, syntaxStyles } from "../../src/theme/github";
+import { buttonVariables, headerVariables, inputVariables, logColors, logVariables, pageVariables, sideBarVariables, syntaxStyles } from "../../src/theme/github";
 import { buildPalette } from "../../src/theme/palette";
 import type { Theme } from "../../src/theme/types";
 import { fixtureTheme, makeTheme } from "./helpers";
@@ -12,6 +12,7 @@ const INTERFACE = [
   "input.background", "input.foreground", "button.secondaryBackground", "button.secondaryForeground", "descriptionForeground",
   "textLink.foreground", "focusBorder", "terminal.ansiGreen", "terminal.ansiRed", "terminal.ansiMagenta", "terminal.ansiYellow",
 ];
+const TERMINAL = ["Black", "Blue", "Cyan", "White", "BrightBlack", "BrightRed", "BrightGreen", "BrightYellow", "BrightBlue", "BrightMagenta", "BrightCyan", "BrightWhite"].map((name) => `terminal.ansi${name}`);
 const DIFF = ["diffEditor.insertedLineBackground", "diffEditor.insertedTextBackground", "diffEditor.removedLineBackground", "diffEditor.removedTextBackground"];
 
 /** Always the same colors for the same number, so a failure can be repeated. */
@@ -21,7 +22,7 @@ function madeUpTheme(seed: number): Theme {
   let [page, text] = [color(), color()];
   while (contrast(page, text) < 6) [page, text] = [color(), color()];
   // Colors for diffs are drawn over code, so they are transparent.
-  const colors = Object.fromEntries([...INTERFACE.map((id) => [id, color()]), ...DIFF.map((id) => [id, `${color()}60`])]);
+  const colors = Object.fromEntries([...INTERFACE.map((id) => [id, color()]), ...DIFF.map((id) => [id, `${color()}60`]), ...TERMINAL.map((id) => [id, color()])]);
   const type = contrast(page, "#000000") > contrast(page, "#ffffff") ? "light" : "dark";
   return makeTheme({ ...colors, "editor.background": page, "editor.foreground": text }, type);
 }
@@ -55,6 +56,8 @@ describe.each(THEMES)("%s", (_, load) => {
     for (const part of ["Line", "Num", "Word"]) {
       for (const change of ["addition", "deletion"]) expectReadable(p.text, page[`--diffBlob-${change}${part}-bgColor`]!, 4.4);
     }
+    // The active one is also behind the names of opened steps in the logs of Actions.
+    for (const state of ["rest", "hover", "active"]) expectReadable(p.text, page[`--control-bgColor-${state}`]!);
     expectReadable(page["--button-default-fgColor-rest"]!, p.page);
     expectReadable(p.controlText, page["--button-default-bgColor-rest"]!);
     expectReadable(buttonVariables(p)["--button-star-iconColor"]!, p.control, 3);
@@ -62,6 +65,9 @@ describe.each(THEMES)("%s", (_, load) => {
     for (const area of [headerVariables(p), sideBarVariables(p)]) {
       for (const name of ["default", "muted"]) expectReadable(area[`--fgColor-${name}`]!, area["--bgColor-default"]!);
     }
+    const logText = Object.values(logVariables(logColors(theme, p), p));
+    expect(logText).toHaveLength(17);
+    for (const color of logText) expectReadable(color, p.page);
     for (const name of STATUSES) expectReadable(sideBarVariables(p)[`--fgColor-${name}`]!, p.side);
   });
 

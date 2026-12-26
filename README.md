@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/popup-themes.png" width="270" alt="The Themes tab, with a color preview beside each theme and Catppuccin Mocha in use">
+  <img src="docs/images/popup-themes.png" width="270" alt="The Themes tab, with a color preview beside each theme, Catppuccin Mocha in use, a sun and a moon beside the themes for light and dark mode, and the setting for switching between them">
   <img src="docs/images/popup-icons.png" width="270" alt="The File icons tab, with Material Icon Theme in use, two settings, and a preview of files in a repository and in a pull request">
   <img src="docs/images/popup-fonts.png" width="270" alt="The Code fonts tab, with Cascadia Code in use and a sample of code below">
 </p>
@@ -34,10 +34,11 @@
 ## What it does
 
 - **Uses your VS Code themes.** Import a `.vsix` package or a `.json` theme file, light or dark.
-- **Themes the whole page.** Menus, side bars, buttons, statuses, diffs and code all get the theme's colors.
+- **Themes the whole page.** Menus, side bars, buttons, statuses, diffs and code all get the theme's colors. The logs of GitHub Actions use its terminal colors.
 - **Shows your file icons.** Import a VS Code icon pack, and files and folders get its icons, with or without a theme. That includes special icons for folders such as `docs` and `src`. In pull requests, a sign beside each icon says whether the file was added, changed or deleted.
 - **Shows code in your font.** Pick any font installed on your computer, with or without a theme. Ligatures and inline code are optional.
 - **Switches in one click.** Each theme has a small color preview, and open GitHub tabs change without a reload.
+- **Follows light and dark mode.** If you like, one theme is used while your system is light and another while it is dark, as in VS Code.
 - **Respects color blindness settings.** If you use one of GitHub's themes for color blindness, added and removed lines stay easy to tell apart.
 
 ## Screenshots
