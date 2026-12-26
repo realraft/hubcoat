@@ -133,6 +133,29 @@ test("offers installed fixed-width fonts by name, each in its own font", async (
   await expectInUse(font(popup, SANS));
 });
 
+test("does not offer a font again that is in the list already, until it is removed", async ({ popup }) => {
+  await openFontTab(popup);
+  await add(popup, HACK);
+  await addButton(popup).click();
+  await expect(installed(popup)).toHaveText([CASCADIA]);
+  await search(popup).fill("hack");
+  await expect(installed(popup)).toHaveCount(0);
+  await expect(installedNote(popup)).toHaveText("Already in your list.");
+  await search(popup).fill("cascadia");
+  await expect(installedNote(popup)).toBeEmpty();
+  await installed(popup).click();
+
+  // Only the font without a fixed width is left.
+  await addButton(popup).click();
+  await expect(installedNote(popup)).toHaveText("Already in your list. Turn off the option above to see others.");
+  await onlyFixedWidth(popup).uncheck();
+  await expect(installed(popup)).toHaveText([SANS]);
+  await popup.getByRole("button", { name: "Back" }).click();
+  await popup.getByRole("button", { name: `Remove ${HACK}` }).click();
+  await addButton(popup).click();
+  await expect(installed(popup)).toHaveText([HACK]);
+});
+
 test("searches installed fonts, and says what to do when one is missing", async ({ popup }) => {
   await openFontTab(popup);
   await addButton(popup).click();
@@ -163,7 +186,7 @@ test("searches installed fonts, and says what to do when one is missing", async 
 
 test("a double click opens or closes the page for adding a font, and does nothing else", async ({ popup }) => {
   // A list as long as the page for adding a font.
-  const list = [CASCADIA, HACK, "Old 1", "Old 2", "Old 3", "Old 4"];
+  const list = Array.from({ length: 6 }, (_, index) => `Old ${index}`);
   await popup.evaluate((fonts) => chrome.storage.local.set({ state: { fonts } }), list);
   await popup.reload();
   await openFontTab(popup);
@@ -188,11 +211,12 @@ test("a double click opens or closes the page for adding a font, and does nothin
   await expect(addButton(popup)).toBeVisible();
   await click(spot, 2);
   await popup.waitForTimeout(200);
-  await expect(fonts(popup)).toHaveCount(list.length);
+  // The first click added a font, and the second one did not remove any.
+  await expect(fonts(popup)).toHaveCount(list.length + 1);
   // A click of its own does remove it.
   await popup.waitForTimeout(400);
   await click(spot, 1);
-  await expect(fonts(popup)).toHaveCount(list.length - 1);
+  await expect(fonts(popup)).toHaveCount(list.length);
 
   // The button to add a font, moved to where the first installed one comes up.
   const { x, y, height } = rows[0]!;
@@ -200,20 +224,12 @@ test("a double click opens or closes the page for adding a font, and does nothin
   const first = [x + 50, y + height / 2];
   const before = await fonts(popup).allTextContents();
   await click(first, 1);
-  await expect.poll(() => at(first)).toBe(CASCADIA);
+  await expect.poll(() => at(first)).toBe(HACK);
   await click(first, 2);
   await popup.waitForTimeout(200);
-  await expect(installed(popup)).toHaveCount(2);
+  await expect(installed(popup)).toHaveText([HACK]);
   await popup.getByRole("button", { name: "Back" }).click();
   await expect(fonts(popup)).toHaveText(before);
-});
-
-test("a font that is already in the list is used, and not listed twice", async ({ popup }) => {
-  await openFontTab(popup);
-  await add(popup, HACK);
-  await add(popup, CASCADIA);
-  await add(popup, HACK);
-  await expect(fonts(popup)).toHaveText([CASCADIA, HACK]);
 });
 
 test("ligatures can only be chosen for a font that has them, and stay as they were", async ({ popup }) => {
@@ -431,8 +447,8 @@ test("every control has a name", async ({ popup }) => {
   await expect(popup.getByRole("group", { name: "Code fonts" })).toBeVisible();
   await expect(popup.getByRole("group", { name: "Font options" })).toBeVisible();
   await addButton(popup).click();
-  await expect(installed(popup)).toHaveCount(2);
-  await named(5);
+  await expect(installed(popup)).toHaveCount(1);
+  await named(4);
   await expect(popup.getByRole("region", { name: "Add a code font" })).toBeVisible();
   await expect(search(popup)).toHaveAccessibleDescription("Only fonts installed on this computer can be used.");
 });
