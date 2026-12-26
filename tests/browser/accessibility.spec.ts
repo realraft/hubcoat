@@ -25,7 +25,7 @@ for (const [tab, id] of LISTS) {
     await popup.getByRole("tab", { name: tab }).click();
     const list = popup.locator(`#${id}`);
     const items = list.locator(".use");
-    await items.nth(2).click();
+    await untilRedrawn(popup, () => items.nth(2).click());
     await expectInUse(items.nth(2));
     await popup.getByRole("tab", { name: tab }).focus();
     const saved = () => popup.evaluate(() => chrome.storage.local.get());

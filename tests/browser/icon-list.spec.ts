@@ -98,6 +98,7 @@ test("the settings show what they change, beside what they do not change", async
   expect(new Set(icons).size).toBe(3);
 
   await choose(popup, fixtureFile("material-icons"));
+  await expect(packs(popup)).toHaveCount(1);
   await untilRedrawn(popup, () => pack(popup, "Material Icon Theme").click());
   await expectInUse(pack(popup, "Material Icon Theme"));
   expect(await inRepository()).toEqual(usual);

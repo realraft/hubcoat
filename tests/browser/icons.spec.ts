@@ -39,6 +39,8 @@ async function importIcons(popup: Page, pack: Record<string, unknown> = PACK, mo
   const imported = popup.locator("#icon-packs .use:not(#github-icons)");
   await imported.click();
   await expect(imported).toHaveAttribute("aria-current", "true");
+  // The click shows right away, but new pages only have the icons once it is saved.
+  await expect.poll(() => popup.evaluate(async () => (await chrome.storage.local.get("iconPackId")).iconPackId)).toBeTruthy();
 }
 
 /** The id inside the picture that each named row shows, or "GitHub" for GitHub's own icon. */
@@ -263,7 +265,11 @@ test("another pack, and a new version of the one in use, reach open pages", asyn
 
   await popup.getByRole("button", { name: "Remove Catppuccin Mocha" }).click();
   await expect.poll(pictures).toEqual(["none", "none"]);
-  for (const name of ["Frappé", "Latte", "Macchiato"]) await popup.getByRole("button", { name: `Remove Catppuccin ${name}` }).press("Enter");
+  for (const name of ["Frappé", "Latte", "Macchiato"]) {
+    const remove = popup.getByRole("button", { name: `Remove Catppuccin ${name}` });
+    await remove.press("Enter");
+    await expect(remove).toHaveCount(0);
+  }
   await importIcons(popup);
   await expect.poll(() => shown(page)).toEqual({ "README.md": "file", src: "src" });
   await importIcons(popup, { ...PACK, file: "dts" });
