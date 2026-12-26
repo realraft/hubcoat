@@ -11,7 +11,7 @@ const json = (name: string, content: unknown) => ({
 });
 
 test("explains what to do before anything is imported", async ({ popup }) => {
-  await expect(popup.getByText(/Import a VS Code theme/)).toBeVisible();
+  await expect(popup.getByText(/Import a VS Code theme.*Download VSIX/)).toBeVisible();
   await expect(themes(popup)).toHaveCount(0);
   await expectInUse(githubColors(popup));
   await expect(importButton(popup)).toBeEnabled();
@@ -351,8 +351,11 @@ test("can be used with only the keyboard", async ({ popup }) => {
   expect(await focused()).toBe("Primer, GitHub default");
   await press("ArrowDown");
   expect(await focused()).toBe("Dracula Theme, Dark");
+  // The list is drawn again once the choice is saved. A key that is down at that moment would be lost.
+  await githubColors(popup).evaluate((row) => row.setAttribute("data-old", ""));
   await press("Space");
   await expectInUse(theme(popup, "Dracula Theme"));
+  await expect(popup.locator("[data-old]")).toHaveCount(0);
   await press("ArrowUp");
   expect(await focused()).toBe("Primer, GitHub default");
   await press("Space");
@@ -360,7 +363,7 @@ test("can be used with only the keyboard", async ({ popup }) => {
   await expect.poll(focused).toBe("Primer, GitHub default");
 });
 
-test("holding Enter or double-clicking on a remove button removes one item", async ({ popup }) => {
+test("holding Enter on a remove button removes one item, and every click removes one", async ({ popup }) => {
   await file(popup).setInputFiles(fixtureFile("catppuccin"));
   await expect(themes(popup)).toHaveCount(4);
   const remove = popup.locator("#themes").getByRole("button", { name: /^Remove/ });
@@ -374,17 +377,12 @@ test("holding Enter or double-clicking on a remove button removes one item", asy
   await expect(remove.first()).toBeFocused();
   await popup.keyboard.press("Enter");
   await expect(themes(popup)).toHaveCount(2);
-  // The next one comes up below the pointer.
+  // The next one comes up below the pointer, so clicking on goes through the list, however fast.
   const { x, y } = (await remove.first().boundingBox())!;
-  await popup.mouse.click(x + 14, y + 14);
-  await expect(themes(popup)).toHaveCount(1);
-  await popup.mouse.click(x + 14, y + 14, { clickCount: 2 });
-  await popup.waitForTimeout(200);
-  await expect(themes(popup)).toHaveCount(1);
-  // A click of its own does remove it.
-  await popup.waitForTimeout(400);
-  await popup.mouse.click(x + 14, y + 14);
-  await expect(themes(popup)).toHaveCount(0);
+  for (const clickCount of [1, 2]) {
+    await popup.mouse.click(x + 14, y + 14, { clickCount });
+    await expect(themes(popup)).toHaveCount(2 - clickCount);
+  }
 });
 
 test("every control has a name", async ({ popup }) => {

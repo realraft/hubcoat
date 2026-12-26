@@ -306,7 +306,7 @@ li:has([aria-current="true"]) {
 }
 
 .note svg {
-  color: var(--fgColor-default);
+  color: var(--fgColor-accent);
 }
 
 .note path {
