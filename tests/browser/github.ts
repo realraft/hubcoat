@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { type BrowserContext, expect, type Locator, type Page } from "@playwright/test";
-import type { Applied } from "../../src/storage";
+import type { Applied, SavedApplied } from "../../src/storage";
 import { buildCss, CSS_VERSION } from "../../src/theme/css";
 import type { FontSettings } from "../../src/theme/font";
 import { importFile } from "../../src/theme/import";
@@ -105,7 +105,7 @@ export async function drawnFont(page: Page, selector: string): Promise<string> {
   return fonts.map((font) => font.familyName).join(", ");
 }
 
-export async function setApplied(popup: Page, applied: Applied | null): Promise<void> {
+export async function setApplied(popup: Page, applied: SavedApplied): Promise<void> {
   await popup.evaluate((value) => chrome.storage.local.set({ applied: value }), applied);
 }
 

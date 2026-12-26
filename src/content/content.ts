@@ -1,4 +1,4 @@
-import { APPLIED_KEY, type Applied, ICON_PACK_KEY, ICON_SETTINGS_KEY, iconsKey, loadIconPack, loadIconSettings, saveGitHubMode } from "../storage";
+import { APPLIED_KEY, ICON_PACK_KEY, ICON_SETTINGS_KEY, iconsKey, loadIconPack, loadIconSettings, type SavedApplied, saveGitHubMode } from "../storage";
 import { FIXED_MODE_SELECTOR, SIGNED_IN_SELECTOR } from "../theme/github";
 import { hideUntil } from "./cover";
 import { startIcons } from "./icons";
@@ -9,11 +9,11 @@ const storage = chrome.storage.local;
 const root = document.documentElement;
 
 const theming = startTheming(root, {
-  read: async () => (await storage.get(APPLIED_KEY))[APPLIED_KEY] as Applied | null | undefined,
+  read: async () => (await storage.get(APPLIED_KEY))[APPLIED_KEY] as SavedApplied,
   onChange: (listener) => {
     storage.onChanged.addListener((changes) => {
       const change = changes[APPLIED_KEY];
-      if (change) listener(change.newValue as Applied | null | undefined);
+      if (change) listener(change.newValue as SavedApplied);
     });
   },
 });

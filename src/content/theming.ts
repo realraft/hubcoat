@@ -1,17 +1,19 @@
-import type { Applied } from "../storage";
+import { type Applied, appliedIn, type SavedApplied } from "../storage";
 import { COLOR_MODE, GITHUB_MODE } from "./modes";
 
 export interface AppliedSource {
-  read(): Promise<Applied | null | undefined>;
-  onChange(listener: (applied: Applied | null | undefined) => void): void;
+  read(): Promise<SavedApplied>;
+  onChange(listener: (saved: SavedApplied) => void): void;
 }
 
 /**
  * Shows the active theme and code font on the page until it is closed. They are ready when they have been read and are shown.
- * The other result tells GitHub's own color mode, also while a theme overrides it.
+ * If the user has chosen that, the theme changes with the operating system. The other result tells GitHub's own color mode, also while a theme overrides it.
  */
 export function startTheming(root: HTMLElement, source: AppliedSource): { ready: Promise<void>; githubMode(): string | null } {
   const style = document.createElement("style");
+  const system = matchMedia("(prefers-color-scheme: dark)");
+  let saved: SavedApplied;
   let applied: Applied | null | undefined;
   let githubMode: string | null = null;
 
@@ -56,16 +58,25 @@ export function startTheming(root: HTMLElement, source: AppliedSource): { ready:
     else root.setAttribute(COLOR_MODE, githubMode);
   }
 
+  function applySaved(): void {
+    const next = appliedIn(system.matches ? "dark" : "light", saved);
+    if (next !== applied) apply(next);
+  }
+
   let changed = false;
   source.onChange((next) => {
     changed = true;
-    apply(next);
+    saved = next;
+    applySaved();
   });
+  system.addEventListener("change", applySaved);
   const ready = source
     .read()
-    .then((saved) => {
+    .then((read) => {
       // A change that arrived while reading is newer than what was read.
-      if (!changed) apply(saved);
+      if (changed) return;
+      saved = read;
+      applySaved();
     })
     .catch((error: unknown) => console.error("hubcoat could not read the active theme.", error));
 
