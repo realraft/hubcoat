@@ -42,8 +42,8 @@ function importThemeJson(text: string, fileName: string): ImportResult {
     theme.notes.push(`${includeNote(theme.include)} To get them all in one file, use the theme in VS Code and run its command “Generate Color Theme From Current Settings”.`);
   }
   const imported = toImportedTheme(theme, {
-    // Many files are called theme.json.
-    id: `file:${fileName}${theme.name ? `:${theme.name}` : ""}`,
+    // Many files are called theme.json. Browsers add a number to the name when a file is downloaded again.
+    id: theme.name ? `file:${fileName.replace(/ ?\(\d+\)(?=\.json$)/i, "")}:${theme.name}` : `file:${fileName}`,
     name: theme.name ?? fileName.replace(/\.json$/i, ""),
   });
   return { imported: [imported], iconPacks: [], failed: [] };
@@ -98,6 +98,7 @@ async function importPackage(bytes: Uint8Array<ArrayBuffer>): Promise<ImportResu
   };
 
   await readAll(themes, "Theme", async (path, label, entry) => {
+    if (/\.tmTheme$/i.test(path)) throw new ImportError("It is in the old .tmTheme format, which is not supported.");
     const theme = await readPackagedTheme(zip, path);
     result.imported.push(
       toImportedTheme(theme, {
