@@ -500,7 +500,7 @@ li :focus-visible {
   position: absolute;
 }
 
-/* A sign beside the title, with its text below the bar while the mouse or the focus is on it, or at once if something went wrong. Nothing else moves. */
+/* A sign beside the title, with its text below the bar while the mouse or the focus is on it. Nothing else moves. */
 #message {
   display: flex;
   /* The sign has empty space around it. This leaves room for system fonts in which the title is wider. */
@@ -519,14 +519,13 @@ li :focus-visible {
   animation: expire 10s forwards;
 }
 
-#warning.problem {
-  color: var(--menuBar-fgColor-danger);
-  animation: none;
-}
-
 /* Not the button itself, whose edges would move under the mouse. */
 #warning svg {
   animation: pulse 1.2s ease-in-out infinite;
+}
+
+#warning.problem {
+  color: var(--menuBar-fgColor-danger);
 }
 
 #warning path {
@@ -582,7 +581,7 @@ li :focus-visible {
   pointer-events: none;
 }
 
-#message:is(:hover, :focus-within, :has(.problem)) #status:not(:empty) {
+#message:is(:hover, :focus-within) #status:not(:empty) {
   opacity: 1;
   pointer-events: auto;
 }

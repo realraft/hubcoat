@@ -47,7 +47,6 @@ let latestChange = 0;
 
 interface Message {
   text: string;
-  /** Something could not be done at all. */
   problem?: boolean;
 }
 
@@ -155,12 +154,6 @@ document.addEventListener("click", (event) => {
   }
   lastClick = event;
   replacedBy = undefined;
-}, { capture: true });
-
-// The text of a problem covers a part of the list until then.
-document.addEventListener("click", ({ target }) => {
-  const sign = document.querySelector("#warning.problem");
-  if (sign && !sign.contains(target as Node)) showStatus([]);
 }, { capture: true });
 
 // In the same way, a held key would press the button that the focus moves on to.
@@ -522,7 +515,7 @@ function problems({ imported, iconPacks, failed }: ImportResult): Message[] {
       const values = skipped === 1 ? "1 unusable value was" : `${skipped} unusable values were`;
       messages.push({ text: `${theme.name}: ${values} skipped.` });
     }
-    for (const note of notes) messages.push({ text: `${theme.name}: ${note}` });
+    for (const note of notes) messages.push({ text: `${theme.name}: ${note}`, problem: true });
   }
   for (const { name, leftOut } of iconPacks) {
     const icons = leftOut === 1 ? "1 icon was" : `${leftOut} icons were`;
@@ -542,7 +535,7 @@ function errorText(error: unknown): string {
   return "Your changes could not be saved. Nothing was changed.";
 }
 
-/** Shows a warning sign with the messages, for a few seconds or until the user does something else. The text of a problem shows at once, and stays. */
+/** Shows a warning sign with the messages, for a few seconds or until the user does something else. */
 function showStatus(messages: Message[]): void {
   announcement.textContent = "";
   document.getElementById("warning")?.remove();

@@ -340,9 +340,6 @@ test("says when a font cannot be saved, and shows the one still in use", async (
   await installed(popup).filter({ hasText: CASCADIA }).click();
   await expect(status(popup)).toContainText("could not be saved");
   await expect(fonts(popup)).toHaveText([HACK]);
-  // The text lies over the first row.
-  await status(popup).click();
-  await expect(status(popup)).toBeEmpty();
   await githubFont(popup).click();
   await expect(status(popup)).toContainText("could not be saved");
   await expectInUse(font(popup, HACK));

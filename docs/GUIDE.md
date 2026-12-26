@@ -142,7 +142,7 @@ Only installed fonts can be used, so a font has to be installed on every compute
 - **Some icons stay GitHub's,** such as those of submodules and of links to other files.
 - **A few file icons can differ from VS Code.** There, other extensions can add languages, and your settings can change which file belongs to which language.
 - **Use one extension for icons.** If another one also changes GitHub's file icons, turn one of them off.
-- **Unusable values are skipped.** The popup shows a warning sign when a theme contains some. Point at it to read more. If a file cannot be imported at all, the reason shows until your next click.
+- **Unusable values are skipped.** The popup shows a warning sign when a theme contains some. Point at it to read more.
 - **Only `github.com` and `gist.github.com` are themed,** and only their signed-in pages are fully covered. GitHub Enterprise addresses and gists shown on other websites are not.
 
 ## What hubcoat stores

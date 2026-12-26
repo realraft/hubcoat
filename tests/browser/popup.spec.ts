@@ -210,41 +210,7 @@ test("an import shows the new themes and no text, and nothing else moves", async
   expect(await popup.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen])).toHaveLength(2);
 });
 
-test("a problem is explained at once until the next click, and moves nothing", async ({ popup }) => {
-  await popup.setViewportSize({ width: 400, height: 440 });
-  await file(popup).setInputFiles(fixtureFile("dracula"));
-  await expect(themes(popup)).toHaveCount(2);
-  const boxes = () => Promise.all(["h1", "[role=tablist]", "#themes", "#import"].map((selector) => popup.locator(selector).first().boundingBox()));
-  const before = await boxes();
-  const sign = popup.getByRole("button", { name: "Warning" });
-  const fail = async () => {
-    await file(popup).setInputFiles(json("settings.json", { version: 1 }));
-    await expect(sign).toHaveAccessibleDescription(/not a color theme/);
-    await expect(status(popup)).toHaveCSS("opacity", "1");
-    expect(await boxes()).toEqual(before);
-  };
-  await popup.mouse.move(200, 430);
-  await fail();
-  // It does not go away by itself.
-  expect(await sign.evaluate((element) => element.getAnimations().length)).toBe(0);
-  await expect(importButton(popup)).toBeFocused();
-  // The text can cover a row, so a click on it takes it away, without choosing anything.
-  await status(popup).click();
-  await expect(sign).toHaveCount(0);
-  await expect(status(popup)).toBeEmpty();
-  await expectInUse(theme(popup, "Dracula Theme, Dark"));
-
-  await fail();
-  await theme(popup, "Dracula Theme Soft").click();
-  await expect(sign).toHaveCount(0);
-  await expectInUse(theme(popup, "Dracula Theme Soft"));
-
-  await fail();
-  await popup.getByRole("tab", { name: "Code fonts" }).press("Enter");
-  await expect(sign).toHaveCount(0);
-});
-
-test("a warning sign beside the title tells what was skipped, and moves nothing", async ({ popup }) => {
+test("a warning sign beside the title shows what went wrong, and moves nothing", async ({ popup }) => {
   await popup.setViewportSize({ width: 400, height: 440 });
   await file(popup).setInputFiles(fixtureFile("dracula"));
   await file(popup).setInputFiles(fixtureFile("catppuccin"));
@@ -254,8 +220,8 @@ test("a warning sign beside the title tells what was skipped, and moves nothing"
   const sign = popup.getByRole("button", { name: "Warning" });
   await expect(sign).toHaveCount(0);
   const fail = async () => {
-    await file(popup).setInputFiles(json("Mine.json", { name: "Dracula Theme 2", colors: { "editor.background": "#111111", a: "red" } }));
-    await expect(sign).toHaveAccessibleDescription(/1 unusable value was skipped/);
+    await file(popup).setInputFiles(json("settings.json", { version: 1 }));
+    await expect(sign).toHaveAccessibleDescription(/not a color theme/);
     expect(await boxes()).toEqual(before);
   };
   const time = (name = "expire") => sign.evaluate((element, name) => element.getAnimations({ subtree: true }).find((animation) => (animation as CSSAnimation).animationName === name)!.currentTime as number, name);
@@ -274,8 +240,7 @@ test("a warning sign beside the title tells what was skipped, and moves nothing"
   expect(await time("pulse")).toBeGreaterThan(pulse);
   // A click does nothing.
   await sign.click();
-  await expect(sign).toHaveCount(1);
-  await expect(theme(popup, "Dracula Theme 2")).toBeFocused();
+  await expect(importButton(popup)).toBeFocused();
   await popup.mouse.move(200, 430);
   await expect(status(popup)).toHaveCSS("opacity", "0");
   await expect.poll(() => time()).toBeGreaterThan(paused);
