@@ -38,7 +38,7 @@ test("imports, chooses and removes packs, listed by name", async ({ popup }) => 
   await expect(popup.locator("#icon-packs .name")).toHaveText(["Octicons", "Catppuccin Frappé", "Catppuccin Latte", "Catppuccin Macchiato", "Catppuccin Mocha"]);
   await expectInUse(pack(popup, "Catppuccin Mocha"));
   await expect(status(popup)).toBeEmpty();
-  await expect(importButton(popup)).toBeFocused();
+  await expect(pack(popup, "Catppuccin Mocha")).toBeFocused();
   await expect(popup.getByText("Import a VS Code file icon theme")).toBeHidden();
 
   await pack(popup, "Catppuccin Latte").click();
@@ -47,7 +47,7 @@ test("imports, chooses and removes packs, listed by name", async ({ popup }) => 
   await expect(packs(popup)).toHaveCount(5);
   await expectInUse(pack(popup, "Catppuccin Latte"));
   await choose(popup, fixtureFile("material-icons"));
-  await expect(importButton(popup)).toBeFocused();
+  await expect(pack(popup, "Material Icon Theme")).toBeFocused();
   await expect(packs(popup)).toHaveCount(5);
 
   await popup.getByRole("button", { name: "Remove Material Icon Theme" }).click();
@@ -149,12 +149,12 @@ test("whatever a file has is imported from any tab, and the popup shows where it
   await choose(popup, iconFile(ICONS, PICTURE));
   await selected("File icons");
   await expectInUse(pack(popup, "Mine"));
-  await expect(importButton(popup)).toBeFocused();
+  await expect(pack(popup, "Mine")).toBeFocused();
 
   await choose(popup, fixtureFile("dracula"));
   await selected("Themes");
   await expectInUse(theme(popup, "Dracula Theme, Dark"));
-  await expect(popup.getByRole("button", { name: "Import theme…" })).toBeFocused();
+  await expect(theme(popup, "Dracula Theme, Dark")).toBeFocused();
 
   // With both, it stays on the open tab.
   for (const name of ["Themes", "File icons"]) {
@@ -202,8 +202,10 @@ test("can be used with only the keyboard, and every control has a name", async (
   await expect(importButton(popup)).toBeFocused();
   await press("Enter");
   await expectInUse(pack(popup, "Catppuccin Mocha"));
-  await expect(importButton(popup)).toBeFocused();
+  await expect(pack(popup, "Catppuccin Mocha")).toBeFocused();
   // Past the two settings, which are only reached while a pack is in use.
+  for (let stop = 0; stop < 3; stop++) await press("Tab");
+  await expect(importButton(popup)).toBeFocused();
   for (let stop = 0; stop < 3; stop++) await press("Shift+Tab");
   await expect(pack(popup, "Catppuccin Mocha")).toBeFocused();
   await press("ArrowRight");

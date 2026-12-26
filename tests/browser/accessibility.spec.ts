@@ -172,21 +172,24 @@ async function record(popup: Page): Promise<() => Promise<string[]>> {
   return () => popup.evaluate(() => (window as unknown as { said: string[] }).said);
 }
 
-test("says what was imported and removed, and shows nothing for it", async ({ popup }) => {
+test("goes to what was imported, says what was removed, and shows nothing for it", async ({ popup }) => {
   const said = await record(popup);
-  await popup.locator("#file").setInputFiles(fixtureFile("dracula"));
+  popup.once("filechooser", (chooser) => chooser.setFiles(fixtureFile("dracula")));
+  await popup.getByRole("button", { name: "Import theme…" }).click();
   await expect(themes(popup)).toHaveCount(2);
-  await expect.poll(said).toEqual(["Imported Dracula Theme, Dracula Theme Soft"]);
+  await expect(theme(popup, "Dracula Theme, Dark")).toBeFocused();
+  // Without an outline, because the mouse was used last.
+  expect(await popup.evaluate(() => document.activeElement!.matches(":focus-visible"))).toBe(false);
   await popup.getByRole("button", { name: "Remove Dracula Theme Soft" }).click();
-  await expect.poll(said).toEqual(["Imported Dracula Theme, Dracula Theme Soft", "Removed Dracula Theme Soft"]);
+  await expect.poll(said).toEqual(["Removed Dracula Theme Soft"]);
   await expect(popup.locator("#status")).toBeEmpty();
   await expect(popup.locator("#announcement")).toHaveCSS("clip-path", "inset(50%)");
 
   // It is not said when it did not happen.
   await popup.evaluate(() => { chrome.storage.local.set = () => Promise.reject(new Error("Quota exceeded")); });
   await popup.getByRole("button", { name: "Remove Dracula Theme" }).click();
-  await expect.poll(async () => (await said()).length).toBe(3);
-  expect((await said())[2]).toContain("could not be saved");
+  await expect.poll(async () => (await said()).length).toBe(2);
+  expect((await said())[1]).toContain("could not be saved");
 });
 
 test("says how many fonts a search found, once the user stops typing", async ({ popup }) => {

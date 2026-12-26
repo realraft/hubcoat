@@ -145,7 +145,7 @@ test("importing the same package again updates it without duplicates", async ({ 
   await file(popup).setInputFiles(fixtureFile("catppuccin"));
   await theme(popup, "Latte").click();
   await file(popup).setInputFiles(fixtureFile("catppuccin"));
-  await expect(importButton(popup)).toBeFocused();
+  await expect(theme(popup, "Latte")).toBeFocused();
   await expect(themes(popup)).toHaveCount(4);
   await expectInUse(theme(popup, "Latte"));
 });
@@ -174,7 +174,8 @@ test("the import button gets its name back when two imports overlap", async ({ p
     }
   });
   await expect(themes(popup)).toHaveCount(2);
-  await expect(importButton(popup)).toBeFocused();
+  await expect(importButton(popup)).toBeEnabled();
+  await expect(importButton(popup)).toHaveText("Import theme…");
 });
 
 test("an import shows the new themes and no text, and nothing else moves", async ({ popup }) => {
@@ -205,7 +206,7 @@ test("an import shows the new themes and no text, and nothing else moves", async
   await expect(theme(popup, "Zebra")).toBeInViewport({ ratio: 1 });
   await file(popup).setInputFiles(json("A first.json", { name: "A first", colors: { "editor.background": "#ffffff" } }));
   await expect(theme(popup, "A first")).toBeInViewport({ ratio: 1 });
-  await expect(importButton(popup)).toBeFocused();
+  await expect(theme(popup, "A first")).toBeFocused();
   await expectInUse(theme(popup, "Dracula Theme, Dark"));
   expect(await popup.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen])).toHaveLength(2);
 });
@@ -326,9 +327,9 @@ test("can be used with only the keyboard", async ({ popup }) => {
   expect(await focused()).toBe("Import theme…");
   await press("Enter");
   await expectInUse(theme(popup, "Dracula Theme, Dark"));
-  await expect.poll(focused).toBe("Import theme…");
+  await expect.poll(focused).toBe("Dracula Theme, Dark");
 
-  await press("Shift+Tab");
+  await press("Tab");
   await expect(popup.locator("#follow-system")).toBeFocused();
   await press("Shift+Tab");
   expect(await focused()).toBe("Dracula Theme, Dark");

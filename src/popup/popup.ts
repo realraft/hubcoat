@@ -171,12 +171,13 @@ function showSelected(list: HTMLElement): void {
   list.querySelector("[aria-current=true]")?.scrollIntoView({ block: "nearest", inline: "start" });
 }
 
-/** Scrolls the new items into view, as far as they fit. That they are in the list says that the import worked. */
-function showImported(list: HTMLElement, items: { id: string }[]): void {
+/** Scrolls the new items into view, as far as they fit, and returns the button of the most important one. That they are in the list says that the import worked. */
+function showImported(list: HTMLElement, items: { id: string }[]): HTMLElement | null | undefined {
   const ids = new Set(items.map(({ id }) => id));
   const rows = [...list.querySelectorAll("li")].filter((row) => ids.has(row.dataset.item!));
   const inUse = rows.find((row) => row.querySelector("[aria-current=true]"));
   for (const row of [rows.at(-1), rows[0], inUse]) row?.scrollIntoView({ block: "nearest" });
+  return (inUse ?? rows[0])?.querySelector<HTMLElement>(".use");
 }
 
 /** As long as Windows waits for the second click of a double click. */
@@ -283,6 +284,7 @@ function installedRow(name: string): HTMLElement {
 }
 
 async function importFrom(file: File): Promise<void> {
+  let next: HTMLElement | null | undefined;
   importing = true;
   showImportButton();
   showStatus([]);
@@ -295,10 +297,8 @@ async function importFrom(file: File): Promise<void> {
     if (themes.length === 0 && iconPacks.length > 0) selectTab(iconsTab);
     else if (iconPacks.length === 0 && themes.length > 0) selectTab(themesTab);
     showStatus(problems(result));
-    showImported(themeList, themes);
-    showImported(iconPackList, iconPacks);
-    const names = [...themes, ...iconPacks].map(({ name }) => name);
-    if (names.length > 0) announcement.textContent = `Imported ${names.join(", ")}`;
+    const [theme, iconPack] = [showImported(themeList, themes), showImported(iconPackList, iconPacks)];
+    next = isSelected(iconsTab) ? iconPack : theme;
   } catch (error) {
     showStatus([{ text: errorText(error), problem: true }]);
   } finally {
@@ -306,7 +306,8 @@ async function importFrom(file: File): Promise<void> {
     showImportButton();
     // Lets the same file be chosen again.
     fileInput.value = "";
-    importButton.focus();
+    // Screen readers read what has the focus when the browser's window comes back. An announcement could be lost.
+    (next ?? importButton).focus({ preventScroll: true });
   }
 }
 
