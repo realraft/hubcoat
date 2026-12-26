@@ -10,7 +10,7 @@ const githubIcons = (popup: Page) => popup.locator("#github-icons");
 const importButton = (popup: Page) => popup.getByRole("button", { name: "Import icons…" });
 const inChanges = (popup: Page) => popup.getByRole("checkbox", { name: "Use in pull requests and commits" });
 const atEnd = (popup: Page) => popup.getByRole("checkbox", { name: "Show + and − at the end of the row" });
-const status = (popup: Page) => popup.getByRole("status");
+const status = (popup: Page) => popup.locator("#status");
 const choose = async (popup: Page, file: File | ReturnType<typeof fixtureFile>) =>
   popup.locator("#file").setInputFiles(file instanceof File
     ? { name: file.name, mimeType: "application/octet-stream", buffer: Buffer.from(await file.arrayBuffer()) } : file);

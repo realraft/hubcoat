@@ -37,6 +37,7 @@ const installedList = element("installed");
 const installedNote = element("installed-note");
 const message = element("message");
 const status = element("status");
+const announcement = element("announcement");
 
 let importing = false;
 let githubMode: GitHubMode = "auto";
@@ -49,6 +50,7 @@ let latestChange = 0;
 /** The fonts found so far, each with its row, while the page for adding one is open. */
 let found: { font: InstalledFont; row: HTMLElement }[] = [];
 let searching: AbortController | undefined;
+let countTimer: ReturnType<typeof setTimeout> | undefined;
 
 interface Message {
   text: string;
@@ -83,8 +85,12 @@ element("back").addEventListener("click", () => {
 message.addEventListener("animationend", ({ animationName }) => {
   if (animationName === "expire") showStatus([]);
 });
-searchInput.addEventListener("input", filterFonts);
-fixedWidthBox.addEventListener("change", filterFonts);
+for (const input of [searchInput, fixedWidthBox]) {
+  input.addEventListener("input", () => {
+    filterFonts();
+    announceCount();
+  });
+}
 for (const list of [themeList, iconPackList, fontList, installedList]) {
   list.addEventListener("keydown", moveInList);
   list.addEventListener("focusin", ({ target }) => setStop(list, target as HTMLElement));
@@ -229,6 +235,7 @@ function closePicker(): void {
   switchedBy = lastClick;
   searching?.abort();
   searching = undefined;
+  clearTimeout(countTimer);
   // Otherwise the list would be scrolled as far the next time.
   installedList.scrollTop = 0;
   picker.hidden = true;
@@ -245,9 +252,24 @@ function filterFonts(): void {
   installedList.hidden = shown.size === 0;
   if (!installedList.contains(document.activeElement)) setStop(installedList);
   // While fonts are still being added, a match can follow.
-  if (shown.size > 0 || searching) installedNote.textContent = "";
-  else if (matches.length > 0) installedNote.textContent = "No fixed-width font has this name. Turn off the option above to see others.";
-  else installedNote.textContent = "No installed font has this name. Install the font on this computer first, then add it here.";
+  let help = "";
+  if (shown.size === 0 && !searching) {
+    help = matches.length > 0 ? "No fixed-width font has this name. Turn off the option above to see others."
+      : "No installed font has this name. Install the font on this computer first, then add it here.";
+  }
+  // Screen readers would read the same text again after every letter.
+  if (installedNote.textContent !== help) installedNote.textContent = help;
+}
+
+/** Says how many fonts there are to choose from, once no one is typing. That there are none is shown, and read from there. */
+function announceCount(): void {
+  clearTimeout(countTimer);
+  announcement.textContent = "";
+  countTimer = setTimeout(() => {
+    if (searching) return announceCount();
+    const count = installedList.querySelectorAll("li:not([hidden])").length;
+    if (count > 0) announcement.textContent = count === 1 ? "1 font found" : `${count} fonts found`;
+  }, 500);
 }
 
 function installedRow(name: string): HTMLElement {
@@ -278,6 +300,8 @@ async function importFrom(file: File): Promise<void> {
     showStatus(problems(result));
     showImported(themeList, themes);
     showImported(iconPackList, iconPacks);
+    const names = [...themes, ...iconPacks].map(({ name }) => name);
+    if (names.length > 0) announcement.textContent = `Imported ${names.join(", ")}`;
   } catch (error) {
     showStatus([{ text: errorText(error), problem: true }]);
   } finally {
@@ -568,6 +592,7 @@ function removeButton(rowId: string, { name, remove }: NonNullable<Row["removal"
   button.addEventListener("click", async () => {
     const list = button.closest("ul")!;
     if (!(await run(remove))) return;
+    announcement.textContent = `Removed ${name}`;
     // Focus moves to the row that took this one's place, or else to the one before.
     if (!document.getElementById(button.id)) [...list.querySelectorAll<HTMLElement>("li:last-child button")].at(-1)!.focus();
   });
@@ -637,6 +662,7 @@ function errorText(error: unknown): string {
 
 /** Shows a warning sign with the messages, for a few seconds or until the user does something else. */
 function showStatus(messages: Message[]): void {
+  announcement.textContent = "";
   document.getElementById("warning")?.remove();
   status.replaceChildren(...messages.map(({ text }) => create("p", { textContent: text })));
   if (messages.length === 0) return;

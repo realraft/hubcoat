@@ -6,7 +6,7 @@ import {
 
 const file = (popup: Page) => popup.locator("#file");
 const importButton = (popup: Page) => popup.getByRole("button", { name: "Import theme…" });
-const status = (popup: Page) => popup.getByRole("status");
+const status = (popup: Page) => popup.locator("#status");
 const json = (name: string, content: unknown) => ({
   name, mimeType: "application/json", buffer: Buffer.from(JSON.stringify(content)),
 });

@@ -59,6 +59,15 @@ main {
   padding: 0 16px 16px;
 }
 
+/* Only for screen readers. What it says can be seen in the lists. */
+#announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 .view {
   display: flex;
   flex: 1;

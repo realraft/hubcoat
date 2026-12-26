@@ -128,3 +128,55 @@ test("the focus stays in the list when an item is removed, or a change cannot be
   await expect(popup.locator("#status")).toContainText("could not be saved");
   await expect(theme(popup, "Catppuccin Frappé")).toBeFocused();
 });
+
+/** Everything that a screen reader is told in the meantime, without the pauses in between. */
+async function record(popup: Page): Promise<() => Promise<string[]>> {
+  await popup.evaluate(() => {
+    const said: string[] = [];
+    Object.assign(window, { said });
+    for (const region of document.querySelectorAll("[role=status]")) {
+      new MutationObserver(() => { if (region.textContent) said.push(region.textContent); }).observe(region, { childList: true, characterData: true, subtree: true });
+    }
+  });
+  return () => popup.evaluate(() => (window as unknown as { said: string[] }).said);
+}
+
+test("says what was imported and removed, and shows nothing for it", async ({ popup }) => {
+  const said = await record(popup);
+  await popup.locator("#file").setInputFiles(fixtureFile("dracula"));
+  await expect(themes(popup)).toHaveCount(2);
+  await expect.poll(said).toEqual(["Imported Dracula Theme, Dracula Theme Soft"]);
+  await popup.getByRole("button", { name: "Remove Dracula Theme Soft" }).click();
+  await expect.poll(said).toEqual(["Imported Dracula Theme, Dracula Theme Soft", "Removed Dracula Theme Soft"]);
+  await expect(popup.locator("#status")).toBeEmpty();
+  await expect(popup.locator("#announcement")).toHaveCSS("clip-path", "inset(50%)");
+
+  // It is not said when it did not happen.
+  await popup.evaluate(() => { chrome.storage.local.set = () => Promise.reject(new Error("Quota exceeded")); });
+  await popup.getByRole("button", { name: "Remove Dracula Theme" }).click();
+  await expect.poll(async () => (await said()).length).toBe(3);
+  expect((await said())[2]).toContain("could not be saved");
+});
+
+test("says how many fonts a search found, once the user stops typing", async ({ popup }) => {
+  await popup.evaluate((names) => {
+    chrome.fontSettings.getFontList = async () => names.map((fontId) => ({ fontId, displayName: fontId }));
+    for (const name of names) document.fonts.add(new FontFace(name, "local(Arial), local('Liberation Sans'), local('DejaVu Sans')"));
+  }, ["Odd 1", "Odd 2", "Even 3"]);
+  await popup.evaluate(() => Promise.all([...document.fonts].map((font) => font.load())));
+  await popup.getByRole("tab", { name: "Code fonts" }).click();
+  await popup.getByRole("button", { name: "Add font…" }).click();
+  await popup.getByRole("checkbox", { name: "Only show fixed-width fonts" }).uncheck();
+  await expect(popup.locator("#installed button:visible")).toHaveCount(3);
+  await expect(popup.locator("#announcement")).toHaveText("3 fonts found");
+
+  const said = await record(popup);
+  await popup.getByRole("searchbox").focus();
+  await popup.keyboard.type("odd", { delay: 60 });
+  await expect.poll(said).toEqual(["2 fonts found"]);
+  await popup.keyboard.type(" 2");
+  await expect.poll(said).toEqual(["2 fonts found", "1 font found"]);
+  await popup.keyboard.type("xyz", { delay: 60 });
+  await popup.waitForTimeout(700);
+  expect(await said()).toEqual(["2 fonts found", "1 font found", expect.stringContaining("No installed font has this name")]);
+});
