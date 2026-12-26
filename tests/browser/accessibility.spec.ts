@@ -181,6 +181,25 @@ test("says how many fonts a search found, once the user stops typing", async ({ 
   expect(await said()).toEqual(["2 fonts found", "1 font found", expect.stringContaining("No installed font has this name")]);
 });
 
+test("with the browser zoomed to 200%, the popup only scrolls down, and everything can be reached", async ({ popup }) => {
+  await fill(popup);
+  await popup.reload();
+  // Browsers make a popup at most 800 by 600 pixels large.
+  await popup.setViewportSize({ width: 400, height: 300 });
+  for (const [tab, id] of LISTS) {
+    await popup.getByRole("tab", { name: tab }).click();
+    const page = await popup.evaluate(() => ({ clientWidth: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth, down: document.documentElement.scrollHeight > innerHeight }));
+    expect(page).toEqual({ clientWidth: 388, scrollWidth: 388, down: true });
+    // The rows still end where the frame around them does.
+    const [row, frame] = await popup.locator(`#${id}`).evaluate((list) => [list.querySelector("li")!.getBoundingClientRect().right, list.parentElement!.getBoundingClientRect().right - 12 - 1]);
+    expect(row).toBeCloseTo(frame!, 0);
+    for (const control of await popup.locator("button:visible, input:visible:enabled").all()) {
+      await control.focus();
+      await expect(control).toBeInViewport({ ratio: 1 });
+    }
+  }
+});
+
 test("in high-contrast mode, the focus, the selected tab and the item in use can be told apart", async ({ popup }) => {
   await popup.emulateMedia({ forcedColors: "active", colorScheme: "dark" });
   await popup.locator("#file").setInputFiles(fixtureFile("catppuccin"));
