@@ -409,6 +409,16 @@ test("a removed icon pack leaves nothing behind", async () => {
   expect(await loadIconPack(storage)).toBeNull();
 });
 
+test("an icon pack is removed even if its icons cannot be deleted", async () => {
+  const storage = fakeStorage();
+  await addImported(storage, [], [iconPack("a")]);
+  storage.remove = async () => { throw new Error("Storage failed"); };
+  const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+  expect(await removeIconPack(storage, "a")).toMatchObject({ iconPackId: null, iconPacks: [] });
+  expect(logged).toHaveBeenCalledOnce();
+  logged.mockRestore();
+});
+
 test("an icon pack that cannot be saved leaves everything as it was", async () => {
   const storage = fakeStorage();
   await addImported(storage, [theme("a")], [iconPack("a")]);

@@ -39,6 +39,21 @@ export function withAlpha(color: string, alpha: number): string {
   return toHex(red, green, blue, alpha);
 }
 
+/** The most see-through color that looks the same on the background. */
+export function seeThrough(color: string, background: string): string {
+  const [target, back] = [channels(flatten(color, background)), channels(background)];
+  // Black or white in one of the channels needs the least of the color.
+  const needed = [0, 1, 2].map((at) => (target[at]! > back[at]! ? (target[at]! - back[at]!) / (255 - back[at]!) : (back[at]! - target[at]!) / (back[at]! || 1)));
+  const alpha = Math.ceil(Math.max(...needed) * 255) / 255;
+  const top = (at: number) => (alpha === 0 ? back[at]! : Math.min(255, Math.max(0, back[at]! + (target[at]! - back[at]!) / alpha)));
+  return toHex(top(0), top(1), top(2), alpha);
+}
+
+/** Makes a color that can be transparent even more so: 1 keeps it, 0 leaves nothing of it. */
+export function fade(color: string, share: number): string {
+  return withAlpha(color, channels(color)[3] * share);
+}
+
 export function isTransparent(color: string): boolean {
   return channels(color)[3] === 0;
 }

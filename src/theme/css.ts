@@ -1,11 +1,13 @@
 import { type FontSettings, isFontName, NO_FONT } from "./font";
 import { readableOn } from "./color";
-import { COLOR_BLIND_THEMES, colorBlindLogColors, colorBlindSideBar, colorBlindVariables } from "./color-blind";
+import { COLOR_BLIND_THEMES, colorBlindButtons, colorBlindLogColors, colorBlindSideBar, colorBlindVariables } from "./color-blind";
 import { defaultVariables } from "./defaults";
 import {
+  CHECKS_SELECTOR,
   CODE_SELECTORS,
   DEFAULT_BUTTON_SELECTORS,
   buttonVariables,
+  GIST_UNREAD_SELECTOR,
   HEADER_SELECTORS,
   GITHUB_CODE_FONTS,
   GITHUB_MODE,
@@ -71,6 +73,7 @@ function themeRules(theme: Theme): string[] {
         rule([chosen, `${chosen} [data-color-mode]`], { ...colorBlindVariables(theme, palette, name), ...logVariables(replaced, palette) }),
         ...logBackgrounds(replaced, chosen),
         rule(SIDE_BAR_SELECTORS.map((selector) => `${chosen} ${selector}`), colorBlindSideBar(theme, palette, name)),
+        rule(DEFAULT_BUTTON_SELECTORS.map((selector) => `${chosen} ${selector}`), colorBlindButtons(theme, palette, name)),
       ];
     }),
     rule(inPage(HEADER_SELECTORS), {
@@ -89,6 +92,8 @@ function themeRules(theme: Theme): string[] {
       color: palette.inputText,
     }),
     rule(inPage(DEFAULT_BUTTON_SELECTORS), buttonVariables(palette)),
+    rule(inPage([CHECKS_SELECTOR]), Object.fromEntries(["success", "danger", "attention"].map((name) => [`--bgColor-${name}-emphasis`, `var(--fgColor-${name})`]))),
+    rule(inPage([GIST_UNREAD_SELECTOR]), { background: "var(--bgColor-accent-emphasis)" }),
     ...syntax.fontRules.map(({ selectors, declarations }) => rule(selectors, declarations)),
   ];
 }

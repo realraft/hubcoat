@@ -133,7 +133,11 @@ test("changed files have the pack's icon with a sign, as the settings say", asyn
   expect(await signs(page)).toEqual(signsAt("icon"));
   const beside = await names();
   await page.emulateMedia({ forcedColors: "active" });
-  expect(await signs(page)).toEqual(signsAt("icon"));
+  const systemText = await page.evaluate(() => {
+    document.body.style.color = "CanvasText";
+    return getComputedStyle(document.body).color;
+  });
+  expect(await signs(page)).toEqual(Object.fromEntries(Object.entries(signsAt("icon")).map(([name, sign]) => [name, { ...sign, color: systemText }])));
   await page.emulateMedia({ forcedColors: "none" });
 
   await setting(popup, AT_END).check();
@@ -255,7 +259,7 @@ test("another pack, and a new version of the one in use, reach open pages", asyn
 
   await popup.getByRole("button", { name: "Remove Catppuccin Mocha" }).click();
   await expect.poll(pictures).toEqual(["none", "none"]);
-  for (const name of ["Frappé", "Latte", "Macchiato"]) await popup.getByRole("button", { name: `Remove Catppuccin ${name}` }).click();
+  for (const name of ["Frappé", "Latte", "Macchiato"]) await popup.getByRole("button", { name: `Remove Catppuccin ${name}` }).press("Enter");
   await importIcons(popup);
   await expect.poll(() => shown(page)).toEqual({ "README.md": "file", src: "src" });
   await importIcons(popup, { ...PACK, file: "dts" });

@@ -1,4 +1,4 @@
-import { contrast, enough, flatten, hueDistance, isTransparent, mix, readable, withAlpha } from "./color";
+import { contrast, enough, fade, flatten, hueDistance, isTransparent, mix, readable, seeThrough, withAlpha } from "./color";
 import type { Theme, ThemeType } from "./types";
 
 /**
@@ -150,7 +150,7 @@ export function buildPalette({ colors: own, type }: Theme): Palette {
     link,
     focus,
     activeTab: line(header, "tab.activeBorderTop", "tab.activeBorder", "panelTitle.activeBorder") ?? focus,
-    selection: selection && forText(flatten(selection, page)) ? selection : withAlpha(link, 0.25),
+    selection: selection && forText(flatten(selection, page)) ? overText(selection, page, text) : withAlpha(link, 0.25),
     green,
     red,
     purple,
@@ -178,6 +178,14 @@ export function withStatusColors(palette: Palette, { green, red }: Pick<Palette,
     removedLine: removed.line,
     removedWord: removed.word,
   };
+}
+
+/** In files, GitHub draws the selection over the code instead of behind it. So it is as see-through as it can be with the same look, or more if the text needs it. */
+function overText(selection: string, page: string, text: string): string {
+  const color = seeThrough(selection, page);
+  let share = 1;
+  while (share > 0.2 && contrast(flatten(fade(color, share), text), flatten(fade(color, share), page)) < enough(text, page, 0.7)) share -= 0.1;
+  return fade(color, share);
 }
 
 /** Changed words are drawn on top of changed lines, so they have to stand out from them. Both fade if they would hide the code. */

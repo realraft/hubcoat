@@ -1,5 +1,5 @@
 import { contrast, hue, saturation } from "./color";
-import { type LogColor, logColors, pageVariables, sideBarColors, syntaxStyles, type Variables } from "./github";
+import { buttonIcons, type LogColor, logColors, pageVariables, sideBarColors, syntaxStyles, type Variables } from "./github";
 import { type Palette, withStatusColors } from "./palette";
 import type { Theme, ThemeType } from "./types";
 
@@ -36,6 +36,12 @@ function colorBlindPalette(theme: Theme, palette: Palette, name: ColorBlindTheme
 /** The side bar has its own versions of the status colors, so they have to be replaced there too. */
 export function colorBlindSideBar(theme: Theme, palette: Palette, name: ColorBlindTheme): Variables {
   return sideBarColors(colorBlindPalette(theme, palette, name));
+}
+
+/** Buttons have their own versions too. Open is red, as on the page. */
+export function colorBlindButtons(theme: Theme, palette: Palette, name: ColorBlindTheme): Variables {
+  const p = colorBlindPalette(theme, palette, name);
+  return { ...buttonIcons(p), "--fgColor-open": buttonIcons({ ...p, green: p.red })["--fgColor-open"]! };
 }
 
 /** The colors in logs that GitHub replaces in these themes. */

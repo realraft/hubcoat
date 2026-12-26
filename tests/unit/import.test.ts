@@ -35,6 +35,14 @@ describe("standalone files", () => {
     expect(imported[0]!.theme.name).toBe("My Theme");
   });
 
+  test("a file that was downloaded again has the same id, unless only its name tells the themes apart", async () => {
+    const id = async (name: string | undefined, fileName: string) => (await importFile(jsonFile({ name, colors: BACKGROUND }, fileName))).imported[0]!.theme.id;
+    expect(await id("Copper", "copper (1).json")).toBe(await id("Copper", "copper.json"));
+    expect(await id("Copper", "copper(12).JSON")).toBe(await id("Copper", "copper.JSON"));
+    expect(await id("Copper", "theme.json")).not.toBe(await id("Silver", "theme (1).json"));
+    expect(await id(undefined, "theme.json")).not.toBe(await id(undefined, "theme (1).json"));
+  });
+
   test("skips and counts unusable values but keeps the rest", async () => {
     const { imported } = await importFile(
       jsonFile({
@@ -148,11 +156,13 @@ describe("packages", () => {
       { label: "Outside", path: "../../outside.json" },
       { label: "Sibling", path: "../extension.vsixmanifest" },
       { label: "No path" },
+      { label: "Old", path: "old.tmTheme" },
     ];
-    const { imported, failed } = await importFile(vsixFile(themes, { "good.json": { colors: BACKGROUND }, "broken.json": "{" }));
+    const { imported, failed } = await importFile(vsixFile(themes, { "good.json": { colors: BACKGROUND }, "broken.json": "{", "old.tmTheme": "<plist/>" }));
     expect(imported.map(({ theme }) => theme.name)).toEqual(["Good"]);
-    expect(failed.map(({ name }) => name)).toEqual(["Missing", "Broken", "Outside", "Sibling", "No path"]);
+    expect(failed.map(({ name }) => name)).toEqual(["Missing", "Broken", "Outside", "Sibling", "No path", "Old"]);
     expect(failed[2]!.reason).toMatch(/outside the package/);
+    expect(failed.at(-1)!.reason).toMatch(/\.tmTheme format, which is not supported/);
   });
 
   test("gives stable, unique ids", async () => {

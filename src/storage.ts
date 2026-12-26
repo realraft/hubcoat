@@ -186,8 +186,8 @@ export async function removeIconPack(storage: StorageArea, id: string): Promise<
     iconPacks: state.iconPacks.filter((pack) => pack.id !== id),
     iconPackId: state.iconPackId === id ? null : state.iconPackId,
   }));
-  // Afterwards, so that a pack is never in the list without its icons.
-  await storage.remove(iconsKey(id));
+  // Afterwards, so that a pack is never in the list without its icons. If this fails, they only take up room.
+  await storage.remove(iconsKey(id)).catch((error: unknown) => console.error(error));
   return state;
 }
 

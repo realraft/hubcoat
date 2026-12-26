@@ -56,7 +56,7 @@ export function useButton(content: HTMLElement[], properties: Partial<HTMLButton
 }
 
 export function itemName(name: string): HTMLElement {
-  return create("span", { className: "name", textContent: name, title: name });
+  return create("span", { className: "name", textContent: name, title: name, dir: "auto" });
 }
 
 /** The name written in the font itself, or in the popup's font if it is not installed. */

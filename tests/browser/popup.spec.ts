@@ -360,7 +360,7 @@ test("can be used with only the keyboard", async ({ popup }) => {
   await expect.poll(focused).toBe("Primer, GitHub default");
 });
 
-test("holding Enter on a remove button removes one item, and every click removes one", async ({ popup }) => {
+test("holding Enter or double-clicking on a remove button removes one item", async ({ popup }) => {
   await file(popup).setInputFiles(fixtureFile("catppuccin"));
   await expect(themes(popup)).toHaveCount(4);
   const remove = popup.locator("#themes").getByRole("button", { name: /^Remove/ });
@@ -374,12 +374,17 @@ test("holding Enter on a remove button removes one item, and every click removes
   await expect(remove.first()).toBeFocused();
   await popup.keyboard.press("Enter");
   await expect(themes(popup)).toHaveCount(2);
-  // The next one comes up below the pointer, so clicking on goes through the list, however fast.
+  // The next one comes up below the pointer.
   const { x, y } = (await remove.first().boundingBox())!;
-  for (const clickCount of [1, 2]) {
-    await popup.mouse.click(x + 14, y + 14, { clickCount });
-    await expect(themes(popup)).toHaveCount(2 - clickCount);
-  }
+  await popup.mouse.click(x + 14, y + 14);
+  await expect(themes(popup)).toHaveCount(1);
+  await popup.mouse.click(x + 14, y + 14, { clickCount: 2 });
+  await popup.waitForTimeout(200);
+  await expect(themes(popup)).toHaveCount(1);
+  // A click of its own does remove it.
+  await popup.waitForTimeout(400);
+  await popup.mouse.click(x + 14, y + 14);
+  await expect(themes(popup)).toHaveCount(0);
 });
 
 test("every control has a name", async ({ popup }) => {

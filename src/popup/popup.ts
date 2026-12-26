@@ -65,7 +65,11 @@ fileInput.addEventListener("change", () => {
   const file = fileInput.files?.[0];
   if (file) void importFrom(file);
 });
-followSystemBox.addEventListener("change", () => run(() => setFollowSystem(storage, followSystemBox.checked, systemMode())));
+followSystemBox.addEventListener("change", async () => {
+  await run(() => setFollowSystem(storage, followSystemBox.checked, systemMode()));
+  // Another theme can be in use now.
+  showSelected(themeList);
+});
 inlineBox.addEventListener("change", () => run(() => setFont(storage, { inline: inlineBox.checked })));
 ligaturesBox.addEventListener("change", () => run(() => setFont(storage, { ligatures: ligaturesBox.checked })));
 changedFilesBox.addEventListener("change", () => run(() => setIconSettings(storage, { changedFiles: changedFilesBox.checked })));
@@ -135,25 +139,30 @@ function showImported(list: HTMLElement, items: { id: string }[]): HTMLElement |
 /** As long as Windows waits for the second click of a double click. */
 const DOUBLE_CLICK_MS = 500;
 let lastClick: MouseEvent | undefined;
-/** The click that opened or closed the page for adding a font. */
-let switchedBy: MouseEvent | undefined;
+/** The click that brought up something else below the pointer: the page for adding a font, the list, or the next item. */
+let replacedBy: MouseEvent | undefined;
 
 // The second click of a double click would hit whatever the first one brought up below the pointer.
 // Its detail does not tell, because browsers count from one again when another element is there.
 document.addEventListener("click", (event) => {
-  const again = switchedBy && event.detail > 0 && event.timeStamp - switchedBy.timeStamp < DOUBLE_CLICK_MS
-    && Math.hypot(event.x - switchedBy.x, event.y - switchedBy.y) < 5;
+  const again = replacedBy && event.detail > 0 && event.timeStamp - replacedBy.timeStamp < DOUBLE_CLICK_MS
+    && Math.hypot(event.x - replacedBy.x, event.y - replacedBy.y) < 5;
   if (again) {
     event.preventDefault();
     event.stopPropagation();
     return;
   }
   lastClick = event;
-  switchedBy = undefined;
+  replacedBy = undefined;
 }, { capture: true });
 
+// In the same way, a held key would press the button that the focus moves on to.
+document.addEventListener("keydown", (event) => {
+  if (event.repeat && event.key === "Enter" && event.target instanceof HTMLButtonElement) event.preventDefault();
+});
+
 function openPicker(): void {
-  switchedBy = lastClick;
+  replacedBy = lastClick;
   element("library").hidden = true;
   addFontButton.hidden = true;
   showStatus([]);
@@ -165,7 +174,7 @@ function openPicker(): void {
 }
 
 function closePicker(): void {
-  switchedBy = lastClick;
+  replacedBy = lastClick;
   hideFontPicker();
   element("library").hidden = false;
   addFontButton.hidden = false;
@@ -466,11 +475,8 @@ function removeButton(rowId: string, { name, remove }: NonNullable<Row["removal"
   const button = create("button", { type: "button", className: "icon-button remove", id: `remove-${rowId}`, tabIndex: -1, ariaLabel: `Remove ${name}` });
   // The tooltip is on the cross, because screen readers would read one on the button after its name.
   button.append(cross());
-  // Focus moves on to the next row, which would be removed as well.
-  button.addEventListener("keydown", (event) => {
-    if (event.repeat && event.key === "Enter") event.preventDefault();
-  });
   button.addEventListener("click", async () => {
+    replacedBy = lastClick;
     const list = button.closest("ul")!;
     if (!(await run(remove))) return;
     announcement.textContent = `Removed ${name}`;

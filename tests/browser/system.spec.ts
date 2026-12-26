@@ -67,6 +67,21 @@ test("the popup changes with the system, and a theme for the other mode is only 
   expect(await popupColor(popup)).toBe(LATTE_PAGE);
 });
 
+test("turning it on scrolls to the theme that is in use then", async ({ popup }) => {
+  const [first, last] = ["A dark theme", "Z light theme"];
+  await popup.evaluate(([first, last]) => {
+    const theme = (name: string, type: string) => ({ id: name, name, type, colors: { "editor.background": type === "light" ? "#ffffff" : "#111111" }, tokenRules: [] });
+    const others = Array.from({ length: 20 }, (_, index) => theme(`Theme ${index}`, "dark"));
+    return chrome.storage.local.set({ state: { themes: [theme(first!, "dark"), ...others, theme(last!, "light")], activeId: first, darkId: first, lightId: last } });
+  }, [first, last]);
+  await popup.emulateMedia({ colorScheme: "light" });
+  await popup.reload();
+  await expect(theme(popup, first!)).toBeInViewport();
+  await setting(popup).check();
+  await expectInUse(theme(popup, last!));
+  await expect(theme(popup, last!)).toBeInViewport({ ratio: 1 });
+});
+
 test("Primer is for both modes, and the setting is grayed out without a theme", async ({ popup }) => {
   await setting(popup).check();
   await popup.getByRole("button", { name: "Remove Catppuccin Latte" }).click();

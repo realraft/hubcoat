@@ -29,6 +29,7 @@
 }
 
 :root {
+  --menuBar-tabs-bgColor: color-mix(in srgb, var(--menuBar-fgColor) 12%, var(--menuBar-bgColor));
   --text-font: "Mona Sans VF", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Backtick Fix", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
   background: var(--bgColor-default);
   color: var(--fgColor-default);
@@ -120,7 +121,7 @@ button {
   grid-auto-flow: column;
   margin-left: auto;
   border-radius: 6px;
-  background: color-mix(in srgb, var(--menuBar-fgColor) 12%, var(--menuBar-bgColor));
+  background: var(--menuBar-tabs-bgColor);
 }
 
 /* The same width for all, so that they stay in place when the bold one changes. */
@@ -254,10 +255,10 @@ li {
   align-items: center;
   width: calc(100cqw - 12px - 2px);
   height: 40px;
-  padding-right: 12px;
 }
 
-li + li {
+/* Rows that a search leaves out are still there. */
+li:not([hidden]) ~ li {
   border-top: 1px solid var(--borderColor-default);
 }
 
@@ -321,9 +322,13 @@ li:has([aria-current="true"]) {
   color: var(--fgColor-muted);
 }
 
+.remove {
+  margin-right: 12px;
+}
+
 /* Leaves the room that the button takes in other rows, so that all notes line up. */
 .use:last-child:has(.note) {
-  padding-right: calc(12px + 24px);
+  padding-right: calc(12px + 24px + 12px);
 }
 
 .remove:hover {

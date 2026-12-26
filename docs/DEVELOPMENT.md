@@ -31,7 +31,7 @@ It also lists colors that are not from the theme, which can be intended.
 
 The check is not signed in, so it cannot see these pages. Look at them yourself from time to time, with a theme and a code font in use:
 
-- the menu bar and the dashboard at github.com
+- the menu bar and the dashboard at github.com, and the menu bar on Gist with unread notifications
 - **Files changed** in a pull request
 - the editors for a file and for a gist
 - a log in the **Actions** tab

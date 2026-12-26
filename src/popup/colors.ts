@@ -1,4 +1,4 @@
-import { flatten, mix, readable, readableOn } from "../theme/color";
+import { contrast, flatten, MIN_TEXT_CONTRAST, mix, readable, readableOn } from "../theme/color";
 import { pageVariables, syntaxStyles, type Variables } from "../theme/github";
 import { buildPalette } from "../theme/palette";
 import type { Theme, ThemeType } from "../theme/types";
@@ -53,13 +53,17 @@ export function popupVariables(theme: Theme): Variables {
   for (const name of ["--fgColor-success", "--fgColor-attention"]) correct(name, on("--bgColor-default"), MIN_MARK_CONTRAST);
   correct("--button-primary-fgColor-rest", on("--button-primary-bgColor-rest", "--button-primary-bgColor-hover"));
   const { header, headerText } = palette;
-  // The controls in the bar are mixed in popup.css, with at most this much of the text's color.
+  // The controls in the bar are shaded towards its text, at most this much.
   const control = mix(header, readableOn(header), 0.16);
+  const barText = readable(headerText, [header, control]);
+  const tabs = mix(header, barText, 0.12);
   return {
     ...Object.fromEntries(POPUP_VARIABLES.map((name) => [name, all[name]!])),
     // Names of the popup's own, because GitHub's menu bar only gives the usual variables other values.
     "--menuBar-bgColor": header,
-    "--menuBar-fgColor": readable(headerText, [header, control]),
+    "--menuBar-fgColor": barText,
+    // On a bar of medium brightness, the text can only be read when its background is shaded the other way.
+    "--menuBar-tabs-bgColor": contrast(barText, tabs) >= MIN_TEXT_CONTRAST ? tabs : mix(header, readableOn(barText), 0.12),
     "--menuBar-focus-outline-color": readable(palette.focus, [header, control], MIN_MARK_CONTRAST),
     "--menuBar-fgColor-attention": readable(palette.yellow, [header], MIN_MARK_CONTRAST),
     "--menuBar-fgColor-danger": readable(palette.red, [header], MIN_MARK_CONTRAST),
