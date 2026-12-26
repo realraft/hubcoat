@@ -1,7 +1,7 @@
 import { flatten, mix, readable, readableOn } from "../theme/color";
 import { pageVariables, syntaxStyles, type Variables } from "../theme/github";
 import { buildPalette } from "../theme/palette";
-import type { Theme } from "../theme/types";
+import type { Theme, ThemeType } from "../theme/types";
 
 /** The variables of GitHub's that the popup is drawn with. popup.css has GitHub's own values for them, and for the menu bar. */
 export const POPUP_VARIABLES = [
@@ -26,8 +26,11 @@ export const POPUP_VARIABLES = [
   "--prettylights-syntax-keyword",
 ] as const;
 
-/** Where the popup keeps its last colors for the next time it opens. */
-export const LAST_COLORS_KEY = "colors";
+/** Where the popup keeps its last colors in each mode of the system, for the next time it opens. */
+export const LAST_COLORS_KEYS: Record<ThemeType, string> = { light: "colors-light", dark: "colors-dark" };
+
+export const SYSTEM_IS_DARK = "(prefers-color-scheme: dark)";
+export const systemMode = (): ThemeType => (matchMedia(SYSTEM_IS_DARK).matches ? "dark" : "light");
 
 const MIN_MARK_CONTRAST = 3;
 

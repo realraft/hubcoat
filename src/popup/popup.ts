@@ -2,13 +2,13 @@ import { type IconSettings, signStyle } from "../file-icons/changes";
 import { pictureUrl } from "../file-icons/pack";
 import {
   activateTheme, addFont, addImported, chooseIconPack, type GitHubMode, type ListedIconPack, loadGitHubMode, loadState, rebuildCss,
-  removeFont, removeIconPack, removeTheme, setFont, setIconSettings, type State,
+  removeFont, removeIconPack, removeTheme, setFollowSystem, setFont, setIconSettings, shownTheme, type State,
 } from "../storage";
 import type { FontSettings } from "../theme/font";
 import { GITHUB_CODE_FONTS } from "../theme/github";
 import { importFile } from "../theme/import";
 import { ImportError, type ImportResult, type Theme, type ThemeType } from "../theme/types";
-import { LAST_COLORS_KEY, popupVariables } from "./colors";
+import { LAST_COLORS_KEYS, popupVariables, SYSTEM_IS_DARK, systemMode } from "./colors";
 import { firstInstalled, hasLigatures, type InstalledFont, installedFonts, isInstalled } from "./installed";
 import { GITHUB_PREVIEW, type Preview, previewColors, tokenStyles } from "./preview";
 
@@ -23,6 +23,7 @@ const fontList = element("fonts");
 const iconPackList = element("icon-packs");
 const importButton = element<HTMLButtonElement>("import");
 const fileInput = element<HTMLInputElement>("file");
+const followSystemBox = element<HTMLInputElement>("follow-system");
 const inlineBox = element<HTMLInputElement>("inline");
 const ligaturesBox = element<HTMLInputElement>("ligatures");
 const changedFilesBox = element<HTMLInputElement>("changed-files");
@@ -39,6 +40,8 @@ const status = element("status");
 
 let importing = false;
 let githubMode: GitHubMode = "auto";
+/** What the popup shows. */
+let rendered: State | undefined;
 
 /** Counts the changes made, to tell which one is the newest. */
 let latestChange = 0;
@@ -67,6 +70,7 @@ fileInput.addEventListener("change", () => {
   const file = fileInput.files?.[0];
   if (file) void importFrom(file);
 });
+followSystemBox.addEventListener("change", () => run(() => setFollowSystem(storage, followSystemBox.checked, systemMode())));
 inlineBox.addEventListener("change", () => run(() => setFont(storage, { inline: inlineBox.checked })));
 ligaturesBox.addEventListener("change", () => run(() => setFont(storage, { ligatures: ligaturesBox.checked })));
 changedFilesBox.addEventListener("change", () => run(() => setIconSettings(storage, { changedFiles: changedFilesBox.checked })));
@@ -81,6 +85,11 @@ message.addEventListener("animationend", ({ animationName }) => {
 });
 searchInput.addEventListener("input", filterFonts);
 fixedWidthBox.addEventListener("change", filterFonts);
+matchMedia(SYSTEM_IS_DARK).addEventListener("change", () => {
+  if (!rendered) return;
+  render(rendered);
+  showSelected(themeList);
+});
 showImportButton();
 void run(async () => {
   githubMode = await loadGitHubMode(storage);
@@ -269,15 +278,24 @@ async function renderAfter(change: () => Promise<State>): Promise<void> {
   if (number === latestChange) render(state);
 }
 
-function render({ themes, activeId, fonts, font, iconPacks, iconPackId, iconSettings }: State): void {
+function render(state: State): void {
+  rendered = state;
+  const { themes, lightId, darkId, followSystem, fonts, font, iconPacks, iconPackId, iconSettings } = state;
   const focusedId = document.activeElement?.id;
-  const activeTheme = themes.find((theme) => theme.id === activeId);
-  showColors(activeTheme);
+  const system = systemMode();
+  const activeTheme = shownTheme(state, system);
+  showColors(state);
   element("no-themes").hidden = themes.length > 0;
   themeList.replaceChildren(
-    githubColorsRow(!activeTheme),
-    ...sorted(themes, (theme) => theme.name).map((theme, index) => themeRow(theme, index, theme === activeTheme)),
+    githubColorsRow(!activeTheme, followSystem && Boolean(lightId ?? darkId)),
+    ...sorted(themes, (theme) => theme.name).map((theme, index) => themeRow(theme, index, theme === activeTheme, {
+      sign: followSystem ? { [lightId ?? ""]: "sun", [darkId ?? ""]: "moon" }[theme.id] : undefined,
+      later: followSystem && theme.type !== system,
+    })),
   );
+  followSystemBox.checked = followSystem;
+  // It would have no effect.
+  followSystemBox.disabled = !lightId && !darkId;
   element("no-fonts").hidden = fonts.length > 0;
   fontList.replaceChildren(
     githubFontRow(font.family === ""),
@@ -300,17 +318,21 @@ function sorted<T>(items: T[], nameOf: (item: T) => string): T[] {
 }
 
 /** Without a theme, popup.css has GitHub's own colors, light or dark by color scheme. */
-function showColors(theme: Theme | undefined): void {
+function showColors(state: State): void {
   const { style } = document.documentElement;
-  style.cssText = "";
-  for (const [name, value] of Object.entries(theme ? popupVariables(theme) : {})) style.setProperty(name, value);
-  style.colorScheme = theme?.type ?? (githubMode === "auto" ? "" : githubMode);
   try {
-    localStorage.setItem(LAST_COLORS_KEY, style.cssText);
+    for (const mode of ["light", "dark"] as const) localStorage.setItem(LAST_COLORS_KEYS[mode], colorsOf(shownTheme(state, mode)));
   } catch (error) {
     // Only costs the next popup its head start.
     console.warn(error);
   }
+  style.cssText = colorsOf(shownTheme(state, systemMode()));
+}
+
+function colorsOf(theme: Theme | undefined): string {
+  const variables = Object.entries(theme ? popupVariables(theme) : {}).map(([name, value]) => `${name}: ${value};`);
+  const scheme = theme?.type ?? (githubMode === "auto" ? "" : githubMode);
+  return [...variables, scheme && `color-scheme: ${scheme};`].join(" ");
 }
 
 function showIconOptions(pack: ListedIconPack | undefined, { changedFiles, signAtEnd }: IconSettings, themeType?: ThemeType): void {
@@ -372,7 +394,8 @@ function showSample({ family, ligatures }: FontSettings, theme: Theme | undefine
   }
 }
 
-function githubColorsRow(selected: boolean): HTMLElement {
+/** While themes are used in the other mode, choosing GitHub's own colors still makes a difference. */
+function githubColorsRow(selected: boolean, clearable: boolean): HTMLElement {
   const tile = preview(GITHUB_PREVIEW);
   tile.classList.add("github");
   // Otherwise light or dark like the operating system, as GitHub is for visitors.
@@ -382,15 +405,19 @@ function githubColorsRow(selected: boolean): HTMLElement {
     // The name of GitHub's design system, which its light and dark colors belong to.
     content: [tile, itemName("Primer"), note("GitHub default")],
     selected,
+    clickable: clearable,
     select: () => activateTheme(storage, null),
   });
 }
 
-function themeRow(theme: Theme, index: number, selected: boolean): HTMLElement {
+function themeRow(theme: Theme, index: number, selected: boolean, { sign, later }: { sign?: string; later: boolean }): HTMLElement {
+  const type = note(theme.type === "light" ? "Light" : "Dark");
+  if (sign) type.prepend(element<HTMLTemplateElement>(sign).content.cloneNode(true));
   const item = row({
     id: `theme-${index}`,
-    content: [preview(previewColors(theme)), itemName(theme.name), note(theme.type === "light" ? "Light" : "Dark")],
+    content: [preview(previewColors(theme)), itemName(theme.name), type],
     selected,
+    later,
     select: () => activateTheme(storage, theme.id),
     removal: { name: theme.name, remove: () => removeTheme(storage, theme.id), addButton: importButton },
   });
@@ -464,6 +491,10 @@ interface Row {
   id: string;
   content: HTMLElement[];
   selected: boolean;
+  /** Whether choosing it does something although it is in use. */
+  clickable?: boolean;
+  /** Whether choosing it does not put it in use yet, because it is for the other mode of the system. */
+  later?: boolean;
   select(): Promise<State>;
   /** Left out for GitHub's own colors, font and icons, which are always there. */
   removal?: {
@@ -475,13 +506,13 @@ interface Row {
 }
 
 /** One of the choices in a list, of which exactly one is in use. */
-function row({ id, content, selected, select, removal }: Row): HTMLElement {
+function row({ id, content, selected, clickable, later, select, removal }: Row): HTMLElement {
   const use = create("button", { type: "button", className: "use", id, ariaCurrent: String(selected) });
   use.append(...content);
   use.addEventListener("click", () => {
-    if (use.ariaCurrent === "true") return;
+    if (use.ariaCurrent === "true" && !clickable) return;
     // Shown before it is saved, so that it responds at once.
-    for (const other of use.closest("ul")!.querySelectorAll(".use")) other.ariaCurrent = String(other === use);
+    if (!later) for (const other of use.closest("ul")!.querySelectorAll(".use")) other.ariaCurrent = String(other === use);
     void run(select);
   });
   const item = create("li");

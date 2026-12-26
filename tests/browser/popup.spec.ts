@@ -329,6 +329,8 @@ test("can be used with only the keyboard", async ({ popup }) => {
   await expect.poll(focused).toBe("Import theme…");
 
   await press("Shift+Tab");
+  await expect(popup.locator("#follow-system")).toBeFocused();
+  await press("Shift+Tab");
   expect(await focused()).toBe("Remove Dracula Theme Soft");
   await press("Shift+Tab");
   expect(await focused()).toBe("Dracula Theme SoftDark");
@@ -342,6 +344,7 @@ test("can be used with only the keyboard", async ({ popup }) => {
   await expect(themes(popup)).toHaveCount(1);
   await expect.poll(focused).toBe("Import theme…");
 
+  // The setting is grayed out again, because no theme is chosen.
   await press("Shift+Tab");
   await press("Shift+Tab");
   expect(await focused()).toBe("Dracula ThemeDark");
@@ -380,7 +383,7 @@ test("every control has a name", async ({ popup }) => {
   await file(popup).setInputFiles(fixtureFile("catppuccin"));
   await expect(themes(popup)).toHaveCount(4);
   const controls = await popup.locator("input:visible, button:visible").all();
-  expect(controls).toHaveLength(13);
+  expect(controls).toHaveLength(14);
   for (const control of controls) await expect(control).toHaveAccessibleName(/\w/);
   await expect(popup.getByRole("list", { name: "Themes" })).toBeVisible();
   await expect(popup.getByRole("button", { name: "Remove Catppuccin Latte" })).toBeVisible();

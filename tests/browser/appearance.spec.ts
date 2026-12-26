@@ -193,6 +193,7 @@ test("a row can be clicked up to the place of the scrollbar, and its notes line 
 
 test("keeps its size, and everything but the lists in place, whatever it shows", async ({ popup }) => {
   await popup.setViewportSize({ width: 400, height: 440 });
+  await popup.emulateMedia({ colorScheme: "dark" });
   const longName = "A very long name ".repeat(12);
   const box = (selector: string) => popup.locator(selector).filter({ visible: true }).first().boundingBox();
   const start = { tabs: await box("[role=tablist]"), button: await box(".main-button") };
@@ -215,9 +216,11 @@ test("keeps its size, and everything but the lists in place, whatever it shows",
   await expect(themes(popup)).toHaveCount(4);
   await check();
   await popup.evaluate(async (name) => {
-    const { state } = await chrome.storage.local.get<{ state: { themes: { id: string; name: string }[]; activeId: string; iconPacks: object[]; iconPackId: string; fonts: string[]; font: { family: string } } }>("state");
+    const { state } = await chrome.storage.local.get<{ state: { themes: { id: string; name: string }[]; activeId: string; followSystem: boolean; iconPacks: object[]; iconPackId: string; fonts: string[]; font: { family: string } } }>("state");
     state.themes.push(...Array.from({ length: 16 }, (_, index) => ({ ...state.themes[0]!, id: `more-${index}`, name: `${index} ${name}` })));
     state.activeId = "more-15";
+    // Adds a moon to its row.
+    state.followSystem = true;
     state.iconPacks = Array.from({ length: 16 }, (_, index) => ({ id: `more-${index}`, name: `${index} ${name}`, preview: [null, null, null, null] }));
     state.iconPackId = "more-15";
     state.fonts = Array.from({ length: 16 }, (_, index) => `${index} ${name}`.slice(0, 100).trim());
@@ -231,7 +234,11 @@ test("keeps its size, and everything but the lists in place, whatever it shows",
     await check();
     expect(await rowWidth()).toBe(width);
     const inUse = popup.locator("ul:visible li:has([aria-current=true])");
-    for (const part of [...(note ? [inUse.getByText(note)] : []), inUse.locator("button > span").first(), inUse.getByRole("button").last()]) await expect(part).toBeInViewport({ ratio: 1 });
+    for (const part of [...(note ? [inUse.locator(".note", { hasText: note })] : []), inUse.locator("button > span").first(), inUse.getByRole("button").last()]) await expect(part).toBeInViewport({ ratio: 1 });
+    if (tab === "Themes") {
+      await expect(inUse.getByRole("img", { name: "Used in dark mode" })).toBeInViewport({ ratio: 1 });
+      await expect(popup.locator("#follow-system")).toBeInViewport({ ratio: 1 });
+    }
     expect(await inUse.locator(".name").evaluate((name) => name.scrollWidth > name.clientWidth)).toBe(true);
     const { width: iconWidth, height } = (await inUse.getByRole("button").last().boundingBox())!;
     expect(Math.min(iconWidth, height)).toBeGreaterThanOrEqual(24);

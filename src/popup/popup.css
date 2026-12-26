@@ -283,6 +283,21 @@ li:has([aria-current="true"]) {
   margin-left: auto;
 }
 
+/* The sun or the moon of a theme that is used in this mode. */
+.note:has(svg) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.note svg {
+  color: var(--fgColor-default);
+}
+
+.note path {
+  stroke-width: 1.4;
+}
+
 .icon-button {
   display: grid;
   flex: none;
