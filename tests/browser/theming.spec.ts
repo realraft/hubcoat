@@ -293,16 +293,16 @@ test("follows GitHub's themes for color blindness, in the mode that GitHub would
 });
 
 for (const [mode, name] of [["light", "GitHub's own value"], ["dark", "a copy of it when GitHub has not loaded it"]] as const) {
-  test(`the contribution graph uses ${name}`, async ({ context, popup }) => {
-    // Someone who has chosen other colors for the graph, for example because of color blindness.
-    const head = "<style>[data-color-mode=light][data-light-theme=custom] { --contribution-default-bgColor-1: #0000ff; }</style>";
+  test(`a color that the theme leaves alone is ${name}`, async ({ context, popup }) => {
+    // Someone who has chosen another theme on GitHub, for example because of color blindness.
+    const head = "<style>[data-color-mode=light][data-light-theme=custom] { --contribution-winter-bgColor-1: #0000ff; }</style>";
     await fakeGitHub(context, mode, { head });
     await setApplied(popup, latte);
     const page = await context.newPage();
     await page.goto(URL_);
     if (mode === "light") await page.evaluate(() => document.documentElement.setAttribute("data-light-theme", "custom"));
-    await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--contribution-default-bgColor-1")))
-      .toBe(mode === "light" ? "#0000ff" : "#aceebb");
+    await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--contribution-winter-bgColor-1")))
+      .toBe(mode === "light" ? "#0000ff" : "#b6e3ff");
   });
 }
 
