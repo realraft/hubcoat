@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { iconFile, svg, vsixFile } from "../unit/helpers";
 import { expect, openProfile, test } from "./extension";
-import { expectInUse, fixtureFile, status, tab, theme, themes } from "./github";
+import { expectInUse, fixtureFile, githubColors, status, tab, theme, themes } from "./github";
 
 const packs = (popup: Page) => popup.locator("#icon-packs .use:not(#github-icons)");
 const pack = (popup: Page, name: string) => packs(popup).and(popup.getByRole("button", { name, exact: true }));
@@ -34,9 +34,9 @@ test("imports, chooses and removes packs, listed by name", async ({ popup }) => 
   await tab(popup, "File icons").click();
   await choose(popup, fixtureFile("catppuccin-icons"));
   await expect(popup.locator("#icon-packs .name")).toHaveText(["Octicons", "Catppuccin Frappé", "Catppuccin Latte", "Catppuccin Macchiato", "Catppuccin Mocha"]);
-  await expectInUse(pack(popup, "Catppuccin Mocha"));
+  await expectInUse(githubIcons(popup));
   await expect(status(popup)).toBeEmpty();
-  await expect(pack(popup, "Catppuccin Mocha")).toBeFocused();
+  await expect(pack(popup, "Catppuccin Frappé")).toBeFocused();
   await expect(popup.getByText("Import a VS Code file icon theme")).toBeHidden();
 
   await pack(popup, "Catppuccin Latte").click();
@@ -75,6 +75,7 @@ test("previews the same four icons of every pack, for the popup's light or dark 
   // It has no icon for folders, so GitHub's stays.
   await expect(popup.locator("#icon-packs li", { hasText: "Mine" }).locator("svg.octicon")).toHaveCount(1);
   await choose(popup, fixtureFile("dracula"));
+  await theme(popup, "Dracula Theme, Dark").click();
   await tab(popup, "File icons").click();
   await expect(files.first()).not.toHaveAttribute("src", /light/);
 });
@@ -97,6 +98,7 @@ test("the settings show what they change, beside what they do not change", async
   expect(new Set(icons).size).toBe(3);
 
   await choose(popup, fixtureFile("material-icons"));
+  await pack(popup, "Material Icon Theme").click();
   await expectInUse(pack(popup, "Material Icon Theme"));
   expect(await inRepository()).toEqual(usual);
   expect(await inPullRequest()).toEqual([["pack", "sign", "index.js"], ["pack", "sign", "README.md"]]);
@@ -146,13 +148,13 @@ test("whatever a file has is imported from any tab, and the popup shows where it
   const selected = (name: string) => expect(tab(popup, name)).toHaveAttribute("aria-selected", "true");
   await choose(popup, iconFile(ICONS, PICTURE));
   await selected("File icons");
-  await expectInUse(pack(popup, "Mine"));
   await expect(pack(popup, "Mine")).toBeFocused();
+  await expectInUse(githubIcons(popup));
 
   await choose(popup, fixtureFile("dracula"));
   await selected("Themes");
-  await expectInUse(theme(popup, "Dracula Theme, Dark"));
   await expect(theme(popup, "Dracula Theme, Dark")).toBeFocused();
+  await expectInUse(githubColors(popup));
 
   // With both, it stays on the open tab.
   for (const name of ["Themes", "File icons"]) {
@@ -170,6 +172,8 @@ test("says what was left out, what is not supported, and when there is no space 
   await choose(popup, iconFile({ iconDefinitions: { ...ICONS.iconDefinitions, b: missing }, file: "a", folder: "b" }, PICTURE));
   await expect(status(popup)).toHaveText("Mine: 1 icon was left out, because the pictures cannot be used.");
   await expect(tab(popup, "File icons")).toHaveAttribute("aria-selected", "true");
+  await pack(popup, "Mine").click();
+  await expectInUse(pack(popup, "Mine"));
   await choose(popup, iconFile({ iconDefinitions: { a: { fontCharacter: "x" } }, file: "a" }, {}));
   await expect(status(popup)).toHaveText(/^Mine was not imported\. It draws its icons with a font/);
   await expect(packs(popup)).toHaveCount(1);
@@ -198,6 +202,9 @@ test("can be used with only the keyboard, and every control has a name", async (
   await expect(githubIcons(popup)).toBeFocused();
   await press("Tab");
   await expect(importButton(popup)).toBeFocused();
+  await press("Enter");
+  await expect(pack(popup, "Catppuccin Frappé")).toBeFocused();
+  await press("End");
   await press("Enter");
   await expectInUse(pack(popup, "Catppuccin Mocha"));
   await expect(pack(popup, "Catppuccin Mocha")).toBeFocused();
@@ -243,9 +250,10 @@ test("themes and icons are independent, and both stay after the browser restarts
   const profile = testInfo.outputPath("profile");
   const before = await openProfile(profile);
   await choose(before.popup, fixtureFile("catppuccin-icons"));
-  await expect(packs(before.popup)).toHaveCount(4);
+  await pack(before.popup, "Catppuccin Mocha").click();
   await choose(before.popup, fixtureFile("dracula"));
-  await expect(themes(before.popup)).toHaveCount(2);
+  await theme(before.popup, "Dracula Theme, Dark").click();
+  await expectInUse(theme(before.popup, "Dracula Theme, Dark"));
   await popupThemeOff(before.popup);
   await tab(before.popup, "File icons").click();
   await expectInUse(pack(before.popup, "Catppuccin Mocha"));

@@ -238,6 +238,7 @@ test("with the browser zoomed to 200%, the popup only scrolls down, and everythi
 test("in high-contrast mode, the focus, the selected tab and the item in use can be told apart", async ({ popup }) => {
   await popup.emulateMedia({ forcedColors: "active", colorScheme: "dark" });
   await popup.locator("#file").setInputFiles(fixtureFile("catppuccin"));
+  for (const name of ["Latte", "Mocha"]) await theme(popup, `Catppuccin ${name}`).click();
   await popup.locator("#follow-system").check();
   const style = (selector: string, property: string) => popup.locator(selector).first().evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
   expect(await style("[role=tab][aria-selected=true]", "border-top-color")).not.toBe(await style("[role=tab][aria-selected=false]", "border-top-color"));

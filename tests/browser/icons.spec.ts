@@ -33,9 +33,12 @@ const PACK = {
 
 const upload = async (file: File) => ({ name: file.name, mimeType: "application/octet-stream", buffer: Buffer.from(await file.arrayBuffer()) });
 
+/** Imports a pack and uses it. */
 async function importIcons(popup: Page, pack: Record<string, unknown> = PACK, more: Record<string, unknown> = {}): Promise<void> {
   await popup.locator("#file").setInputFiles(await upload(iconFile(pack, { ...files, ...more })));
-  await expect(popup.locator("#icon-packs .use:not(#github-icons)")).toHaveCount(1);
+  const imported = popup.locator("#icon-packs .use:not(#github-icons)");
+  await imported.click();
+  await expect(imported).toHaveAttribute("aria-current", "true");
 }
 
 /** The id inside the picture that each named row shows, or "GitHub" for GitHub's own icon. */
@@ -250,6 +253,7 @@ test("another pack, and a new version of the one in use, reach open pages", asyn
   const page = await openPage(popup, `<table>${listRow("README.md")}${listRow("src", FOLDER)}</table>`);
   const pictures = () => page.locator("td:visible svg").evaluateAll((icons) => icons.map((icon) => getComputedStyle(icon).backgroundImage));
   await popup.locator("#file").setInputFiles(fixtureFile("catppuccin-icons"));
+  await popup.getByRole("button", { name: "Catppuccin Mocha", exact: true }).click();
   await expect.poll(async () => (await pictures())[0]).toContain("svg");
   const mocha = await pictures();
   await popup.getByRole("button", { name: "Catppuccin Latte", exact: true }).click();
@@ -428,7 +432,8 @@ test("nothing in a pack runs, loads anything or reaches the rest of the page", a
 
 test("a folder with 500 files takes hardly any longer", async ({ popup }) => {
   await popup.locator("#file").setInputFiles(fixtureFile("material-icons"));
-  await expect(popup.locator("#icon-pack-0")).toBeVisible();
+  await popup.locator("#icon-pack-0").click();
+  await expect(popup.locator("#icon-pack-0")).toHaveAttribute("aria-current", "true");
   const extensions = ["js", "ts", "md", "json", "css", "py", "go", "rs", "html", "yml"];
   const rows = Array.from({ length: 500 }, (_, index) => listRow(`file-${index}.${extensions[index % 10]}`)).join("");
   const page = await openPage(popup, "<main></main>");
