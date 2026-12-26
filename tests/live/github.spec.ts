@@ -53,7 +53,10 @@ async function compareVariables(page: Page, css: string) {
     .evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? link.getAttribute("data-href")));
   const themeSheets = [...new Set(urls)].filter((url): url is string => /\/(light|dark)-\w+\.css$/.test(url ?? ""));
   expect(themeSheets.length).toBeGreaterThan(0);
-  const sheets = await Promise.all(themeSheets.map(async (url) => (await page.request.get(url)).text()));
+  const read = async (url: string) => (await page.request.get(url)).text();
+  const sheets = await Promise.all(themeSheets.map(read));
+  // GitHub keeps a few older variables there, such as the ones for notifications.
+  const older = await read(urls.find((url) => /\/global-\w+\.css$/.test(url ?? ""))!);
   const definitions = sheets.flatMap((text) => [...text.matchAll(/(--[\w-]+):([^;}]*)/g)]);
   const defined = new Set(definitions.map((match) => match[1]));
   const covered = new Set([...css.matchAll(/^ {2}(--[\w-]+):/gm)].map((match) => match[1]!));
@@ -64,7 +67,7 @@ async function compareVariables(page: Page, css: string) {
     .filter(([, , value]) => /^#([\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i.test(value!) && !/^#([\da-f]{3}0|[\da-f]{6}00)$/i.test(value!))
     .map((match) => match[1]!);
   return {
-    undefinedByGitHub: [...used].filter((name) => !defined.has(name)),
+    undefinedByGitHub: [...used].filter((name) => !defined.has(name) && !older.includes(`${name}:`)),
     notCovered: [...new Set(fixed)].filter((name) => !used.has(name) && !LEFT_TO_GITHUB.test(name)),
     missing: [...defined].filter((name) => !covered.has(name!)),
   };
