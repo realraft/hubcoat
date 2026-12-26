@@ -1,6 +1,7 @@
 /**
- * Everything that depends on GitHub's variable names and markup. When GitHub changes, this is the
- * file to update. `npm run check:live` reports variables that no longer exist.
+ * What depends on GitHub's variable names and markup. When GitHub changes, this is the file to update.
+ * Only content/icons.ts knows GitHub's pages as well, to place the signs for changed files.
+ * `npm run check:live` reports what no longer exists.
  *
  * GitHub's other color variables refer to the ones set here, so they do not need to be listed. That
  * has to hold for all of GitHub's themes: some use a fixed color where others use a reference.
@@ -12,6 +13,23 @@ import { findTokenStyle } from "./syntax";
 import type { Theme, TokenRule } from "./types";
 
 export type Variables = Record<string, string>;
+
+export const COLOR_MODE = "data-color-mode";
+
+/** Has GitHub's own color mode, which is light, dark or auto, while a theme overrides it. */
+export const GITHUB_MODE = "data-hubcoat-github-mode";
+
+/** What decides whether the page is light or dark, besides the operating system. */
+export const MODE_ATTRIBUTES = [COLOR_MODE, GITHUB_MODE, "data-light-theme", "data-dark-theme"];
+
+export function isLight(root: HTMLElement, systemIsLight: boolean): boolean {
+  const mode = root.getAttribute(COLOR_MODE);
+  const light = mode === "light" || (mode !== "dark" && systemIsLight);
+  if (root.hasAttribute(GITHUB_MODE)) return light;
+  // On GitHub, a dark theme can also be chosen for the light mode, and the other way around.
+  const theme = root.getAttribute(light ? "data-light-theme" : "data-dark-theme");
+  return theme ? theme.startsWith("light") : light;
+}
 
 export const HEADER_SELECTORS = [".AppHeader", ".GlobalNav"];
 export const SIDE_BAR_SELECTORS = [
@@ -49,6 +67,9 @@ export const DEFAULT_BUTTON_SELECTORS = [
   ".date-input-native",
 ];
 
+/** For warnings, between attention and danger. */
+const severe = (p: Palette) => mix(p.yellow, p.red, 0.5);
+
 /** GitHub's variables for text that tells a status or a link. They keep the theme's color wherever it can be read. */
 function coloredText(p: Palette, backgrounds: string[]): Variables {
   const text = (color: string) => readable(color, backgrounds);
@@ -58,7 +79,7 @@ function coloredText(p: Palette, backgrounds: string[]): Variables {
     "--fgColor-danger": text(p.red),
     "--fgColor-done": text(p.purple),
     "--fgColor-attention": text(p.yellow),
-    "--fgColor-severe": text(mix(p.yellow, p.red, 0.5)),
+    "--fgColor-severe": text(severe(p)),
     "--fgColor-sponsors": text(p.purple),
   };
 }
@@ -116,8 +137,8 @@ export function pageVariables(p: Palette): Variables {
     "--bgColor-done-muted": tint(p.purple, colored["--fgColor-done"]),
     "--bgColor-attention-emphasis": fill(p.yellow),
     "--bgColor-attention-muted": tint(p.yellow, colored["--fgColor-attention"]),
-    "--bgColor-severe-emphasis": fill(mix(p.yellow, p.red, 0.5)),
-    "--bgColor-severe-muted": tint(mix(p.yellow, p.red, 0.5), colored["--fgColor-severe"]),
+    "--bgColor-severe-emphasis": fill(severe(p)),
+    "--bgColor-severe-muted": tint(severe(p), colored["--fgColor-severe"]),
     "--bgColor-sponsors-emphasis": fill(p.purple),
     "--bgColor-sponsors-muted": tint(p.purple, colored["--fgColor-sponsors"]),
 
@@ -141,8 +162,8 @@ export function pageVariables(p: Palette): Variables {
     "--borderColor-done-muted": mutedBorder(p.purple),
     "--borderColor-attention-emphasis": p.yellow,
     "--borderColor-attention-muted": mutedBorder(p.yellow),
-    "--borderColor-severe-emphasis": mix(p.yellow, p.red, 0.5),
-    "--borderColor-severe-muted": mutedBorder(mix(p.yellow, p.red, 0.5)),
+    "--borderColor-severe-emphasis": severe(p),
+    "--borderColor-severe-muted": mutedBorder(severe(p)),
     "--borderColor-sponsors-emphasis": p.purple,
     "--borderColor-sponsors-muted": mutedBorder(p.purple),
 

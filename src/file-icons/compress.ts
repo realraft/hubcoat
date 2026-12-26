@@ -1,4 +1,4 @@
-import { toBase64 } from "./pack";
+import { toBase64 } from "./picture";
 
 /** Makes packs a third to a quarter as large, so that many of them fit into the browser's storage. That only keeps text. */
 export async function compress(value: unknown): Promise<string> {

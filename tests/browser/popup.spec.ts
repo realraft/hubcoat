@@ -1,12 +1,11 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, EXTENSION_ID, openProfile, test } from "./extension";
 import {
-  background, DRACULA_PAGE, expectInUse, fakeGitHub, fixtureFile, GITHUB_DARK, GITHUB_LIGHT, githubColors, LATTE_PAGE, theme, themes,
+  background, DRACULA_PAGE, expectInUse, fakeGitHub, fixtureFile, GITHUB_DARK, GITHUB_LIGHT, githubColors, LATTE_PAGE, status, theme, themes,
 } from "./github";
 
 const file = (popup: Page) => popup.locator("#file");
 const importButton = (popup: Page) => popup.getByRole("button", { name: "Import theme…" });
-const status = (popup: Page) => popup.locator("#status");
 const json = (name: string, content: unknown) => ({
   name, mimeType: "application/json", buffer: Buffer.from(JSON.stringify(content)),
 });

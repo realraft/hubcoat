@@ -5,7 +5,6 @@ import {
 } from "../../src/storage";
 import type { IconNames } from "../../src/file-icons/pack";
 import { importFile } from "../../src/theme/import";
-import { CSS_VERSION } from "../../src/theme/css";
 import { fixture, makeTheme } from "./helpers";
 
 const theme = (id: string, background = "#ffffff") => ({ ...makeTheme({ "editor.background": background }), id, name: id });
@@ -27,7 +26,7 @@ function fakeStorage(data: Record<string, unknown> = {}) {
 }
 
 const applied = (storage: { data: Record<string, unknown> }) =>
-  storage.data.applied as { css: string; type: string | null; version: number } | null;
+  storage.data.applied as { css: string; type: string | null } | null;
 
 test("starts empty", async () => {
   expect(await loadState(fakeStorage())).toEqual({
@@ -40,7 +39,7 @@ test("the first theme of the first import becomes active", async () => {
   const storage = fakeStorage();
   await addImported(storage, [theme("a", "#aaaaaa"), theme("b")]);
   expect(await loadState(storage)).toMatchObject({ activeId: "a" });
-  expect(applied(storage)).toMatchObject({ type: "light", version: CSS_VERSION });
+  expect(applied(storage)).toMatchObject({ type: "light" });
   expect(applied(storage)!.css).toContain("--bgColor-default: #aaaaaa");
 });
 
@@ -104,7 +103,7 @@ describe("switching with the system", () => {
     expect(await choice(storage)).toEqual({ activeId: "night", lightId: "day", darkId: "night", followSystem: false });
     expect(applied(storage)).toMatchObject({ type: "dark" });
     await setFollowSystem(storage, true, "dark");
-    expect(both(storage)).toMatchObject({ light: { type: "light" }, dark: { type: "dark" }, version: CSS_VERSION });
+    expect(both(storage)).toMatchObject({ light: { type: "light" }, dark: { type: "dark" } });
     expect(both(storage).light!.css).toContain("--bgColor-default: #ffffff");
     expect(both(storage).dark!.css).toContain("--bgColor-default: #111111");
   });
@@ -166,12 +165,35 @@ describe("switching with the system", () => {
     expect(await choice(storage)).toEqual({ activeId: "night", lightId: null, darkId: "night", followSystem: false });
   });
 
-  test("CSS for both modes from another version is rebuilt", async () => {
+  test("a theme that comes back dark instead of light is no longer the light one", async () => {
+    const storage = fakeStorage();
+    await addImported(storage, [day, night]);
+    await setFollowSystem(storage, true, "light");
+    expect(await loadState(storage)).toMatchObject({ lightId: "day", darkId: "night" });
+    await addImported(storage, [{ ...night, id: "day" }]);
+    expect(await loadState(storage)).toMatchObject({ lightId: null, darkId: "night" });
+    expect(both(storage)).toMatchObject({ light: null, dark: { type: "dark" } });
+
+    // Without another one, it is used for its new mode.
+    await removeTheme(storage, "night");
+    await addImported(storage, [day]);
+    expect(await loadState(storage)).toMatchObject({ lightId: "day", darkId: null });
+  });
+
+  test("the theme in use stays in use when it comes back dark instead of light", async () => {
+    const storage = fakeStorage();
+    await addImported(storage, [day, night]);
+    const state = await addImported(storage, [{ ...night, id: "day" }]);
+    expect(state).toMatchObject({ activeId: "day", lightId: null, darkId: "day" });
+    expect(applied(storage)).toMatchObject({ type: "dark" });
+  });
+
+  test("CSS for both modes is rebuilt when one of them changed", async () => {
     const storage = fakeStorage();
     await addImported(storage, [day, night]);
     await setFollowSystem(storage, true, "dark");
     const current = both(storage);
-    storage.data.applied = { light: null, dark: null, version: CSS_VERSION - 1 };
+    storage.data.applied = { ...current, dark: { ...current.dark, css: "old" } };
     await rebuildCss(storage);
     expect(both(storage)).toEqual(current);
   });
@@ -186,23 +208,33 @@ test("a failed save leaves everything as it was", async () => {
   expect(storage.data).toEqual(before);
 });
 
-test("CSS from another version is rebuilt, current CSS is left alone", async () => {
+test("CSS that this version builds differently is rebuilt, current CSS is left alone", async () => {
   const storage = fakeStorage();
   await addImported(storage, [theme("a")]);
   const current = applied(storage)!;
-  storage.data.applied = { ...current, css: "current" };
+  // Browsers do not keep the order. A version before this one also saved a number.
+  storage.data.applied = { version: 20, type: current.type, css: current.css };
+  storage.fail = true;
   await rebuildCss(storage);
-  expect(applied(storage)!.css).toBe("current");
-  storage.data.applied = { ...current, css: "old", version: CSS_VERSION - 1 };
-  await rebuildCss(storage);
-  expect(applied(storage)).toEqual(current);
+  storage.fail = false;
+  for (const old of [{ ...current, css: "old" }, { ...current, type: "dark" }, null]) {
+    storage.data.applied = old;
+    await rebuildCss(storage);
+    expect(applied(storage)).toEqual(current);
+  }
 });
 
-test.each(["onInstalled", "onStartup"])("the background script rebuilds CSS from another version: %s", async (event) => {
+test("nothing is saved before the first change", async () => {
+  const storage = fakeStorage();
+  await rebuildCss(storage);
+  expect(storage.data).toEqual({});
+});
+
+test.each(["onInstalled", "onStartup"])("the background script rebuilds old CSS: %s", async (event) => {
   const storage = fakeStorage();
   await addImported(storage, [theme("a")]);
   const current = applied(storage)!;
-  storage.data.applied = { ...current, css: "old", version: CSS_VERSION - 1 };
+  storage.data.applied = { ...current, css: "old" };
   const listeners: Record<string, () => void> = {};
   const on = (name: string) => ({ addListener: (listener: () => void) => { listeners[name] = listener; } });
   vi.stubGlobal("chrome", { runtime: { onInstalled: on("onInstalled"), onStartup: on("onStartup") }, storage: { local: storage } });
@@ -233,7 +265,7 @@ test("a change still works after one that could not be saved", async () => {
 test("a font works without a theme, and keeps GitHub's appearance", async () => {
   const storage = fakeStorage();
   await setFont(storage, { family: "Hack" });
-  expect(applied(storage)).toMatchObject({ type: null, version: CSS_VERSION });
+  expect(applied(storage)).toMatchObject({ type: null });
   expect(applied(storage)!.css).toContain('font-family: "Hack"');
   expect(applied(storage)!.css).not.toContain("--bgColor-default");
   await setFont(storage, { family: "" });
@@ -271,11 +303,11 @@ test("choosing GitHub's own font keeps the other font settings", async () => {
 test("a library saved before font settings existed still loads", async () => {
   const storage = fakeStorage({
     state: { themes: [theme("a")], activeId: "a" },
-    applied: { css: "", type: "light", version: CSS_VERSION - 1 },
+    applied: { css: "", type: "light" },
   });
   await rebuildCss(storage);
   expect(await loadState(storage)).toMatchObject({ activeId: "a", fonts: [], font: { family: "" } });
-  expect(applied(storage)).toMatchObject({ type: "light", version: CSS_VERSION });
+  expect(applied(storage)).toMatchObject({ type: "light" });
   expect(applied(storage)!.css).not.toContain("font-family");
 });
 

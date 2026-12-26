@@ -1,4 +1,3 @@
-import { GITHUB_MODE } from "../content/modes";
 import { type FontSettings, isFontName, NO_FONT } from "./font";
 import { readableOn } from "./color";
 import { COLOR_BLIND_THEMES, colorBlindLogColors, colorBlindSideBar, colorBlindVariables } from "./color-blind";
@@ -9,6 +8,7 @@ import {
   buttonVariables,
   HEADER_SELECTORS,
   GITHUB_CODE_FONTS,
+  GITHUB_MODE,
   headerVariables,
   INLINE_CODE_SELECTORS,
   INPUT_SELECTORS,
@@ -26,9 +26,6 @@ import {
 import { linkedVariables } from "./links";
 import { buildPalette } from "./palette";
 import type { Theme } from "./types";
-
-/** Increase this when the generated CSS changes, so that saved CSS is rebuilt. */
-export const CSS_VERSION = 20;
 
 /** Builds the stylesheet for GitHub. It is empty without a theme and a font. */
 export function buildCss(theme: Theme | null, font: FontSettings = NO_FONT): string {

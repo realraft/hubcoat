@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { type BrowserContext, expect, type Locator, type Page } from "@playwright/test";
+import { build } from "esbuild";
 import type { Applied, SavedApplied } from "../../src/storage";
-import { buildCss, CSS_VERSION } from "../../src/theme/css";
+import { buildCss } from "../../src/theme/css";
 import type { FontSettings } from "../../src/theme/font";
 import { importFile } from "../../src/theme/import";
 
@@ -43,6 +45,17 @@ export async function fakeGitHub(context: BrowserContext, mode = "light", { head
   );
 }
 
+/** Makes a script for a page out of code that imports from the extension's source. */
+export async function bundle(contents: string): Promise<string> {
+  const { outputFiles } = await build({
+    stdin: { contents, resolveDir: fileURLToPath(new URL("../..", import.meta.url)) },
+    bundle: true,
+    write: false,
+    format: "iife",
+  });
+  return outputFiles[0]!.text;
+}
+
 export function fixtureFile(name: "catppuccin" | "dracula" | "catppuccin-icons" | "material-icons") {
   const path = new URL(`../fixtures/${name}.vsix`, import.meta.url);
   return { name: `${name}.vsix`, mimeType: "application/octet-stream", buffer: readFileSync(path) };
@@ -51,13 +64,17 @@ export function fixtureFile(name: "catppuccin" | "dracula" | "catppuccin-icons" 
 export async function appliedTheme(name: "catppuccin" | "dracula", label: string): Promise<Applied> {
   const { imported } = await importFile(new File([fixtureFile(name).buffer], `${name}.vsix`));
   const theme = imported.find((entry) => entry.theme.name === label)!.theme;
-  return { css: buildCss(theme), type: theme.type, version: CSS_VERSION };
+  return { css: buildCss(theme), type: theme.type };
 }
 
 /** The buttons that choose an imported theme, or GitHub's own colors. */
 export const themes = (popup: Page) => popup.locator("#themes .use:not(#github-colors)");
 export const theme = (popup: Page, name: string) => themes(popup).and(popup.getByRole("button", { name }));
 export const githubColors = (popup: Page) => popup.locator("#github-colors");
+
+export const tab = (popup: Page, name: string) => popup.getByRole("tab", { name });
+/** What did not work, beside the title. */
+export const status = (popup: Page) => popup.locator("#status");
 
 /** Exactly one item in a list is in use, and it is this one. */
 export async function expectInUse(item: Locator): Promise<void> {
@@ -73,7 +90,14 @@ const FONT_FILES: Record<string, string> = { [HACK]: "HackNerdFontMono-Regular.t
 
 export function appliedFont(font: Partial<FontSettings> = {}, theme: Applied | null = null): Applied {
   const css = buildCss(null, { family: HACK, inline: false, ligatures: false, ...font });
-  return { css: theme ? `${theme.css}\n${css}` : css, type: theme?.type ?? null, version: CSS_VERSION };
+  return { css: theme ? `${theme.css}\n${css}` : css, type: theme?.type ?? null };
+}
+
+/** Lets the browser say that these are the fonts on the computer. Only the ones that can be drawn are offered. */
+export async function listFonts(popup: Page, names: string[]): Promise<void> {
+  await popup.evaluate((names) => {
+    chrome.fontSettings.getFontList = async () => names.map((fontId) => ({ fontId, displayName: fontId }));
+  }, names);
 }
 
 /** Makes a font usable on a page as if it were installed, without installing it on the computer. */

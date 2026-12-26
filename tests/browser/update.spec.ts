@@ -10,7 +10,7 @@ async function useOldStyles(popup: Page): Promise<void> {
   await theme(popup, "Latte").click();
   await expect.poll(() => popup.evaluate(async () => JSON.stringify((await chrome.storage.local.get("applied")).applied))).toContain('"type":"light"');
   await popup.evaluate((page) =>
-    chrome.storage.local.set({ applied: { css: `:root { --bgColor-default: ${page} !important; }`, type: "light", version: 1 } }), OLD_PAGE);
+    chrome.storage.local.set({ applied: { css: `:root { --bgColor-default: ${page} !important; }`, type: "light" } }), OLD_PAGE);
 }
 
 /** As for everyone who loaded hubcoat unpacked. Without it, Chromium turns the extension off when it reloads. */

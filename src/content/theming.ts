@@ -1,5 +1,5 @@
 import { type Applied, appliedIn, type SavedApplied } from "../storage";
-import { COLOR_MODE, GITHUB_MODE } from "./modes";
+import { COLOR_MODE, GITHUB_MODE } from "../theme/github";
 
 export interface AppliedSource {
   read(): Promise<SavedApplied>;

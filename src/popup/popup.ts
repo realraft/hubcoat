@@ -1,5 +1,5 @@
 import { type IconSettings, signStyle } from "../file-icons/changes";
-import { pictureUrl } from "../file-icons/pack";
+import { pictureUrl } from "../file-icons/picture";
 import {
   activateTheme, addFont, addImported, chooseIconPack, type GitHubMode, type ListedIconPack, loadGitHubMode, loadState, rebuildCss,
   removeFont, removeIconPack, removeTheme, setFollowSystem, setFont, setIconSettings, shownTheme, type State,
@@ -9,7 +9,10 @@ import { GITHUB_CODE_FONTS } from "../theme/github";
 import { importFile } from "../theme/import";
 import { ImportError, type ImportResult, type Theme, type ThemeType } from "../theme/types";
 import { LAST_COLORS_KEYS, popupVariables, SYSTEM_IS_DARK, systemMode } from "./colors";
-import { firstInstalled, hasLigatures, type InstalledFont, installedFonts, isInstalled } from "./installed";
+import { create, element } from "./elements";
+import { hideFontPicker, setAddedFonts, showFontPicker } from "./font-picker";
+import { firstInstalled, hasLigatures, isInstalled } from "./installed";
+import { addKeyboard, fontName, itemName, listRow, setStop, useButton } from "./list";
 import { GITHUB_PREVIEW, type Preview, previewColors, tokenStyles } from "./preview";
 
 const storage = chrome.storage.local;
@@ -30,11 +33,6 @@ const changedFilesBox = element<HTMLInputElement>("changed-files");
 const signAtEndBox = element<HTMLInputElement>("sign-at-end");
 const sample = element("sample");
 const addFontButton = element("add-font");
-const picker = element("font-picker");
-const searchInput = element<HTMLInputElement>("search");
-const fixedWidthBox = element<HTMLInputElement>("only-fixed-width");
-const installedList = element("installed");
-const installedNote = element("installed-note");
 const message = element("message");
 const status = element("status");
 const announcement = element("announcement");
@@ -46,11 +44,6 @@ let rendered: State | undefined;
 
 /** Counts the changes made, to tell which one is the newest. */
 let latestChange = 0;
-
-/** The fonts found so far, each with its row, while the page for adding one is open. */
-let found: { font: InstalledFont; row: HTMLElement }[] = [];
-let searching: AbortController | undefined;
-let countTimer: ReturnType<typeof setTimeout> | undefined;
 
 interface Message {
   text: string;
@@ -77,7 +70,7 @@ inlineBox.addEventListener("change", () => run(() => setFont(storage, { inline: 
 ligaturesBox.addEventListener("change", () => run(() => setFont(storage, { ligatures: ligaturesBox.checked })));
 changedFilesBox.addEventListener("change", () => run(() => setIconSettings(storage, { changedFiles: changedFilesBox.checked })));
 signAtEndBox.addEventListener("change", () => run(() => setIconSettings(storage, { signAtEnd: signAtEndBox.checked })));
-addFontButton.addEventListener("click", () => void openPicker());
+addFontButton.addEventListener("click", openPicker);
 element("back").addEventListener("click", () => {
   closePicker();
   addFontButton.focus();
@@ -85,20 +78,7 @@ element("back").addEventListener("click", () => {
 message.addEventListener("animationend", ({ animationName }) => {
   if (animationName === "expire") showStatus([]);
 });
-for (const input of [searchInput, fixedWidthBox]) {
-  input.addEventListener("input", () => {
-    filterFonts();
-    announceCount();
-  });
-}
-for (const list of [themeList, iconPackList, fontList, installedList]) {
-  list.addEventListener("keydown", moveInList);
-  list.addEventListener("focusin", ({ target }) => setStop(list, target as HTMLElement));
-  // Coming back starts at the item in use again.
-  list.addEventListener("focusout", ({ relatedTarget }) => {
-    if (!list.contains(relatedTarget as Node | null)) setStop(list);
-  });
-}
+for (const list of [themeList, iconPackList, fontList]) addKeyboard(list);
 matchMedia(SYSTEM_IS_DARK).addEventListener("change", () => {
   if (!rendered) return;
   render(rendered);
@@ -138,34 +118,6 @@ function showImportButton(): void {
   else importButton.textContent = isSelected(iconsTab) ? "Import icons…" : "Import theme…";
 }
 
-/** Makes one button the only one in the list that Tab stops at: the item in use, or the first one. */
-function setStop(list: HTMLElement, stop = list.querySelector<HTMLElement>("[aria-current=true]") ?? list.querySelector<HTMLElement>("li:not([hidden]) .use")): void {
-  for (const button of list.querySelectorAll<HTMLElement>('[tabindex="0"]')) button.tabIndex = -1;
-  if (stop) stop.tabIndex = 0;
-}
-
-/** Up, Down, Home and End move between the items, and Right and Left between an item and its button for removing it. */
-function moveInList(event: KeyboardEvent): void {
-  if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
-  const rows = [...(event.currentTarget as HTMLElement).querySelectorAll("li:not([hidden])")];
-  const row = (event.target as HTMLElement).closest("li")!;
-  const at = rows.indexOf(row);
-  const targets = new Map([
-    ["ArrowUp", rows[at - 1]?.querySelector(".use")],
-    ["ArrowDown", rows[at + 1]?.querySelector(".use")],
-    ["Home", rows[0]?.querySelector(".use")],
-    ["End", rows.at(-1)?.querySelector(".use")],
-    ["ArrowLeft", row.querySelector(".use")],
-    ["ArrowRight", row.querySelector(".remove")],
-  ]);
-  if (!targets.has(event.key)) return;
-  // Otherwise the list scrolls as well.
-  event.preventDefault();
-  const target = targets.get(event.key) as HTMLElement | null | undefined;
-  target?.focus({ preventScroll: true });
-  target?.scrollIntoView({ block: "nearest" });
-}
-
 /** Scrolls the item in use into view. */
 function showSelected(list: HTMLElement): void {
   list.querySelector("[aria-current=true]")?.scrollIntoView({ block: "nearest", inline: "start" });
@@ -200,88 +152,24 @@ document.addEventListener("click", (event) => {
   switchedBy = undefined;
 }, { capture: true });
 
-async function openPicker(): Promise<void> {
+function openPicker(): void {
   switchedBy = lastClick;
   element("library").hidden = true;
   addFontButton.hidden = true;
-  picker.hidden = false;
-  searchInput.value = "";
-  fixedWidthBox.checked = true;
-  found = [];
-  installedList.replaceChildren();
-  installedList.hidden = true;
-  installedNote.textContent = "";
   showStatus([]);
-  searchInput.focus();
-
-  const { signal } = (searching = new AbortController());
-  try {
-    for await (const fonts of installedFonts()) {
-      if (signal.aborted) return;
-      const more = fonts.map((font) => ({ font, row: installedRow(font.name) }));
-      found.push(...more);
-      installedList.append(...more.map(({ row }) => row));
-      filterFonts();
-    }
-    searching = undefined;
-    filterFonts();
-  } catch (error) {
-    if (signal.aborted) return;
-    console.error(error);
-    installedNote.textContent = "The fonts on this computer could not be listed.";
-  }
-}
-
-function closePicker(): void {
-  switchedBy = lastClick;
-  searching?.abort();
-  searching = undefined;
-  clearTimeout(countTimer);
-  // Otherwise the list would be scrolled as far the next time.
-  installedList.scrollTop = 0;
-  picker.hidden = true;
-  element("library").hidden = false;
-  addFontButton.hidden = false;
-  showStatus([]);
-}
-
-function filterFonts(): void {
-  const text = searchInput.value.trim().toLowerCase();
-  const matches = found.filter(({ font }) => font.name.toLowerCase().includes(text) && !rendered?.fonts.includes(font.name));
-  const shown = new Set(fixedWidthBox.checked ? matches.filter(({ font }) => font.fixedWidth) : matches);
-  for (const entry of found) entry.row.hidden = !shown.has(entry);
-  installedList.hidden = shown.size === 0;
-  if (!installedList.contains(document.activeElement)) setStop(installedList);
-  // While fonts are still being added, a match can follow.
-  let help = "";
-  if (shown.size === 0 && !searching) {
-    const added = rendered?.fonts.some((name) => name.toLowerCase().includes(text));
-    if (matches.length > 0) help = `${added ? "Already in your list." : "No fixed-width font has this name."} Turn off the option above to see others.`;
-    else help = added ? "Already in your list." : "No installed font has this name. Install the font on this computer first, then add it here.";
-  }
-  // Screen readers would read the same text again after every letter.
-  if (installedNote.textContent !== help) installedNote.textContent = help;
-}
-
-/** Says how many fonts there are to choose from, once no one is typing. That there are none is shown, and read from there. */
-function announceCount(): void {
-  clearTimeout(countTimer);
-  announcement.textContent = "";
-  countTimer = setTimeout(() => {
-    if (searching) return announceCount();
-    const count = installedList.querySelectorAll("li:not([hidden])").length;
-    if (count > 0) announcement.textContent = count === 1 ? "1 font found" : `${count} fonts found`;
-  }, 500);
-}
-
-function installedRow(name: string): HTMLElement {
-  const use = useButton([fontName(name)]);
-  use.addEventListener("click", async () => {
+  void showFontPicker(async (name) => {
     closePicker();
     await run(() => addFont(storage, name));
     fontList.querySelector<HTMLElement>("[aria-current=true]")?.focus();
   });
-  return listRow(use);
+}
+
+function closePicker(): void {
+  switchedBy = lastClick;
+  hideFontPicker();
+  element("library").hidden = false;
+  addFontButton.hidden = false;
+  showStatus([]);
 }
 
 async function importFrom(file: File): Promise<void> {
@@ -370,8 +258,7 @@ function render(state: State): void {
   showFontOptions(font);
   showSample(font, activeTheme);
   for (const list of [themeList, iconPackList, fontList]) setStop(list);
-  // A font may just have been removed.
-  if (!picker.hidden) filterFonts();
+  setAddedFonts(fonts);
   if (focusedId) document.getElementById(focusedId)?.focus();
 }
 
@@ -521,9 +408,8 @@ function githubIconsRow(selected: boolean): HTMLElement {
 
 /** The pack's pictures for the light or dark look that GitHub has. */
 function shownPreview({ preview, lightPreview }: ListedIconPack, themeType?: ThemeType): (string | null)[] {
-  const mode = themeType ?? githubMode;
-  const light = mode === "light" || (mode === "auto" && matchMedia("(prefers-color-scheme: light)").matches);
-  return (light && lightPreview) || preview;
+  const mode = themeType ?? (githubMode === "auto" ? systemMode() : githubMode);
+  return (mode === "light" && lightPreview) || preview;
 }
 
 function iconPackRow(pack: ListedIconPack, index: number, selected: boolean, themeType?: ThemeType): HTMLElement {
@@ -576,23 +462,6 @@ function row({ id, content, selected, clickable, later, select, removal }: Row):
   return listRow(use, ...(removal ? [removeButton(id, removal)] : []));
 }
 
-/** Screen readers would stop at the row itself as well, before the buttons in it. */
-function listRow(...buttons: HTMLElement[]): HTMLElement {
-  const item = create("li", { role: "none" });
-  item.append(...buttons);
-  return item;
-}
-
-/** Screen readers get one label instead of the parts, because they would stop at each of them. */
-function useButton(content: HTMLElement[], properties: Partial<HTMLButtonElement> = {}): HTMLButtonElement {
-  const texts = content.flatMap((part) => [...part.childNodes]).map((node) => node.textContent!.trim());
-  for (const part of content) part.ariaHidden = "true";
-  const button = create("button", { type: "button", className: "use", tabIndex: -1, ariaLabel: texts.filter(Boolean).join(", "), ...properties });
-  // The spaces cannot be seen, but tell voice control where the words end.
-  button.append(...content.flatMap((part, index) => (index === 0 ? [part] : [" ", part])));
-  return button;
-}
-
 function removeButton(rowId: string, { name, remove }: NonNullable<Row["removal"]>): HTMLElement {
   const button = create("button", { type: "button", className: "icon-button remove", id: `remove-${rowId}`, tabIndex: -1, ariaLabel: `Remove ${name}` });
   // The tooltip is on the cross, because screen readers would read one on the button after its name.
@@ -615,19 +484,8 @@ function cross(): Node {
   return element<HTMLTemplateElement>("cross").content.cloneNode(true);
 }
 
-function itemName(name: string): HTMLElement {
-  return create("span", { className: "name", textContent: name, title: name });
-}
-
 function note(text: string): HTMLElement {
   return create("span", { className: "note", textContent: text });
-}
-
-/** The name written in the font itself, or in the popup's font if it is not installed. */
-function fontName(name: string): HTMLElement {
-  const label = itemName(name);
-  label.style.fontFamily = `"${name}", var(--text-font)`;
-  return label;
 }
 
 /** A tiny GitHub page: the menu bar, and the page below it with dots in its main colors. */
@@ -683,15 +541,4 @@ function showStatus(messages: Message[]): void {
   sign.classList.toggle("problem", messages.some(({ problem }) => problem));
   // A click would leave the focus on the sign, and its text open. The keyboard can still get there.
   sign.addEventListener("mousedown", (event) => event.preventDefault());
-}
-
-function create<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  properties: Partial<HTMLElementTagNameMap[K]> = {},
-): HTMLElementTagNameMap[K] {
-  return Object.assign(document.createElement(tag), properties);
-}
-
-function element<T extends HTMLElement = HTMLElement>(id: string): T {
-  return document.getElementById(id) as T;
 }

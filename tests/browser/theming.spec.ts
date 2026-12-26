@@ -1,11 +1,9 @@
-import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
-import { build } from "esbuild";
 import type { Applied } from "../../src/storage";
 import { contrast } from "../../src/theme/color";
 import { expect, test } from "./extension";
 import {
-  appliedFont, appliedTheme, background, DRACULA_PAGE, fakeGitHub, firstFonts, GITHUB_DARK, GITHUB_LIGHT, HACK, LATTE_PAGE, rootStyle, setApplied,
+  appliedFont, appliedTheme, background, bundle, DRACULA_PAGE, fakeGitHub, firstFonts, GITHUB_DARK, GITHUB_LIGHT, HACK, LATTE_PAGE, rootStyle, setApplied,
 } from "./github";
 
 const latte = await appliedTheme("catppuccin", "Catppuccin Latte");
@@ -29,7 +27,7 @@ test("shows the theme from the first visible frame", async ({ context, popup }) 
 });
 
 test.describe("switching with the system", () => {
-  const both = (light: Applied | null, dark: Applied | null) => ({ light, dark, version: 1 });
+  const both = (light: Applied | null, dark: Applied | null) => ({ light, dark });
 
   for (const [system, color, name] of [["light", LATTE_PAGE, "#eff1f5"], ["dark", DRACULA_PAGE, "#282a36"]] as const) {
     test(`a ${system} system has its theme from the first visible frame`, async ({ context, popup }) => {
@@ -390,24 +388,14 @@ test("does nothing outside GitHub and Gist", async ({ context, popup }) => {
 
 test.describe("when the theme cannot be read normally", () => {
   /** Runs the page script with a stand-in for extension storage. */
-  async function pageScript(read: string): Promise<string> {
-    const { outputFiles } = await build({
-      stdin: {
-        contents: `import { hideUntil } from "./src/content/cover";
-          import { startTheming } from "./src/content/theming";
-          const root = () => document.documentElement;
-          const start = () => hideUntil(root(), startTheming(root(), { read: () => ${read}, onChange() {} }).ready);
-          // Unlike a real content script, this one can run before the root element exists.
-          if (document.documentElement) start();
-          else new MutationObserver((_, observer) => { observer.disconnect(); start(); }).observe(document, { childList: true });`,
-        resolveDir: fileURLToPath(new URL("../..", import.meta.url)),
-      },
-      bundle: true,
-      write: false,
-      format: "iife",
-    });
-    return outputFiles[0]!.text;
-  }
+  const pageScript = (read: string, onChange = "() => {}") => bundle(`
+    import { hideUntil } from "./src/content/cover";
+    import { startTheming } from "./src/content/theming";
+    const root = () => document.documentElement;
+    const start = () => hideUntil(root(), startTheming(root(), { read: () => ${read}, onChange: ${onChange} }).ready);
+    // Unlike a real content script, this one can run before the root element exists.
+    if (document.documentElement) start();
+    else new MutationObserver((_, observer) => { observer.disconnect(); start(); }).observe(document, { childList: true });`);
 
   test("a failed read still shows the page", async ({ context }) => {
     await fakeGitHub(context);
@@ -430,5 +418,21 @@ test.describe("when the theme cannot be read normally", () => {
     expect(await background(page)).toBe(GITHUB_LIGHT);
     expect((await frames(page))[0]!.visible).toBe(false);
     await expect.poll(() => background(page)).toBe(DRACULA_PAGE);
+  });
+
+  test("a theme chosen during a slow read is not replaced by the one that was read", async ({ context }) => {
+    await fakeGitHub(context);
+    const page = await context.newPage();
+    await page.addInitScript(await pageScript(
+      "new Promise((resolve) => { window.finishRead = resolve; })",
+      "(listener) => { window.change = listener; }",
+    ));
+    await page.goto(URL_);
+    const call = (name: string, applied: Applied) =>
+      page.evaluate(([name, applied]) => (window as unknown as Record<string, (applied: unknown) => void>)[name]!(applied), [name, applied] as const);
+    await call("change", dracula);
+    expect(await background(page)).toBe(DRACULA_PAGE);
+    await call("finishRead", latte);
+    expect(await background(page)).toBe(DRACULA_PAGE);
   });
 });

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { pictureFor } from "../../src/file-icons/match";
-import { pictureUrl } from "../../src/file-icons/pack";
+import { pictureUrl } from "../../src/file-icons/picture";
 import { CHANGED_FILE_ICONS, FILE_ICON_SELECTOR } from "../../src/theme/github";
 import { expect, test } from "../browser/extension";
 import { fixtureFile } from "../browser/github";

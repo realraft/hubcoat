@@ -2,7 +2,7 @@ import type { BrowserContext, Page } from "@playwright/test";
 import { expect, openPopup, test } from "./extension";
 import {
   appliedTheme, background, DRACULA_PAGE, fakeGitHub, fixtureFile, GITHUB_DARK, GITHUB_LIGHT, githubColors, HACK, LATTE_PAGE,
-  provideFont, setApplied, theme, themes,
+  listFonts, provideFont, setApplied, theme, themes,
 } from "./github";
 
 const SIGNED_IN = { head: '<meta name="user-login" content="someone">' };
@@ -154,9 +154,7 @@ test("a code font only changes the names in the list and the sample, never the p
   expect(text).toMatch(/^"Mona Sans VF", .*"Segoe UI"/);
 
   await provideFont(popup);
-  await popup.evaluate(() => {
-    chrome.fontSettings.getFontList = async () => [{ fontId: "Hack Nerd Font Mono", displayName: "Hack Nerd Font Mono" }];
-  });
+  await listFonts(popup, [HACK]);
   await popup.getByRole("tab", { name: "Code fonts" }).click();
   await popup.getByRole("button", { name: "Add font…" }).click();
   await popup.locator("#installed button").click();

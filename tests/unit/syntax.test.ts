@@ -30,9 +30,20 @@ describe("findTokenStyle", () => {
   test("moves on to the next scope when the first has no color", () => {
     expect(findTokenStyle([rule("a", undefined, "bold"), rule("b", "#111111")], ["a", "b"])).toEqual({ foreground: "#111111" });
   });
+
+  test("keeps the first font style when none of the scopes has a color", () => {
+    const rules = [rule("b", undefined, "italic"), rule("c", undefined, "bold")];
+    expect(findTokenStyle(rules, ["a", "b", "c"])).toEqual({ fontStyle: "italic" });
+  });
 });
 
 describe("GitHub syntax colors", () => {
+  test("a comment without a color of its own is still in italics", () => {
+    const { variables, fontRules } = syntaxStyles([rule("comment", undefined, "italic")], buildPalette(makeTheme({ "editor.background": "#ffffff" })));
+    expect(fontRules).toEqual([{ selectors: [".pl-c"], declarations: { "font-style": "italic" } }]);
+    expect(variables["--prettylights-syntax-comment"]).toBeDefined();
+  });
+
   test.each([
     ["catppuccin", "Catppuccin Latte", { comment: "#7c7f93", keyword: "#8839ef", string: "#40a02b", entity: "#1e66f5", variable: "#e64553", constant: "#fe640b" }],
     ["dracula", "Dracula Theme", { comment: "#6272a4", keyword: "#ff79c6", string: "#f1fa8c", entity: "#50fa7b", variable: "#ffb86c", constant: "#bd93f9" }],
