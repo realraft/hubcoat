@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { MAX_PACK_BYTES, MAX_PICTURE_BYTES, pictureUrl } from "../../src/file-icons/pack";
+import { MAX_PACK_BYTES, MAX_PICTURE_BYTES } from "../../src/file-icons/pack";
+import { pictureUrl } from "../../src/file-icons/picture";
 import { importFile } from "../../src/theme/import";
 import { fixture, iconFile, jsonFile, svg, vsixFile } from "./helpers";
 

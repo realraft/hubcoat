@@ -1,5 +1,5 @@
 import { type IconSettings, signStyle } from "../file-icons/changes";
-import { pictureUrl } from "../file-icons/pack";
+import { pictureUrl } from "../file-icons/picture";
 import {
   activateTheme, addFont, addImported, chooseIconPack, type GitHubMode, type ListedIconPack, loadGitHubMode, loadState, rebuildCss,
   removeFont, removeIconPack, removeTheme, setFollowSystem, setFont, setIconSettings, shownTheme, type State,

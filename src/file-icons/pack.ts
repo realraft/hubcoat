@@ -2,6 +2,7 @@ import { directory, resolvePath } from "../theme/package-path";
 import { isObject, nonEmptyString, parseJson } from "../theme/parse";
 import { ImportError } from "../theme/types";
 import type { ZipReader } from "../theme/zip";
+import { toBase64 } from "./picture";
 
 const MB = 1024 * 1024;
 const MAX_LIST_BYTES = 5 * MB;
@@ -72,11 +73,6 @@ export async function readIconPack(zip: ZipReader, path: string): Promise<{ pack
   const pack: IconPack = { pictures, names: withPositions(names, positionOf) };
   if (light && usedIds(light).length > 0) pack.light = withPositions(light, positionOf);
   return { pack, leftOut };
-}
-
-/** The picture as the browser loads it: as an image, in which scripts do not run and nothing else is loaded. */
-export function pictureUrl(picture: string): string {
-  return /^data:image\/png;base64,[\w+/=]*$/.test(picture) ? picture : `data:image/svg+xml,${encodeURIComponent(picture)}`;
 }
 
 type NamedIds = { [Key in keyof IconNames]: NonNullable<IconNames[Key]> extends number ? string | undefined : Map<string, string> };
@@ -155,13 +151,4 @@ async function readPicture(zip: ZipReader, path: string): Promise<string | undef
     if (error instanceof ImportError) return undefined;
     throw error;
   }
-}
-
-export function toBase64(bytes: Uint8Array): string {
-  let text = "";
-  // In parts, because a function only takes so many arguments.
-  for (let start = 0; start < bytes.length; start += 0x8000) {
-    text += String.fromCharCode(...bytes.subarray(start, start + 0x8000));
-  }
-  return btoa(text);
 }
