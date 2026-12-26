@@ -21,7 +21,7 @@ test.each([
 
 test("is limited to code, and turns ligatures off", () => {
   const css = buildCss(null, settings());
-  expect(css.match(/\{/g)).toHaveLength(1);
+  expect(css.match(/\{/g)).toHaveLength(2);
   expect(css).toContain(":root .react-code-text, ");
   expect(css).toContain(`  font-family: "${HACK}", ui-monospace, `);
   expect(css).toContain(`  --fontStack-monospace: "${HACK}", ui-monospace, `);
@@ -33,7 +33,10 @@ test("follows the settings for inline code and ligatures", () => {
   expect(buildCss(null, settings({ inline: true }))).toContain(":root .markdown-body :is(code, tt, samp):not(.commit-link *)");
   const both = buildCss(null, settings({ inline: true, ligatures: true }));
   expect(both).toContain("h1 code");
-  expect(both).not.toContain("ligatures");
+  const [code, logs] = both.split("}");
+  expect(code).not.toContain("ligatures");
+  expect(logs).toContain(`:root .CheckStep-line {\n  --fontStack-monospace: "${HACK}", `);
+  expect(logs).toContain("  font-variant-ligatures: none !important;");
   expect(both).toContain("  text-rendering: auto !important;");
 });
 
