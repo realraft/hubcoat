@@ -351,8 +351,11 @@ test("can be used with only the keyboard", async ({ popup }) => {
   expect(await focused()).toBe("Primer, GitHub default");
   await press("ArrowDown");
   expect(await focused()).toBe("Dracula Theme, Dark");
+  // The list is drawn again once the choice is saved. A key that is down at that moment would be lost.
+  await githubColors(popup).evaluate((row) => row.setAttribute("data-old", ""));
   await press("Space");
   await expectInUse(theme(popup, "Dracula Theme"));
+  await expect(popup.locator("[data-old]")).toHaveCount(0);
   await press("ArrowUp");
   expect(await focused()).toBe("Primer, GitHub default");
   await press("Space");
