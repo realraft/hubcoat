@@ -44,7 +44,7 @@
 
 ## Screenshots
 
-The same two pages in three VS Code themes, with different file icons and code fonts.
+The vscode repository in three VS Code themes, with different file icons and code fonts.
 
 **Catppuccin Mocha** with its matching icons and GitHub's own font
 
@@ -56,13 +56,13 @@ The same two pages in three VS Code themes, with different file icons and code f
 
 ![The main page of the vscode repository in the colors of Catppuccin Latte, with the same icons in darker colors](docs/images/repository-catppuccin-latte.png)
 
-![The same file in the colors of Catppuccin Latte, where ===, !== and => are each drawn as one symbol](docs/images/file-catppuccin-latte.png)
+![A commit in the colors of Catppuccin Latte. Each changed file has its icon with a sign for added or changed, and in the code, ===, !== and => are each drawn as one symbol](docs/images/commit-catppuccin-latte.png)
 
 **Dracula** with Material Icon Theme and Hack Nerd Font Mono
 
 ![The main page of the vscode repository in the colors of Dracula, with filled, colorful folder and file icons](docs/images/repository-dracula.png)
 
-![The same file in the colors of Dracula and in Hack Nerd Font Mono](docs/images/file-dracula.png)
+![A run of GitHub Actions in the colors of Dracula, with green signs for the jobs that succeeded and the workflow file in Hack Nerd Font Mono](docs/images/actions-dracula.png)
 
 ## Install
 

@@ -1,4 +1,5 @@
 // Takes the screenshots in docs/images from the built extension. Run it with `npm run screenshots`.
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 
@@ -13,6 +14,14 @@ const REPOSITORY = "https://github.com/microsoft/vscode";
 /** A fixed version of a file, from a line where many kinds of code and ligatures follow each other. */
 const FILE = `${REPOSITORY}/blob/99a3a61ca15f75b41260dbe238204d6b0e458549/extensions/ipynb/src/helper.ts`;
 const FIRST_LINE = 8;
+
+/** A commit with several kinds of files, and the line of its diff that the picture starts at. */
+const COMMIT = `${REPOSITORY}/commit/f4754edf3af1bc27d4a48bd637c0fe91c44138e7`;
+const COMMIT_FILE = "extensions/markdown-math/notebook/katex.ts";
+const COMMIT_LINE = "const katexOptions = {";
+
+/** The last successful run of the checks before a merge. GitHub deletes old runs, and only shows logs to who is signed in. */
+const RUNS = "https://api.github.com/repos/microsoft/vscode/actions/workflows/pr.yml/runs?status=success&event=merge_group&per_page=1";
 
 const context = await chromium.launchPersistentContext("", {
   channel: "chromium",
@@ -42,6 +51,21 @@ try {
   // Leaves out the menu that GitHub only shows to visitors who are not signed in.
   await repository.locator("main").evaluate((main) => window.scrollBy(0, main.getBoundingClientRect().top + 1));
 
+  const commit = await context.newPage();
+  await commit.goto(`${COMMIT}#diff-${createHash("sha256").update(COMMIT_FILE).digest("hex")}`);
+  const line = commit.locator("tr", { hasText: COMMIT_LINE });
+  await line.waitFor();
+  await commit.waitForTimeout(2000);
+  // Below the two bars that stay in place while the page scrolls.
+  await line.evaluate((row) => window.scrollBy(0, row.getBoundingClientRect().top - 112));
+
+  const [run] = (await (await fetch(RUNS)).json()).workflow_runs;
+  const actions = await context.newPage();
+  await actions.goto(`${run.html_url}/workflow`);
+  await actions.getByText("Workflow file for this run").waitFor();
+  await actions.waitForTimeout(2000);
+  await actions.locator("main").evaluate((main) => window.scrollBy(0, main.getBoundingClientRect().top + 1));
+
   const popup = await context.newPage();
   // Fixed by the "key" in the manifest.
   await popup.goto("chrome-extension://ldjcbohekfndokobnamhmpmefkbiahmn/popup.html");
@@ -63,6 +87,8 @@ try {
   const useTheme = async (name) => {
     await openTab("Themes");
     await popup.locator("#themes").getByRole("button", { name }).first().click();
+    // The list is drawn again once this is saved, and a click at that moment would be lost.
+    await popup.waitForTimeout(300);
   };
   const useIcons = async (name) => {
     await openTab("File icons");
@@ -106,7 +132,7 @@ try {
   await useTheme("Catppuccin Latte");
   await openTab("Code fonts");
   await takePopup("popup-fonts");
-  await takeFile("catppuccin-latte");
+  await takePage(commit, "commit-catppuccin-latte", 1120, 640);
   await takeRepository("catppuccin-latte");
 
   await useTheme("Dracula Theme");
@@ -114,7 +140,7 @@ try {
   await takePopup("popup-icons");
   await openTab("Code fonts");
   await popup.locator("#fonts").getByText(FONTS[0], { exact: true }).click();
-  await takeFile("dracula");
+  await takePage(actions, "actions-dracula", 1120, 640);
   await takeRepository("dracula");
   await popup.locator("#add-font").click();
   // Without the fonts that were added above. Consolas is part of Windows.
