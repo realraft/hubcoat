@@ -11,7 +11,7 @@ const json = (name: string, content: unknown) => ({
 });
 
 test("explains what to do before anything is imported", async ({ popup }) => {
-  await expect(popup.getByText(/Import a VS Code theme/)).toBeVisible();
+  await expect(popup.getByText(/Import a VS Code theme.*Download VSIX/)).toBeVisible();
   await expect(themes(popup)).toHaveCount(0);
   await expectInUse(githubColors(popup));
   await expect(importButton(popup)).toBeEnabled();
