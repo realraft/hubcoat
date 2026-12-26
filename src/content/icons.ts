@@ -22,9 +22,13 @@ const HIDE_ORIGINAL = `svg[${PICTURE}] > * { display: none !important; }`;
 
 /** The signs for changed files. Drawn with styles only, because more elements could trip up GitHub's scripts. */
 function signRules({ signAtEnd }: IconSettings): string[] {
-  return changedFileIcons.map((name) => {
-    const row = `[role="treeitem"] :has(> ${signAtEnd ? "* > " : ""}svg.${name}[${PICTURE}])`;
-    return `${row}::after { content: ""; align-self: center; margin-left: ${signAtEnd ? "auto" : "4px"}; ${signStyle(name)} }`;
+  return changedFileIcons.flatMap((name) => {
+    const sign = `[role="treeitem"] :has(> ${signAtEnd ? "* > " : ""}svg.${name}[${PICTURE}])::after`;
+    return [
+      `${sign} { content: ""; align-self: center; margin-left: ${signAtEnd ? "auto" : "4px"}; ${signStyle(name)} }`,
+      // The theme's color may not be seen on the system's background.
+      `@media (forced-colors: active) { ${sign} { background: CanvasText !important; } }`,
+    ];
   });
 }
 
