@@ -247,6 +247,8 @@
   --button-default-borderColor-active: var(--control-borderColor-rest) !important;
   --button-outline-bgColor-hover: #1e66f5 !important;
   --card-bgColor: var(--bgColor-default) !important;
+  --color-notifications-row-bg: var(--bgColor-default) !important;
+  --color-notifications-row-read-bg: var(--bgColor-muted) !important;
   --dashboard-bgColor: var(--bgColor-default) !important;
   --page-header-bgColor: var(--bgColor-muted) !important;
   --selectMenu-borderColor: #00000000 !important;

@@ -15,6 +15,9 @@ const LINKS_BY_TYPE: Record<ThemeType, Variables> = {
     "--button-default-borderColor-active": "var(--control-borderColor-rest)",
     "--button-outline-bgColor-hover": "var(--bgColor-accent-emphasis)",
     "--card-bgColor": "var(--bgColor-default)",
+    // White on GitHub, which only suits themes with a white page.
+    "--color-notifications-row-bg": "var(--bgColor-default)",
+    "--color-notifications-row-read-bg": "var(--bgColor-muted)",
     "--dashboard-bgColor": "var(--bgColor-default)",
     "--page-header-bgColor": "var(--bgColor-muted)",
     "--selectMenu-borderColor": "#00000000",
@@ -24,6 +27,8 @@ const LINKS_BY_TYPE: Record<ThemeType, Variables> = {
     "--button-default-borderColor-active": "var(--button-default-borderColor-rest)",
     "--button-outline-bgColor-hover": "var(--control-bgColor-hover)",
     "--card-bgColor": "var(--bgColor-muted)",
+    "--color-notifications-row-bg": "var(--bgColor-muted)",
+    "--color-notifications-row-read-bg": "var(--bgColor-default)",
     "--dashboard-bgColor": "var(--bgColor-inset)",
     "--page-header-bgColor": "var(--bgColor-default)",
     "--selectMenu-borderColor": "var(--borderColor-default)",
