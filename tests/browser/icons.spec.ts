@@ -281,7 +281,7 @@ test("follows whether the page is light or dark, with and without a theme", asyn
   await expect.poll(() => shown(page)).toEqual(LIGHT);
   await setApplied(popup, await appliedTheme("dracula", "Dracula Theme"));
   await expect.poll(() => shown(page)).toEqual(DARK);
-  await setApplied(popup, { light: await appliedTheme("catppuccin", "Catppuccin Latte"), dark: await appliedTheme("dracula", "Dracula Theme"), version: 1 });
+  await setApplied(popup, { light: await appliedTheme("catppuccin", "Catppuccin Latte"), dark: await appliedTheme("dracula", "Dracula Theme") });
   for (const [colorScheme, expected] of [["light", LIGHT], ["dark", DARK], ["light", LIGHT], ["dark", DARK]] as const) {
     await page.emulateMedia({ colorScheme });
     await expect.poll(() => shown(page), `theme for ${colorScheme}`).toEqual(expected);

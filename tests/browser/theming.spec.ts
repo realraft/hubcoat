@@ -29,7 +29,7 @@ test("shows the theme from the first visible frame", async ({ context, popup }) 
 });
 
 test.describe("switching with the system", () => {
-  const both = (light: Applied | null, dark: Applied | null) => ({ light, dark, version: 1 });
+  const both = (light: Applied | null, dark: Applied | null) => ({ light, dark });
 
   for (const [system, color, name] of [["light", LATTE_PAGE, "#eff1f5"], ["dark", DRACULA_PAGE, "#282a36"]] as const) {
     test(`a ${system} system has its theme from the first visible frame`, async ({ context, popup }) => {

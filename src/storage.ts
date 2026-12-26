@@ -2,7 +2,7 @@ import { DEFAULT_ICON_SETTINGS, type IconSettings } from "./file-icons/changes";
 import { compress, decompress } from "./file-icons/compress";
 import { pictureFor } from "./file-icons/match";
 import type { IconPack } from "./file-icons/pack";
-import { buildCss, CSS_VERSION } from "./theme/css";
+import { buildCss } from "./theme/css";
 import { type FontSettings, NO_FONT } from "./theme/font";
 import type { ImportedIconPack, Theme, ThemeType } from "./theme/types";
 
@@ -42,11 +42,10 @@ export interface Applied {
   css: string;
   /** Null when there is only a font, so that GitHub keeps its own light or dark appearance. */
   type: ThemeType | null;
-  version: number;
 }
 
 /** What is saved for GitHub's pages. While the theme follows the system, it has one for each mode. */
-export type SavedApplied = Applied | { light: Applied | null; dark: Applied | null; version: number } | null | undefined;
+export type SavedApplied = Applied | { light: Applied | null; dark: Applied | null } | null | undefined;
 
 export type StorageArea = Pick<chrome.storage.StorageArea, "get" | "set" | "remove">;
 
@@ -209,10 +208,17 @@ export async function loadIconPack(storage: Pick<StorageArea, "get">): Promise<I
   return (await decompress(icons)) as IconPack;
 }
 
-/** Builds the saved CSS again if another version of the extension made it. */
+/** Saves the CSS again if this version of the extension builds it differently. */
 export async function rebuildCss(storage: StorageArea): Promise<void> {
-  const { applied } = await storage.get(APPLIED_KEY);
-  if (applied && (applied as NonNullable<SavedApplied>).version !== CSS_VERSION) await update(storage, (state) => state);
+  const { state } = await storage.get("state");
+  if (!state) return;
+  const saved = (await storage.get(APPLIED_KEY))[APPLIED_KEY] as SavedApplied;
+  const current = appliedTo(await loadState(storage));
+  const same = (["light", "dark"] as const).every((system) => {
+    const [before, now] = [appliedIn(system, saved), appliedIn(system, current)];
+    return before?.css === now?.css && before?.type === now?.type;
+  });
+  if (!same) await update(storage, (state) => state);
 }
 
 export async function loadGitHubMode(storage: StorageArea): Promise<GitHubMode> {
@@ -239,16 +245,16 @@ function update(storage: StorageArea, change: (state: State) => State, more?: Mo
 async function save(storage: StorageArea, change: (state: State) => State, more?: More): Promise<State> {
   const others = await more?.();
   const state = change(await loadState(storage));
-  const applied: SavedApplied = state.followSystem
-    ? { light: appliedTo(state, "light"), dark: appliedTo(state, "dark"), version: CSS_VERSION }
-    : appliedTo(state, "light");
   // Saved in one step, so a failure cannot leave them out of step with each other.
-  await storage.set({ ...others, state, [APPLIED_KEY]: applied, [ICON_PACK_KEY]: state.iconPackId, [ICON_SETTINGS_KEY]: state.iconSettings });
+  await storage.set({ ...others, state, [APPLIED_KEY]: appliedTo(state), [ICON_PACK_KEY]: state.iconPackId, [ICON_SETTINGS_KEY]: state.iconSettings });
   return state;
 }
 
-function appliedTo(state: State, system: ThemeType): Applied | null {
-  const theme = shownTheme(state, system) ?? null;
-  const css = buildCss(theme, state.font);
-  return css ? { css, type: theme?.type ?? null, version: CSS_VERSION } : null;
+function appliedTo(state: State): Exclude<SavedApplied, undefined> {
+  const build = (system: ThemeType): Applied | null => {
+    const theme = shownTheme(state, system) ?? null;
+    const css = buildCss(theme, state.font);
+    return css ? { css, type: theme?.type ?? null } : null;
+  };
+  return state.followSystem ? { light: build("light"), dark: build("dark") } : build("light");
 }

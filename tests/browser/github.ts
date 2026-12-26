@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { type BrowserContext, expect, type Locator, type Page } from "@playwright/test";
 import type { Applied, SavedApplied } from "../../src/storage";
-import { buildCss, CSS_VERSION } from "../../src/theme/css";
+import { buildCss } from "../../src/theme/css";
 import type { FontSettings } from "../../src/theme/font";
 import { importFile } from "../../src/theme/import";
 
@@ -51,7 +51,7 @@ export function fixtureFile(name: "catppuccin" | "dracula" | "catppuccin-icons" 
 export async function appliedTheme(name: "catppuccin" | "dracula", label: string): Promise<Applied> {
   const { imported } = await importFile(new File([fixtureFile(name).buffer], `${name}.vsix`));
   const theme = imported.find((entry) => entry.theme.name === label)!.theme;
-  return { css: buildCss(theme), type: theme.type, version: CSS_VERSION };
+  return { css: buildCss(theme), type: theme.type };
 }
 
 /** The buttons that choose an imported theme, or GitHub's own colors. */
@@ -73,7 +73,7 @@ const FONT_FILES: Record<string, string> = { [HACK]: "HackNerdFontMono-Regular.t
 
 export function appliedFont(font: Partial<FontSettings> = {}, theme: Applied | null = null): Applied {
   const css = buildCss(null, { family: HACK, inline: false, ligatures: false, ...font });
-  return { css: theme ? `${theme.css}\n${css}` : css, type: theme?.type ?? null, version: CSS_VERSION };
+  return { css: theme ? `${theme.css}\n${css}` : css, type: theme?.type ?? null };
 }
 
 /** Makes a font usable on a page as if it were installed, without installing it on the computer. */

@@ -32,7 +32,6 @@ It also lists colors that are not from the theme, which can be intended.
 
 1. Run `npm run check:live` to see what changed.
 2. Update `src/theme/github.ts`, which holds everything that depends on GitHub's markup, or the colors at the top of `src/popup/popup.css`.
-3. Increase `CSS_VERSION` in `src/theme/css.ts` whenever the generated CSS changes.
 
 ## Screenshots
 
