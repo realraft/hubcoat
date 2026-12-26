@@ -41,7 +41,7 @@ This works for every other theme too, and includes your own color changes.
 ## Use a theme
 
 1. Select the hubcoat icon in the toolbar. If it is hidden, look under the **Extensions** button.
-2. Choose **Import theme…** and select the file. If no theme is in use yet, the first one in the file is applied right away.
+2. Choose **Import theme…** and select the file. Its themes are added to the list.
 3. Click a theme in the list to use it. Open GitHub tabs change immediately.
 
 **To go back to GitHub's colors,** click **Primer** at the top of the list. That is the name of GitHub's own design.
@@ -78,7 +78,7 @@ The popup uses the theme's colors too, and only strengthens text that would be h
 
 The **File icons** tab replaces GitHub's file and folder icons with those of an icon pack, with or without a theme. VS Code calls these packs file icon themes. The icons appear in file lists, in the file tree, in the file search, and in the list of files in pull requests and commits.
 
-1. Choose **Import icons…** and select the pack's `.vsix` file. If no pack is in use yet, the first one in the file is applied right away.
+1. Choose **Import icons…** and select the pack's `.vsix` file. Its packs are added to the list.
 2. Click a pack in the list to use it. Open GitHub tabs change immediately.
 
 Each pack's preview shows its icons for a folder, a JavaScript file, a JSON file and a Markdown file.

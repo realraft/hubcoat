@@ -88,8 +88,9 @@ The browser loads the extension from that folder each time it starts, so keep it
 1. In VS Code, open the **Extensions** view, right-click a theme and choose **Download VSIX**.
 2. Select the hubcoat icon in your browser's toolbar. If it is hidden, look under the **Extensions** button.
 3. Choose **Import theme…** and select the file.
+4. Click a theme in the list to use it.
 
-The first theme you import is applied right away. Icon packs work the same way. The [guide](docs/GUIDE.md) covers other places to get themes, using file icons and your code font, and what to expect.
+Icon packs work the same way. The [guide](docs/GUIDE.md) covers other places to get themes, using file icons and your code font, and what to expect.
 
 ## Privacy
 
