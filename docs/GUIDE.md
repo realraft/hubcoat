@@ -48,7 +48,7 @@ This works for every other theme too, and includes your own color changes.
 
 **To remove a theme,** choose its **×** button.
 
-**To update a theme,** import its newer version. It replaces the old one.
+**To update a theme,** import its newer version. It replaces the old one, also if the browser added a number to the file's name.
 
 ### Switch between a light and a dark theme
 
