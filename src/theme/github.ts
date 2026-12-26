@@ -5,7 +5,7 @@
  * GitHub's other color variables refer to the ones set here, so they do not need to be listed. That
  * has to hold for all of GitHub's themes: some use a fixed color where others use a reference.
  */
-import { mix, readableOn, withAlpha } from "./color";
+import { contrast, enough, mix, readable, readableOn, withAlpha } from "./color";
 import type { Palette } from "./palette";
 import { findTokenStyle } from "./syntax";
 import type { TokenRule } from "./types";
@@ -25,7 +25,8 @@ export const SIDE_BAR_SELECTORS = [
   ".feed-left-sidebar",
 ];
 export const INPUT_SELECTORS = [
-  ".FormControl-input",
+  // Its text is transparent, and lies over a copy with colored filters.
+  ".FormControl-input:not(.QueryBuilder-Input)",
   ".FormControl-select",
   ".FormControl-textarea",
   ".form-control",
@@ -39,10 +40,50 @@ export const SIGNED_IN_SELECTOR = 'meta[name="user-login"]:not([content=""])';
 /** GitHub's product pages are always light or always dark, whatever the user has chosen. */
 export const FIXED_MODE_SELECTOR = "body.marketing-stack";
 
-export const DEFAULT_BUTTON_SELECTORS = ['[class*="prc-Button-ButtonBase"][data-variant="default"]', ".Button--secondary"];
+export const DEFAULT_BUTTON_SELECTORS = [
+  '[class*="prc-Button-ButtonBase"][data-variant="default"]',
+  ".Button--secondary",
+  // GitHub's oldest buttons. The others with this class have no background, or another one.
+  ".btn:not(.btn-primary, .btn-danger, .btn-outline, .btn-invisible, .btn-link, .btn-octicon, .ellipsis-expander, .color-bg-default, .Button)",
+  ".date-input-native",
+];
+
+/** GitHub's variables for text that tells a status or a link. They keep the theme's color wherever it can be read. */
+function coloredText(p: Palette, backgrounds: string[]): Variables {
+  const text = (color: string) => readable(color, backgrounds);
+  return {
+    "--fgColor-accent": text(p.link),
+    "--fgColor-success": text(p.green),
+    "--fgColor-danger": text(p.red),
+    "--fgColor-done": text(p.purple),
+    "--fgColor-attention": text(p.yellow),
+    "--fgColor-severe": text(mix(p.yellow, p.red, 0.5)),
+    "--fgColor-sponsors": text(p.purple),
+  };
+}
+
+/** How much of a color the page can take, up to the given share, with all the texts still readable on it. */
+function tintShare(page: string, color: string, texts: string[], most: number): number {
+  let share = most;
+  while (share > 0.05 && texts.some((text) => contrast(text, mix(page, color, share)) < enough(text, page, 0.9))) share -= 0.01;
+  return share;
+}
+
+/** Fades a background into the page as far as needed to read the text on it. */
+function behind(background: string, text: string, { page }: Palette): string {
+  return readable(background, [text], enough(text, page), page);
+}
 
 export function pageVariables(p: Palette): Variables {
-  const muted = (color: string) => mix(p.page, color, 0.15);
+  // Where GitHub shows colored and secondary text, apart from tints, which fade instead.
+  const surfaces = [p.page, p.box, p.overlay];
+  const colored = coloredText(p, surfaces);
+  const [link, red] = [colored["--fgColor-accent"]!, colored["--fgColor-danger"]!];
+  // GitHub has far more secondary text than VS Code. It always stays fainter than the page's text.
+  const mutedText = readable(p.mutedText, surfaces, enough(p.text, p.page), p.text);
+  const tint = (color: string, text = color, most = 0.15) => mix(p.page, color, tintShare(p.page, color, [text, link, mutedText, p.text], most));
+  const control = contrast(p.text, p.control) >= enough(p.text, p.page) ? p.control : mix(p.page, p.text, 0.08);
+  const neutral = tintShare(p.page, p.text, [link, mutedText], 0.12);
   const mutedBorder = (color: string) => withAlpha(color, 0.4);
   // Text on these is the same color as on the status colors, so they must suit it too.
   const lightText = p.onStatus === "#ffffff";
@@ -50,41 +91,39 @@ export function pageVariables(p: Palette): Variables {
   const emphasis = lightText ? mix(darker, lighter, 0.1) : mix(lighter, darker, 0.1);
   const neutralEmphasis = lightText ? mix(darker, lighter, 0.25) : mix(lighter, darker, 0.25);
 
+  // All of these have the same text, so the ones it cannot be read on have to give way.
+  const fill = (color: string) => readable(color, [p.onStatus]);
+
   return {
-    ...areaVariables({ background: p.page, text: p.text, mutedText: p.mutedText, border: p.border }),
-    "--bgColor-muted": p.side,
+    ...areaVariables({ background: p.page, text: p.text, mutedText, border: p.border }),
+    ...colored,
+    "--bgColor-muted": p.box,
+    "--bgColor-neutral-muted": withAlpha(p.text, neutral),
     // Fills the main area of pages such as the dashboard, which VS Code would call the editor.
     "--bgColor-inset": p.page,
     "--bgColor-disabled": mix(p.page, p.text, 0.08),
-    "--bgColor-emphasis": emphasis,
+    "--bgColor-emphasis": fill(emphasis),
     "--bgColor-inverse": p.text,
-    "--bgColor-neutral-emphasis": neutralEmphasis,
-    "--bgColor-accent-emphasis": p.link,
-    "--bgColor-accent-muted": muted(p.link),
-    "--bgColor-success-emphasis": p.green,
-    "--bgColor-success-muted": muted(p.green),
-    "--bgColor-danger-emphasis": p.red,
-    "--bgColor-danger-muted": muted(p.red),
-    "--bgColor-done-emphasis": p.purple,
-    "--bgColor-done-muted": muted(p.purple),
-    "--bgColor-attention-emphasis": p.yellow,
-    "--bgColor-attention-muted": muted(p.yellow),
-    "--bgColor-severe-emphasis": mix(p.yellow, p.red, 0.5),
-    "--bgColor-severe-muted": muted(mix(p.yellow, p.red, 0.5)),
-    "--bgColor-sponsors-emphasis": p.purple,
-    "--bgColor-sponsors-muted": muted(p.purple),
+    "--bgColor-neutral-emphasis": fill(neutralEmphasis),
+    "--bgColor-accent-emphasis": fill(p.link),
+    "--bgColor-accent-muted": tint(p.link, link),
+    "--bgColor-success-emphasis": fill(p.green),
+    "--bgColor-success-muted": tint(p.green, colored["--fgColor-success"]),
+    "--bgColor-danger-emphasis": fill(p.red),
+    "--bgColor-danger-muted": tint(p.red, red),
+    "--bgColor-done-emphasis": fill(p.purple),
+    "--bgColor-done-muted": tint(p.purple, colored["--fgColor-done"]),
+    "--bgColor-attention-emphasis": fill(p.yellow),
+    "--bgColor-attention-muted": tint(p.yellow, colored["--fgColor-attention"]),
+    "--bgColor-severe-emphasis": fill(mix(p.yellow, p.red, 0.5)),
+    "--bgColor-severe-muted": tint(mix(p.yellow, p.red, 0.5), colored["--fgColor-severe"]),
+    "--bgColor-sponsors-emphasis": fill(p.purple),
+    "--bgColor-sponsors-muted": tint(p.purple, colored["--fgColor-sponsors"]),
 
-    "--fgColor-disabled": p.disabledText,
-    "--fgColor-neutral": p.mutedText,
+    "--fgColor-disabled": readable(p.disabledText, [p.page], 2.5, p.text),
+    "--fgColor-neutral": mutedText,
     "--fgColor-onEmphasis": p.onStatus,
     "--fgColor-onInverse": p.page,
-    "--fgColor-accent": p.link,
-    "--fgColor-success": p.green,
-    "--fgColor-danger": p.red,
-    "--fgColor-done": p.purple,
-    "--fgColor-attention": p.yellow,
-    "--fgColor-severe": mix(p.yellow, p.red, 0.5),
-    "--fgColor-sponsors": p.purple,
 
     "--borderColor-emphasis": mix(p.border, p.text, 0.4),
     "--borderColor-disabled": withAlpha(p.text, 0.1),
@@ -109,13 +148,13 @@ export function pageVariables(p: Palette): Variables {
     "--overlay-bgColor": p.overlay,
     "--overlay-backdrop-bgColor": withAlpha(mix(p.page, "#000000", 0.5), 0.5),
     "--selection-bgColor": p.selection,
-    "--highlight-neutral-bgColor": muted(p.yellow),
+    "--highlight-neutral-bgColor": tint(p.yellow),
     "--skeletonLoader-bgColor": withAlpha(p.text, 0.1),
     "--sideNav-bgColor-selected": mix(p.page, p.text, 0.08),
     "--underlineNav-borderColor-active": p.activeTab,
-    "--treeViewItem-leadingVisual-iconColor-rest": p.link,
+    "--treeViewItem-leadingVisual-iconColor-rest": readable(p.link, surfaces, 3),
     "--avatarStack-fade-bgColor-default": mix(p.page, p.text, 0.2),
-    "--avatarStack-fade-bgColor-muted": mix(p.side, p.text, 0.15),
+    "--avatarStack-fade-bgColor-muted": mix(p.box, p.text, 0.15),
 
     "--header-bgColor": p.header,
     "--header-fgColor-default": p.headerText,
@@ -124,32 +163,42 @@ export function pageVariables(p: Palette): Variables {
     "--headerSearch-bgColor": p.header,
     "--headerSearch-borderColor": mix(p.header, p.headerText, 0.3),
 
-    "--control-bgColor-rest": p.control,
-    "--control-bgColor-hover": mix(p.control, p.controlText, 0.08),
-    "--control-bgColor-active": mix(p.control, p.controlText, 0.14),
-    "--control-fgColor-rest": p.controlText,
+    // GitHub has the page's text on these, so they cannot always be like the theme's buttons.
+    "--control-bgColor-rest": control,
+    "--control-bgColor-hover": mix(control, p.text, 0.08),
+    "--control-bgColor-active": mix(control, p.text, 0.14),
+    "--control-fgColor-rest": p.text,
+    "--button-default-bgColor-rest": p.control,
+    "--button-default-bgColor-hover": mix(p.control, p.controlText, 0.08),
+    "--button-default-bgColor-active": mix(p.control, p.controlText, 0.14),
+    // Also for buttons without a background. The others have their own, from `buttonVariables`.
+    "--button-default-fgColor-rest": p.text,
     "--control-checked-bgColor-hover": mix(p.link, p.onStatus, 0.1),
     "--control-checked-bgColor-active": mix(p.link, p.onStatus, 0.2),
     "--control-danger-bgColor-active": withAlpha(p.red, 0.25),
     "--controlTrack-bgColor-rest": mix(p.page, p.text, 0.12),
     "--controlTrack-bgColor-hover": mix(p.page, p.text, 0.16),
     "--controlTrack-bgColor-active": mix(p.page, p.text, 0.2),
-    "--controlTrack-fgColor-rest": p.mutedText,
+    "--controlTrack-fgColor-rest": mutedText,
     "--controlKnob-bgColor-rest": p.page,
     "--controlKnob-bgColor-checked": p.page,
-    "--selectMenu-bgColor-active": muted(p.link),
+    "--selectMenu-bgColor-active": tint(p.link, link),
 
     ...primaryButtonVariables(p),
-    ...otherButtonVariables(p),
-    ...variablesFixedBySomeThemes(p),
+    ...otherButtonVariables(p, { link, red, mutedText }),
+    ...variablesFixedBySomeThemes(p, { link, red, mutedText }),
 
     "--diffBlob-additionLine-bgColor": p.addedLine,
-    "--diffBlob-additionNum-bgColor": mix(p.addedLine, p.green, 0.15),
+    "--diffBlob-additionNum-bgColor": behind(mix(p.addedLine, p.green, 0.15), p.text, p),
     "--diffBlob-additionWord-bgColor": p.addedWord,
     "--diffBlob-deletionLine-bgColor": p.removedLine,
-    "--diffBlob-deletionNum-bgColor": mix(p.removedLine, p.red, 0.15),
+    "--diffBlob-deletionNum-bgColor": behind(mix(p.removedLine, p.red, 0.15), p.text, p),
     "--diffBlob-deletionWord-bgColor": p.removedWord,
-    "--diffBlob-hunkNum-bgColor-rest": mix(p.page, p.link, 0.25),
+    "--diffBlob-hunkNum-bgColor-rest": tint(p.link, link, 0.25),
+    "--diffBlob-hunkLine-bgColor": tint(p.link, link),
+    "--reactionButton-selected-bgColor-rest": tint(p.link, link),
+    "--reactionButton-selected-bgColor-hover": tint(p.link, link, 0.25),
+    "--button-inactive-bgColor": mix(p.page, p.text, neutral),
   };
 }
 
@@ -158,7 +207,45 @@ export function headerVariables(p: Palette): Variables {
 }
 
 export function sideBarVariables(p: Palette): Variables {
-  return areaWithControls(p.side, p.sideText);
+  return { ...areaWithControls(p.side, p.sideText), ...sideBarColors(p) };
+}
+
+export function sideBarColors(p: Palette): Variables {
+  return { ...coloredText(p, [p.side]), "--treeViewItem-leadingVisual-iconColor-rest": readable(p.link, [p.side], 3) };
+}
+
+/** Text fields can be dark on a light page, or the other way around. */
+export function inputVariables(p: Palette): Variables {
+  const faint = faintText(p.inputText, p.input);
+  return {
+    // Set through GitHub's variables, so its borders for invalid and focused inputs still show.
+    "--borderColor-default": p.inputBorder,
+    "--control-borderColor-rest": p.inputBorder,
+    "--fgColor-default": p.inputText,
+    "--fgColor-muted": faint,
+    "--control-fgColor-placeholder": faint,
+    "--control-iconColor-rest": faint,
+    "--button-invisible-iconColor-rest": faint,
+  };
+}
+
+/** Buttons can have a color that the page's text and icons cannot be seen on. Counters use the page's text too. */
+export function buttonVariables(p: Palette): Variables {
+  const icon = (color: string) => readable(color, [p.control], 3);
+  return {
+    "--button-default-fgColor-rest": `var(${AREA_BUTTON_TEXT}, ${p.controlText})`,
+    "--fgColor-default": "var(--button-default-fgColor-rest)",
+    "--fgColor-muted": "var(--button-default-fgColor-rest)",
+    "--fgColor-sponsors": icon(p.purple),
+    "--button-star-iconColor": icon(p.yellow),
+  };
+}
+
+/** The only variable that is not GitHub's. The header and the side bar have buttons in their own colors. */
+const AREA_BUTTON_TEXT = "--hubcoat-button-fgColor";
+
+function faintText(text: string, background: string): string {
+  return readable(mix(text, background, 0.2), [background], undefined, text);
 }
 
 /**
@@ -168,24 +255,26 @@ export function sideBarVariables(p: Palette): Variables {
 function areaWithControls(background: string, text: string): Variables {
   const border = mix(background, text, 0.2);
   const control = mix(background, text, 0.08);
+  const faint = faintText(text, background);
   return {
-    ...areaVariables({ background, text, mutedText: mix(text, background, 0.2), border }),
+    ...areaVariables({ background, text, mutedText: faint, border }),
     "--bgColor-muted": background,
     "--bgColor-inset": background,
     "--control-bgColor-rest": control,
     "--control-fgColor-rest": text,
-    "--control-iconColor-rest": mix(text, background, 0.2),
-    "--control-fgColor-placeholder": mix(text, background, 0.2),
+    "--control-iconColor-rest": faint,
+    "--control-fgColor-placeholder": faint,
     "--control-borderColor-rest": border,
     "--button-default-bgColor-rest": control,
     "--button-default-bgColor-hover": mix(background, text, 0.14),
     "--button-default-bgColor-active": mix(background, text, 0.2),
     "--button-default-fgColor-rest": text,
+    [AREA_BUTTON_TEXT]: text,
     "--button-default-borderColor-rest": border,
     "--button-invisible-fgColor-rest": text,
-    "--button-invisible-iconColor-rest": mix(text, background, 0.2),
+    "--button-invisible-iconColor-rest": faint,
     "--button-invisible-fgColor-hover": text,
-    "--button-invisible-iconColor-hover": mix(text, background, 0.2),
+    "--button-invisible-iconColor-hover": faint,
   };
 }
 
@@ -221,17 +310,18 @@ function primaryButtonVariables(p: Palette): Variables {
   };
 }
 
-function otherButtonVariables(p: Palette): Variables {
+/** The text colors of the page that can be read everywhere on it. */
+type ReadableText = Record<"link" | "red" | "mutedText", string>;
+
+function otherButtonVariables(p: Palette, { link, red, mutedText }: ReadableText): Variables {
   const onRed = readableOn(p.red);
   const onLink = readableOn(p.link);
   return {
     "--button-default-shadow-resting": "none",
-    "--button-inactive-bgColor": mix(p.page, p.text, 0.12),
-    "--button-inactive-fgColor": p.mutedText,
-    "--button-star-iconColor": p.yellow,
+    "--button-inactive-fgColor": mutedText,
     // The theme's red is meant for its page, and can be hard to read on its button color.
     "--button-danger-bgColor-rest": p.page,
-    "--button-danger-fgColor-rest": p.red,
+    "--button-danger-fgColor-rest": red,
     "--button-danger-fgColor-hover": onRed,
     "--button-danger-fgColor-active": onRed,
     "--button-danger-fgColor-disabled": withAlpha(p.red, 0.5),
@@ -242,42 +332,40 @@ function otherButtonVariables(p: Palette): Variables {
     "--buttonCounter-danger-bgColor-rest": withAlpha(p.red, 0.1),
     "--buttonCounter-danger-bgColor-hover": withAlpha(onRed, 0.2),
     "--buttonCounter-danger-bgColor-disabled": withAlpha(p.red, 0.05),
-    "--buttonCounter-danger-fgColor-rest": p.red,
+    "--buttonCounter-danger-fgColor-rest": red,
     "--buttonCounter-danger-fgColor-hover": onRed,
     "--buttonCounter-danger-fgColor-disabled": withAlpha(p.red, 0.5),
     "--button-outline-fgColor-hover": onLink,
     "--button-outline-fgColor-active": onLink,
     "--button-outline-fgColor-disabled": withAlpha(p.link, 0.5),
+    "--button-outline-bgColor-hover": p.link,
     "--button-outline-bgColor-active": mix(p.link, onLink === "#000000" ? "#ffffff" : "#000000", 0.15),
     "--button-outline-shadow-selected": "none",
     "--buttonCounter-outline-bgColor-rest": withAlpha(p.link, 0.1),
     "--buttonCounter-outline-bgColor-hover": withAlpha(onLink, 0.2),
     "--buttonCounter-outline-bgColor-disabled": withAlpha(p.link, 0.05),
-    "--buttonKeybindingHint-default-bgColor-rest": mix(p.control, p.controlText, 0.08),
+    "--buttonKeybindingHint-default-bgColor-rest": p.page,
     "--buttonKeybindingHint-inactive-bgColor": mix(p.page, p.text, 0.08),
-    "--reactionButton-selected-bgColor-rest": mix(p.page, p.link, 0.15),
-    "--reactionButton-selected-bgColor-hover": mix(p.page, p.link, 0.25),
-    "--reactionButton-selected-fgColor-hover": p.link,
+    "--reactionButton-selected-fgColor-hover": link,
   };
 }
 
 /** GitHub's light theme makes these refer to other variables, but its dark or high-contrast ones do not. */
-function variablesFixedBySomeThemes(p: Palette): Variables {
+function variablesFixedBySomeThemes(p: Palette, { link, red, mutedText }: ReadableText): Variables {
   const onRed = readableOn(p.red);
   return {
     "--focus-outline-color": p.focus,
     "--borderColor-neutral-muted": withAlpha(p.border, 0.7),
     "--overlay-borderColor": withAlpha(p.border, 0.7),
-    "--timelineBadge-bgColor": p.side,
+    "--timelineBadge-bgColor": p.box,
     "--menu-bgColor-active": withAlpha(p.text, 0.08),
-    "--progressBar-bgColor-neutral": p.mutedText,
+    "--progressBar-bgColor-neutral": mutedText,
     "--progressBar-track-borderColor": withAlpha(p.border, 0),
     "--codeMirror-selection-bgColor": p.selection,
-    "--diffBlob-hunkLine-bgColor": mix(p.page, p.link, 0.15),
 
     "--control-borderColor-disabled": withAlpha(p.text, 0.1),
     "--control-borderColor-selected": p.control,
-    "--control-danger-fgColor-hover": p.red,
+    "--control-danger-fgColor-hover": red,
     "--control-checked-fgColor-disabled": p.onStatus,
     "--control-checked-borderColor-rest": p.link,
     "--control-checked-borderColor-hover": mix(p.link, p.onStatus, 0.1),
@@ -288,15 +376,15 @@ function variablesFixedBySomeThemes(p: Palette): Variables {
     "--button-primary-borderColor-disabled": mix(p.page, p.green, 0.4),
     "--button-danger-borderColor-hover": withAlpha(p.text, 0.15),
     "--button-danger-borderColor-active": withAlpha(p.text, 0.15),
-    "--button-outline-fgColor-rest": p.link,
-    "--button-outline-bgColor-rest": p.control,
+    "--button-outline-fgColor-rest": link,
+    "--button-outline-bgColor-rest": p.page,
     "--button-outline-borderColor-hover": withAlpha(p.text, 0.15),
     "--button-invisible-bgColor-hover": withAlpha(p.text, 0.08),
     "--button-invisible-bgColor-active": withAlpha(p.text, 0.14),
-    "--button-invisible-iconColor-hover": p.mutedText,
-    "--button-invisible-fgColor-hover": p.controlText,
+    "--button-invisible-iconColor-hover": mutedText,
+    "--button-invisible-fgColor-hover": p.text,
     "--buttonCounter-default-bgColor-rest": withAlpha(p.controlText, 0.12),
-    "--buttonCounter-outline-fgColor-rest": p.link,
+    "--buttonCounter-outline-fgColor-rest": link,
     "--buttonCounter-outline-fgColor-hover": readableOn(p.link),
     "--buttonCounter-outline-fgColor-disabled": withAlpha(p.link, 0.5),
     "--buttonKeybindingHint-primary-borderColor-rest": withAlpha(readableOn(p.green), 0.1),
@@ -397,12 +485,9 @@ const FONT_STYLE_CSS: Record<string, [property: string, value: string]> = {
 export function syntaxStyles(rules: TokenRule[], p: Palette) {
   const variables: Variables = {
     "--prettylights-syntax-carriageReturn-text": p.onStatus,
-    "--prettylights-syntax-carriageReturn-bg": p.red,
-    "--prettylights-syntax-markup-inserted-bg": p.addedLine,
-    "--prettylights-syntax-markup-deleted-bg": p.removedLine,
-    "--prettylights-syntax-markup-changed-bg": mix(p.page, p.yellow, 0.15),
+    "--prettylights-syntax-carriageReturn-bg": readable(p.red, [p.onStatus]),
     "--prettylights-syntax-markup-ignored-text": p.mutedText,
-    "--prettylights-syntax-markup-ignored-bg": p.side,
+    "--prettylights-syntax-markup-ignored-bg": behind(p.box, p.mutedText, p),
     "--prettylights-syntax-sublimeLinterGutterMark": p.mutedText,
   };
   const fontRules: { selectors: string[]; declarations: Variables }[] = [];
@@ -417,6 +502,9 @@ export function syntaxStyles(rules: TokenRule[], p: Palette) {
       if (property && value) declarations[property] = declarations[property] ? `${declarations[property]} ${value}` : value;
     }
     if (Object.keys(declarations).length > 0) fontRules.push({ selectors, declarations });
+  }
+  for (const [name, background] of [["inserted", p.addedLine], ["deleted", p.removedLine], ["changed", mix(p.page, p.yellow, 0.15)]] as const) {
+    variables[`--prettylights-syntax-markup-${name}-bg`] = behind(background, variables[`--prettylights-syntax-markup-${name}-text`]!, p);
   }
   for (const [name, source] of Object.entries(EDITOR_SYNTAX)) {
     variables[`--codeMirror-syntax-fgColor-${name}`] = variables[`--prettylights-syntax-${source}`]!;

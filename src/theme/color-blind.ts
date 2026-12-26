@@ -1,5 +1,5 @@
 import { contrast, hue, saturation } from "./color";
-import { pageVariables, syntaxStyles, type Variables } from "./github";
+import { pageVariables, sideBarColors, syntaxStyles, type Variables } from "./github";
 import { type Palette, withStatusColors } from "./palette";
 import type { Theme, ThemeType } from "./types";
 
@@ -19,16 +19,28 @@ const ORANGE = { from: 12, best: 24, to: 45 };
 const MIN_CONTRAST = 2.5;
 const MIN_SATURATION = 0.3;
 
+type ColorBlindTheme = (typeof COLOR_BLIND_THEMES)[number];
+
 /**
- * The variables that differ for someone who has chosen one of these themes on GitHub. As there, blue stands for
- * green, and orange for red where red is hard to see, but both are the VS Code theme's own.
+ * The palette for someone who has chosen one of these themes on GitHub. As there, blue stands for green, and orange
+ * for red where red is hard to see, but both are the VS Code theme's own.
  */
-export function colorBlindVariables(theme: Theme, palette: Palette, name: (typeof COLOR_BLIND_THEMES)[number]): Variables {
+function colorBlindPalette(theme: Theme, palette: Palette, name: ColorBlindTheme): Palette {
   const own = GITHUB_COLORS[theme.type];
-  const p = withStatusColors(palette, {
+  return withStatusColors(palette, {
     green: findColor(theme, palette.page, BLUE) ?? own.blue,
     red: name === "colorblind" ? (findColor(theme, palette.page, ORANGE) ?? own.orange) : palette.red,
   });
+}
+
+/** The side bar has its own versions of the status colors, so they have to be replaced there too. */
+export function colorBlindSideBar(theme: Theme, palette: Palette, name: ColorBlindTheme): Variables {
+  return sideBarColors(colorBlindPalette(theme, palette, name));
+}
+
+/** The page's variables that differ from the usual ones. */
+export function colorBlindVariables(theme: Theme, palette: Palette, name: ColorBlindTheme): Variables {
+  const p = colorBlindPalette(theme, palette, name);
   const usual = variables(theme, palette);
   const changed = Object.entries(variables(theme, p)).filter(([name, value]) => value !== usual[name]);
   return {
@@ -36,8 +48,8 @@ export function colorBlindVariables(theme: Theme, palette: Palette, name: (typeo
     "--prettylights-syntax-markup-inserted-text": p.green,
     "--prettylights-syntax-markup-deleted-text": p.red,
     // Open and closed are told apart by one color and gray.
-    "--fgColor-open": p.red,
-    "--bgColor-open-emphasis": p.red,
+    "--fgColor-open": "var(--fgColor-danger)",
+    "--bgColor-open-emphasis": "var(--bgColor-danger-emphasis)",
     "--bgColor-open-muted": "var(--bgColor-danger-muted)",
     "--borderColor-open-emphasis": p.red,
     "--borderColor-open-muted": "var(--borderColor-danger-muted)",

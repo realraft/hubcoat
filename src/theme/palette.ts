@@ -1,13 +1,17 @@
-import { contrast, flatten, isTransparent, mix, withAlpha } from "./color";
+import { contrast, enough, flatten, hueDistance, isTransparent, mix, readable, withAlpha } from "./color";
 import type { Theme, ThemeType } from "./types";
 
-/** The theme's colors by purpose, with every gap filled. All are opaque unless noted. */
+/**
+ * The theme's colors by purpose, with every gap filled. All are opaque unless noted. Text that belongs to a background
+ * other than the page's can always be read on it.
+ */
 export interface Palette {
   page: string;
   text: string;
   mutedText: string;
   disabledText: string;
-  /** Side bar, also used for muted surfaces such as box headers. */
+  /** Slightly different from the page, for muted surfaces such as box headers and code blocks. */
+  box: string;
   side: string;
   sideText: string;
   header: string;
@@ -69,6 +73,8 @@ const STATUS_DEFAULTS: Record<ThemeType, { green: string; red: string; purple: s
 };
 
 const MAX_BORDER_CONTRAST = 3;
+/** Below this, a line or an outline is practically invisible. */
+const MIN_LINE_CONTRAST = 2;
 
 export function buildPalette({ colors: own, type }: Theme): Palette {
   const defaults = VSCODE_DEFAULTS[type];
@@ -88,7 +94,11 @@ export function buildPalette({ colors: own, type }: Theme): Palette {
   const text = on(page, "editor.foreground", "foreground") ?? (contrast(page, "#ffffff") > contrast(page, "#000000") ? "#cccccc" : "#333333");
   const side = on(page, "sideBar.background") ?? mix(page, text, 0.04);
   const header = on(page, "titleBar.activeBackground", "activityBar.background") ?? side;
-  const overlay = on(page, "editorWidget.background", "menu.background", "dropdown.background") ?? side;
+  // GitHub shows the page's text in boxes and menus, so a dark side bar beside a light page does not suit them.
+  const forText = (color: string | undefined) => color !== undefined && contrast(text, color) >= enough(text, page);
+  const faintBox = mix(page, text, 0.04);
+  const box = contrast(side, page) >= 1.02 && forText(side) ? side : faintBox;
+  const overlay = ["editorWidget.background", "menu.background", "dropdown.background"].map((id) => on(page, id)).find(forText) ?? box;
   const input = on(page, "input.background") ?? page;
   // GitHub draws far more borders than VS Code, so ones meant as an accent would be overwhelming.
   const border =
@@ -98,8 +108,13 @@ export function buildPalette({ colors: own, type }: Theme): Palette {
       .find((color) => color !== undefined && contrast(color, page) < MAX_BORDER_CONTRAST) ??
     mix(page, text, 0.2);
   const link = on(page, "textLink.foreground", "terminal.ansiBlue") ?? defaults["textLink.foreground"]!;
-  const focus = on(page, "focusBorder") ?? link;
-  const ownControl = on(page, "button.secondaryBackground");
+  // VS Code marks what is in use in other ways too, so in many themes these colors are almost the same as the page.
+  const line = (background: string, ...ids: string[]) =>
+    ids.map((id) => on(background, id)).find((color) => color !== undefined && contrast(color, background) >= MIN_LINE_CONTRAST);
+  const focus = line(page, "focusBorder") ?? link;
+  const control = on(page, "button.secondaryBackground") ?? mix(page, text, 0.08);
+  /** Text for a background of its own. */
+  const textOn = (background: string, ...ids: string[]) => readable(on(background, ...ids) ?? text, [background]);
 
   // Some themes repeat the text color here, but GitHub relies on the two being different.
   const description = on(page, "descriptionForeground");
@@ -111,29 +126,30 @@ export function buildPalette({ colors: own, type }: Theme): Palette {
   const purple = on(page, "terminal.ansiMagenta") ?? status.purple;
   const yellow = on(page, "terminal.ansiYellow", "editorWarning.foreground") ?? status.yellow;
 
-  const added = diffColors(page, green, find("diffEditor.insertedLineBackground"), find("diffEditor.insertedTextBackground"));
-  const removed = diffColors(page, red, find("diffEditor.removedLineBackground"), find("diffEditor.removedTextBackground"));
+  const added = diffColors(page, text, green, find("diffEditor.insertedLineBackground"), find("diffEditor.insertedTextBackground"));
+  const removed = diffColors(page, text, red, find("diffEditor.removedLineBackground"), find("diffEditor.removedTextBackground"));
 
   return {
     page,
     text,
     mutedText,
     disabledText: on(page, "disabledForeground") ?? mix(text, page, 0.5),
+    box,
     side,
-    sideText: on(side, "sideBar.foreground") ?? text,
+    sideText: textOn(side, "sideBar.foreground"),
     header,
-    headerText: on(header, "titleBar.activeForeground") ?? text,
+    headerText: textOn(header, "titleBar.activeForeground"),
     overlay,
     input,
-    inputText: on(input, "input.foreground") ?? text,
+    inputText: textOn(input, "input.foreground"),
     inputBorder: on(page, "input.border") ?? border,
-    control: ownControl ?? mix(page, text, 0.08),
-    controlText: (ownControl && on(ownControl, "button.secondaryForeground")) ?? text,
+    control,
+    controlText: textOn(control, "button.secondaryForeground"),
     border,
     link,
     focus,
-    activeTab: on(header, "tab.activeBorderTop", "tab.activeBorder", "panelTitle.activeBorder") ?? focus,
-    selection: find("editor.selectionBackground") ?? withAlpha(link, 0.25),
+    activeTab: line(header, "tab.activeBorderTop", "tab.activeBorder", "panelTitle.activeBorder") ?? focus,
+    selection: ["editor.selectionBackground"].map((id) => find(id)).find((color) => color && forText(flatten(color, page))) ?? withAlpha(link, 0.25),
     green,
     red,
     purple,
@@ -148,9 +164,9 @@ export function buildPalette({ colors: own, type }: Theme): Palette {
 
 /** The palette with other colors for what is good or added, and for what is bad or removed. */
 export function withStatusColors(palette: Palette, { green, red }: Pick<Palette, "green" | "red">): Palette {
-  const { page, purple, yellow, link } = palette;
-  const added = diffColors(page, green);
-  const removed = diffColors(page, red);
+  const { page, text, purple, yellow, link } = palette;
+  const added = diffColors(page, text, green);
+  const removed = diffColors(page, text, red);
   return {
     ...palette,
     green,
@@ -163,14 +179,13 @@ export function withStatusColors(palette: Palette, { green, red }: Pick<Palette,
   };
 }
 
-/** Changed words are drawn on top of changed lines, so they have to stand out from them. */
-function diffColors(page: string, base: string, line?: string, word?: string): { line: string; word: string } {
-  if (line && word) {
-    const flatLine = flatten(line, page);
-    return { line: flatLine, word: flatten(word, flatLine) };
-  }
-  const flatLine = flatten(line ?? word ?? withAlpha(base, 0.15), page);
-  return { line: flatLine, word: mix(flatLine, base, 0.25) };
+/** Changed words are drawn on top of changed lines, so they have to stand out from them. Both fade if they would hide the code. */
+function diffColors(page: string, text: string, base: string, line?: string, word?: string): { line: string; word: string } {
+  // Some themes, such as Nord, have blue for added words, which does not say that a whole line was added.
+  const usual = word && hueDistance(word, base) < 90 ? word : withAlpha(base, 0.15);
+  const flatLine = readable(flatten(line ?? usual, page), [text], enough(text, page), page);
+  const flatWord = line && word ? flatten(word, flatLine) : mix(flatLine, base, 0.25);
+  return { line: flatLine, word: readable(flatWord, [text], enough(text, page, 0.75), flatLine) };
 }
 
 function readableOnAll(backgrounds: string[]): string {

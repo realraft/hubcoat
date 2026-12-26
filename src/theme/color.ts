@@ -53,6 +53,12 @@ export function hue(color: string): number {
   return (most === green ? (blue - red) / range + 2 : (red - green) / range + 4) * 60;
 }
 
+/** How far apart two colors are on the color wheel, from 0 to 180 degrees. */
+export function hueDistance(first: string, second: string): number {
+  const distance = Math.abs(hue(first) - hue(second));
+  return Math.min(distance, 360 - distance);
+}
+
 /** How far the color is from gray, from 0 to 1. */
 export function saturation(color: string): number {
   const [red, green, blue] = channels(color);
@@ -78,4 +84,20 @@ export function contrast(first: string, second: string): number {
 /** Black or white, whichever is easier to read on the background. */
 export function readableOn(background: string): string {
   return contrast("#000000", background) >= contrast("#ffffff", background) ? "#000000" : "#ffffff";
+}
+
+export const MIN_TEXT_CONTRAST = 4.5;
+
+/** The contrast that text needs on a background next to the page. Text that is faint on the page itself needs less. */
+export function enough(text: string, page: string, share = 0.85): number {
+  return Math.min(MIN_TEXT_CONTRAST, contrast(text, page) * share);
+}
+
+/** Moves the color towards the target, black or white by default, only as far as needed to read it on all the backgrounds. */
+export function readable(color: string, backgrounds: string[], minimum = MIN_TEXT_CONTRAST, target = readableOn(backgrounds[0]!)): string {
+  for (let step = 0; step < 20; step++) {
+    const result = mix(color, target, step / 20);
+    if (backgrounds.every((background) => contrast(result, background) >= minimum)) return result;
+  }
+  return target;
 }

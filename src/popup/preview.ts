@@ -1,4 +1,4 @@
-import { syntaxStyles } from "../theme/github";
+import { pageVariables, syntaxStyles } from "../theme/github";
 import { buildPalette } from "../theme/palette";
 import type { Theme } from "../theme/types";
 
@@ -21,8 +21,13 @@ export const GITHUB_PREVIEW: Preview = {
 
 /** The colors that tell a theme apart, exactly as GitHub's pages get them. */
 export function previewColors(theme: Theme): Preview {
-  const { header, page, text, link, green, red } = buildPalette(theme);
-  return { menuBar: header, page, dots: [text, link, green, red] };
+  const palette = buildPalette(theme);
+  const variables = pageVariables(palette);
+  return {
+    menuBar: palette.header,
+    page: palette.page,
+    dots: ["--fgColor-default", "--fgColor-accent", "--button-primary-bgColor-rest", "--bgColor-danger-emphasis"].map((name) => variables[name]!),
+  };
 }
 
 /** The theme's italic, bold and underlined code, by GitHub's classes for code. */

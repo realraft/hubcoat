@@ -36,7 +36,7 @@ test("only what is hard to see differs from GitHub", async () => {
   const latte = await fixtureTheme("catppuccin", "Catppuccin Latte");
   const popup = popupVariables(latte);
   const github = onGitHub(latte);
-  expect(Object.keys(popup).filter((name) => popup[name] !== github[name])).toEqual(["--fgColor-muted", "--fgColor-success", "--fgColor-attention", "--menuBar-fgColor", "--menuBar-fgColor-attention"]);
+  expect(Object.keys(popup).filter((name) => popup[name] !== github[name])).toEqual(["--fgColor-muted", "--menuBar-fgColor", "--menuBar-fgColor-attention", "--menuBar-fgColor-danger"]);
 });
 
 const themes: [string, () => Theme | Promise<Theme>][] = [

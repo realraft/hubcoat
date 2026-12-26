@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { colorBlindVariables } from "../../src/theme/color-blind";
-import { hue } from "../../src/theme/color";
+import { colorBlindSideBar, colorBlindVariables } from "../../src/theme/color-blind";
+import { contrast, hue, hueDistance } from "../../src/theme/color";
 import { buildPalette } from "../../src/theme/palette";
 import type { Theme } from "../../src/theme/types";
 import { fixtureTheme, makeTheme } from "./helpers";
@@ -16,13 +16,20 @@ test.each([
   const { green, red } = buildPalette(theme);
   const result = variables(theme, "colorblind");
   expect(result).toMatchObject({
-    "--fgColor-success": blue, "--button-primary-bgColor-rest": blue, "--prettylights-syntax-markup-inserted-text": blue,
-    "--fgColor-danger": orange, "--fgColor-open": orange, "--prettylights-syntax-markup-deleted-text": orange,
+    "--button-primary-bgColor-rest": blue, "--prettylights-syntax-markup-inserted-text": blue, "--bgColor-open-emphasis": "var(--bgColor-danger-emphasis)", "--prettylights-syntax-markup-deleted-text": orange,
+    "--fgColor-open": "var(--fgColor-danger)",
   });
+  for (const [name, fill, color] of [["--fgColor-success", "--bgColor-success-emphasis", blue], ["--fgColor-danger", "--bgColor-danger-emphasis", orange]] as const) {
+    expect(hueDistance(result[name]!, color)).toBeLessThan(5);
+    expect(hueDistance(result[fill]!, color)).toBeLessThan(5);
+    expect(contrast(result[name]!, buildPalette(theme).page)).toBeGreaterThanOrEqual(4.5);
+    // The icons of added and removed files in a file tree.
+    expect(hueDistance(colorBlindSideBar(theme, buildPalette(theme), "colorblind")[name]!, color)).toBeLessThan(5);
+  }
   expect(Object.values(result)).not.toContain(green);
   expect(Object.values(result)).not.toContain(red);
   // Blue and red can be told apart with tritanopia, so red stays.
-  expect(variables(theme, "tritanopia")).toMatchObject({ "--fgColor-success": blue, "--fgColor-open": red });
+  expect(variables(theme, "tritanopia")).toMatchObject({ "--button-primary-bgColor-rest": blue, "--prettylights-syntax-markup-deleted-text": red });
   expect(variables(theme, "tritanopia")).not.toHaveProperty("--fgColor-danger");
 });
 
@@ -37,6 +44,6 @@ test("lines in diffs are blue and orange, even if the theme sets them", () => {
 
 test("a theme without a blue or an orange that can be seen gets GitHub's", () => {
   const colors = { "editor.background": "#ffffff", "editor.foreground": "#333333", a: "#0969da80", b: "#ddeeff", c: "#8899aa" };
-  expect(variables(makeTheme(colors), "colorblind")).toMatchObject({ "--fgColor-success": "#0969da", "--fgColor-danger": "#bc4c00" });
-  expect(variables(makeTheme({ "editor.background": "#111111" }, "dark"), "colorblind")).toMatchObject({ "--fgColor-success": "#58a6ff", "--fgColor-danger": "#db6d28" });
+  expect(variables(makeTheme(colors), "colorblind")).toMatchObject({ "--prettylights-syntax-markup-inserted-text": "#0969da", "--prettylights-syntax-markup-deleted-text": "#bc4c00" });
+  expect(variables(makeTheme({ "editor.background": "#111111" }, "dark"), "colorblind")).toMatchObject({ "--prettylights-syntax-markup-inserted-text": "#58a6ff", "--prettylights-syntax-markup-deleted-text": "#db6d28" });
 });

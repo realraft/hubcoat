@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { contrast, flatten } from "../../src/theme/color";
-import { pageVariables, headerVariables, sideBarVariables } from "../../src/theme/github";
+import { contrast, flatten, hueDistance } from "../../src/theme/color";
+import { pageVariables, headerVariables, sideBarVariables, syntaxStyles } from "../../src/theme/github";
 import { buildPalette } from "../../src/theme/palette";
 import { fixtureTheme, makeTheme } from "./helpers";
 
@@ -57,7 +57,7 @@ describe("areas", () => {
       "--bgColor-muted": "#e6e9ef",
       "--fgColor-default": "#4c4f69",
       "--overlay-bgColor": "#e6e9ef",
-      "--fgColor-accent": "#1e66f5",
+      "--fgColor-accent": "#1b5cdc",
       "--borderColor-accent-emphasis": "#8839ef",
     });
     expect(headerVariables(palette)).toMatchObject({ "--bgColor-default": "#dce0e8", "--fgColor-default": "#4c4f69" });
@@ -100,8 +100,14 @@ describe("missing colors", () => {
   });
 
   test("transparent surfaces are flattened onto the page", () => {
-    const p = buildPalette(makeTheme({ "editor.background": "#ffffff", "editorWidget.background": "#00000080" }));
-    expect(p.overlay).toBe("#7f7f7f");
+    const p = buildPalette(makeTheme({ "editor.background": "#ffffff", "editorWidget.background": "#00000020" }));
+    expect(p.overlay).toBe("#dfdfdf");
+  });
+
+  test("a color for menus that the page's text cannot be read on is passed over", () => {
+    const colors = { "editor.background": "#ffffff", "editor.foreground": "#333333", "editorWidget.background": "#202020" };
+    expect(buildPalette(makeTheme({ ...colors, "menu.background": "#eeeeee" })).overlay).toBe("#eeeeee");
+    expect(contrast(buildPalette(makeTheme(colors)).overlay, "#ffffff")).toBeLessThan(1.2);
   });
 });
 
@@ -127,17 +133,72 @@ describe("buttons and statuses", () => {
     async (name, label) => {
       const p = buildPalette(await fixtureTheme(name, label));
       const variables = pageVariables(p);
-      expect(variables).toMatchObject({
-        "--bgColor-success-emphasis": p.green, "--fgColor-success": p.green,
-        "--bgColor-danger-emphasis": p.red, "--fgColor-danger": p.red,
-        "--bgColor-done-emphasis": p.purple, "--fgColor-done": p.purple,
-      });
+      for (const [role, color] of [["success", p.green], ["danger", p.red], ["done", p.purple]] as const) {
+        const fill = variables[`--bgColor-${role}-emphasis`]!;
+        if (contrast(p.onStatus, color) >= 4.5) expect(fill).toBe(color);
+        else expect(hueDistance(fill, color)).toBeLessThan(5);
+      }
+      for (const [role, color] of [["success", p.green], ["danger", p.red], ["done", p.purple], ["attention", p.yellow]] as const) {
+        const text = variables[`--fgColor-${role}`]!;
+        expect(contrast(text, p.page)).toBeGreaterThanOrEqual(4.5);
+        if (contrast(color, p.page) >= 4.5 && contrast(color, p.side) >= 4.5) expect(text).toBe(color);
+        else expect(hueDistance(text, color)).toBeLessThan(5);
+      }
       for (const role of ["success", "danger", "done", "attention", "accent", "neutral"]) {
-        expect(contrast(p.onStatus, variables[`--bgColor-${role}-emphasis`]!)).toBeGreaterThan(3);
+        expect(contrast(p.onStatus, variables[`--bgColor-${role}-emphasis`]!)).toBeGreaterThanOrEqual(4.5);
       }
       expect(contrast(p.onStatus, variables["--bgColor-emphasis"]!)).toBeGreaterThan(4.5);
     },
   );
+});
+
+describe("colors that cannot be seen or read on GitHub", () => {
+  const NORD = {
+    "editor.background": "#2e3440", "editor.foreground": "#d8dee9", "sideBar.background": "#2e3440", focusBorder: "#3b4252",
+    "textLink.foreground": "#88c0d0", "terminal.ansiGreen": "#a3be8c", "terminal.ansiRed": "#bf616a",
+    "diffEditor.insertedTextBackground": "#81a1c133", "diffEditor.removedTextBackground": "#bf616a4d",
+  };
+
+  test("faint secondary text is strengthened, but code and the fallback for comments are not", () => {
+    const p = buildPalette(makeTheme({ "editor.background": "#1a1b26", "editor.foreground": "#a9b1d6", descriptionForeground: "#515670" }, "dark"));
+    const muted = pageVariables(p)["--fgColor-muted"]!;
+    expect(contrast(muted, p.page)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(muted, p.page)).toBeLessThan(5.2);
+    expect(syntaxStyles([], p).variables["--prettylights-syntax-comment"]).toBe("#515670");
+  });
+
+  test("secondary text stays fainter than page text that is faint itself", () => {
+    const p = buildPalette(makeTheme({ "editor.background": "#fdf6e3", "editor.foreground": "#657b83" }));
+    const muted = pageVariables(p)["--fgColor-muted"]!;
+    expect(contrast(muted, p.page)).toBeGreaterThan(contrast(p.mutedText, p.page));
+    expect(contrast(p.text, p.page) - contrast(muted, p.page)).toBeGreaterThan(0.3);
+  });
+
+  test("the link color stands in for a focus and a tab that look like the page, but not for faint ones", () => {
+    expect(buildPalette(makeTheme(NORD, "dark"))).toMatchObject({ focus: "#88c0d0", activeTab: "#88c0d0" });
+    expect(buildPalette(makeTheme({ ...NORD, focusBorder: "#6272a4", "tab.activeBorder": "#7a6a90" }, "dark"))).toMatchObject({ focus: "#6272a4", activeTab: "#7a6a90" });
+  });
+
+  test("boxes differ from the page even if the side bar does not, which keeps its color", () => {
+    const p = buildPalette(makeTheme(NORD, "dark"));
+    expect(pageVariables(p)["--bgColor-muted"]).not.toBe(p.page);
+    expect(contrast(pageVariables(p)["--bgColor-muted"]!, p.page)).toBeLessThan(1.2);
+    expect(sideBarVariables(p)["--bgColor-default"]).toBe(p.page);
+  });
+
+  test("the text of a button is one that can be read, and the theme's own if it can be", () => {
+    const button = { "editor.background": "#e6e7ed", "editor.foreground": "#343b59", "button.secondaryBackground": "#707280" };
+    const text = (own: Record<string, string>) => buildPalette(makeTheme({ ...button, ...own })).controlText;
+    expect(contrast(text({}), "#707280")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(text({ "button.secondaryForeground": "#343b59" }), "#707280")).toBeGreaterThanOrEqual(4.5);
+    expect(text({ "button.secondaryForeground": "#fffdf5" })).toBe("#fffdf5");
+  });
+
+  test("lines are tinted green and red if the color for added words is neither", () => {
+    const p = buildPalette(makeTheme(NORD, "dark"));
+    expect(p.addedLine).toBe(flatten("#a3be8c26", p.page));
+    expect(p.removedLine).toBe(flatten("#bf616a4d", p.page));
+  });
 });
 
 describe("diffs", () => {
