@@ -362,12 +362,12 @@ test("updates every open tab without a reload", async ({ context, popup }) => {
 test("works on Gist too, with the code font, and changes in open tabs", async ({ context, popup }) => {
   await fakeGitHub(context, "light", { body: '<main><table><tr><td class="blob-code">code</td></tr></table></main>' });
   await setApplied(popup, appliedFont({}, dracula));
-  const pages = await Promise.all(["https://github.com/owner/repo", "https://gist.github.com/owner/1", "https://gist.github.com/owner/1/revisions"].map(async (url) => {
+  const pages: Page[] = [];
+  // One after the other, because a busy computer can take longer than the page stays hidden.
+  for (const url of ["https://github.com/owner/repo", "https://gist.github.com/owner/1", "https://gist.github.com/owner/1/revisions"]) {
     const page = await context.newPage();
+    pages.push(page);
     await page.goto(url);
-    return page;
-  }));
-  for (const page of pages) {
     await expect.poll(async () => (await frames(page)).filter(({ visible }) => visible).length).toBeGreaterThan(5);
     expect(new Set((await frames(page)).filter(({ visible }) => visible).map((frame) => frame.page))).toEqual(new Set(["#282a36"]));
     expect(await firstFonts(page.locator(".blob-code"))).toEqual([HACK]);
