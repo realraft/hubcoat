@@ -107,6 +107,38 @@ test("the list of installed fonts is one stop, and skips the fonts that a search
   await expect(popup.getByRole("checkbox", { name: "Only show fixed-width fonts" })).toBeFocused();
 });
 
+test("a screen reader finds one thing in each row to choose it, and one to remove it", async ({ popup }) => {
+  await fill(popup);
+  await popup.getByRole("tab", { name: "Themes" }).click();
+  await popup.locator("#themes .use").nth(2).click();
+  await popup.getByLabel("Switch with my system's light and dark mode").check();
+  const session = await popup.context().newCDPSession(popup);
+  /** Everything that a screen reader finds in the list, with its name and description. */
+  const inList = async () => {
+    const { nodes } = await session.send("Accessibility.getFullAXTree");
+    const inside = (id: string): string[] => {
+      const { childIds = [], ignored, role, name, description } = nodes.find(({ nodeId }) => nodeId === id)!;
+      const text = [role, name, description].map((part) => part?.value).filter(Boolean).join(" ");
+      return [...(ignored ? [] : [text]), ...childIds.flatMap(inside)];
+    };
+    return inside(nodes.find(({ role, name }) => role?.value === "group" && !name?.value.endsWith("options"))!.nodeId).slice(1);
+  };
+  const row = (label: string) => [`button ${label}`, `button Remove ${label.split(",")[0]}`];
+
+  await expect.poll(async () => (await inList()).slice(0, 5)).toEqual(["button Primer, GitHub default", ...row("Catppuccin Frappé, Dark"), ...row("Catppuccin Latte, Used in light mode, Light")]);
+  await popup.getByRole("tab", { name: "File icons" }).click();
+  expect((await inList()).slice(0, 3)).toEqual(["button Octicons, GitHub default", ...row("Catppuccin Frappé")]);
+  await popup.getByRole("tab", { name: "Code fonts" }).click();
+  expect((await inList()).slice(-2)).toEqual([expect.stringMatching(/^button Georgia/), "button Remove Georgia"]);
+  await popup.getByRole("button", { name: "Remove Arial" }).click();
+  await popup.getByRole("button", { name: "Add font…" }).click();
+  await popup.getByRole("checkbox", { name: "Only show fixed-width fonts" }).uncheck();
+  // Which of the fonts there are depends on the computer.
+  await expect(popup.locator("#installed").getByText("Arial")).toBeVisible();
+  const offered = await popup.locator("#installed li:not([hidden])").allTextContents();
+  await expect.poll(inList).toEqual(offered.map((name) => `button ${name}`));
+});
+
 test("the focus stays in the list when an item is removed, or a change cannot be saved", async ({ popup }) => {
   await popup.locator("#file").setInputFiles(fixtureFile("catppuccin"));
   await expect(themes(popup)).toHaveCount(4);
@@ -142,21 +174,24 @@ async function record(popup: Page): Promise<() => Promise<string[]>> {
   return () => popup.evaluate(() => (window as unknown as { said: string[] }).said);
 }
 
-test("says what was imported and removed, and shows nothing for it", async ({ popup }) => {
+test("goes to what was imported, says what was removed, and shows nothing for it", async ({ popup }) => {
   const said = await record(popup);
-  await popup.locator("#file").setInputFiles(fixtureFile("dracula"));
+  popup.once("filechooser", (chooser) => chooser.setFiles(fixtureFile("dracula")));
+  await popup.getByRole("button", { name: "Import theme…" }).click();
   await expect(themes(popup)).toHaveCount(2);
-  await expect.poll(said).toEqual(["Imported Dracula Theme, Dracula Theme Soft"]);
+  await expect(theme(popup, "Dracula Theme, Dark")).toBeFocused();
+  // Without an outline, because the mouse was used last.
+  expect(await popup.evaluate(() => document.activeElement!.matches(":focus-visible"))).toBe(false);
   await popup.getByRole("button", { name: "Remove Dracula Theme Soft" }).click();
-  await expect.poll(said).toEqual(["Imported Dracula Theme, Dracula Theme Soft", "Removed Dracula Theme Soft"]);
+  await expect.poll(said).toEqual(["Removed Dracula Theme Soft"]);
   await expect(popup.locator("#status")).toBeEmpty();
   await expect(popup.locator("#announcement")).toHaveCSS("clip-path", "inset(50%)");
 
   // It is not said when it did not happen.
   await popup.evaluate(() => { chrome.storage.local.set = () => Promise.reject(new Error("Quota exceeded")); });
   await popup.getByRole("button", { name: "Remove Dracula Theme" }).click();
-  await expect.poll(async () => (await said()).length).toBe(3);
-  expect((await said())[2]).toContain("could not be saved");
+  await expect.poll(async () => (await said()).length).toBe(2);
+  expect((await said())[1]).toContain("could not be saved");
 });
 
 test("says how many fonts a search found, once the user stops typing", async ({ popup }) => {
@@ -209,7 +244,7 @@ test("in high-contrast mode, the focus, the selected tab and the item in use can
   expect(await style("[role=tab][aria-selected=true]", "border-top-color")).not.toBe(await style("[role=tab][aria-selected=false]", "border-top-color"));
   expect(await style("li:has([aria-current=true])", "border-left-width")).toBe("4px");
   expect(await style("li:has([aria-current=false])", "border-left-width")).toBe("0px");
-  for (const name of ["light", "dark"]) await expect(popup.getByRole("img", { name: `Used in ${name} mode` })).toHaveCSS("color", await style("#themes .name", "color"));
+  for (const name of ["light", "dark"]) await expect(popup.getByRole("img", { name: `Used in ${name} mode`, includeHidden: true })).toHaveCSS("color", await style("#themes .name", "color"));
   const systemText = await style("#themes .name", "color");
   expect(new Set(await popup.locator("#icon-packs .octicon").evaluateAll((icons) => icons.map((icon) => getComputedStyle(icon).color)))).toEqual(new Set([systemText]));
   for (const selector of ["#themes-tab", "#themes [aria-current=true]", "#follow-system", "#import"]) {

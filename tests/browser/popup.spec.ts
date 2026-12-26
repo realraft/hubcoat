@@ -21,7 +21,7 @@ test("explains what to do before anything is imported", async ({ popup }) => {
 
 test("imports a package, lists its themes and activates the first", async ({ popup }) => {
   await file(popup).setInputFiles(fixtureFile("catppuccin"));
-  await expect(popup.getByRole("listitem")).toHaveText([/GitHub default/, /Frappé.*Dark/, /Latte.*Light/, /Macchiato.*Dark/, /Mocha.*Dark/]);
+  await expect(popup.locator("#themes li")).toHaveText([/GitHub default/, /Frappé.*Dark/, /Latte.*Light/, /Macchiato.*Dark/, /Mocha.*Dark/]);
   await expect(importButton(popup)).toBeEnabled();
   await expect(status(popup)).toBeEmpty();
   await expectInUse(theme(popup, "Mocha"));
@@ -54,9 +54,9 @@ test("GitHub's own colors are listed once, first, and previewed as the user's Gi
   await file(popup).setInputFiles(fixtureFile("catppuccin"));
   await theme(popup, "Latte").click();
   await expect.poll(() => background(popup, "html")).toBe(LATTE_PAGE);
-  await expect(popup.getByRole("listitem").first()).toHaveText("PrimerGitHub default");
-  await expect(popup.getByRole("listitem").filter({ hasText: "GitHub default" })).toHaveCount(1);
-  await expect(popup.getByRole("listitem").first().getByRole("button")).toHaveCount(1);
+  await expect(popup.locator("#themes li").first()).toHaveText("Primer GitHub default");
+  await expect(popup.locator("#themes li").filter({ hasText: "GitHub default" })).toHaveCount(1);
+  await expect(popup.locator("#themes li").first().getByRole("button")).toHaveCount(1);
 
   const menuBars = { [GITHUB_LIGHT]: "rgb(246, 248, 250)", [GITHUB_DARK]: "rgb(1, 4, 9)" };
   for (const [mode, colorScheme, color] of [
@@ -88,7 +88,7 @@ test("imports, switches and removes themes on an open GitHub page, and returns t
   await shows(DRACULA_PAGE);
   await file(popup).setInputFiles(fixtureFile("catppuccin"));
   await expect(themes(popup)).toHaveCount(6);
-  await expectInUse(theme(popup, "Dracula Theme Dark"));
+  await expectInUse(theme(popup, "Dracula Theme, Dark"));
   await shows(DRACULA_PAGE);
 
   await theme(popup, "Latte").click();
@@ -137,7 +137,7 @@ test("sorts themes by name, whatever order they were imported in", async ({ popu
     await file(popup).setInputFiles(json(`${name}.json`, { name, colors: { "editor.background": "#ffffff" } }));
     await expect(theme(popup, name)).toBeVisible();
   }
-  await expect(popup.getByRole("listitem").locator(".name")).toHaveText(["Primer", "Ábaco", "Theme 9", "Theme 10", "zebra"]);
+  await expect(popup.locator("#themes li").locator(".name")).toHaveText(["Primer", "Ábaco", "Theme 9", "Theme 10", "zebra"]);
   await expectInUse(theme(popup, "Theme 10"));
 });
 
@@ -145,7 +145,7 @@ test("importing the same package again updates it without duplicates", async ({ 
   await file(popup).setInputFiles(fixtureFile("catppuccin"));
   await theme(popup, "Latte").click();
   await file(popup).setInputFiles(fixtureFile("catppuccin"));
-  await expect(importButton(popup)).toBeFocused();
+  await expect(theme(popup, "Latte")).toBeFocused();
   await expect(themes(popup)).toHaveCount(4);
   await expectInUse(theme(popup, "Latte"));
 });
@@ -174,7 +174,8 @@ test("the import button gets its name back when two imports overlap", async ({ p
     }
   });
   await expect(themes(popup)).toHaveCount(2);
-  await expect(importButton(popup)).toBeFocused();
+  await expect(importButton(popup)).toBeEnabled();
+  await expect(importButton(popup)).toHaveText("Import theme…");
 });
 
 test("an import shows the new themes and no text, and nothing else moves", async ({ popup }) => {
@@ -185,10 +186,10 @@ test("an import shows the new themes and no text, and nothing else moves", async
   }, names);
   await popup.setViewportSize({ width: 400, height: 440 });
   await file(popup).setInputFiles(fixtureFile("dracula"));
-  await expectInUse(theme(popup, "Dracula Theme Dark"));
+  await expectInUse(theme(popup, "Dracula Theme, Dark"));
   await add(Array.from({ length: 12 }, (_, index) => `A theme ${index}`));
   await popup.reload();
-  await expect(theme(popup, "Dracula Theme Dark")).toBeInViewport({ ratio: 1 });
+  await expect(theme(popup, "Dracula Theme, Dark")).toBeInViewport({ ratio: 1 });
 
   // Notes everything that is ever shown, however briefly.
   await popup.evaluate(() => {
@@ -205,8 +206,8 @@ test("an import shows the new themes and no text, and nothing else moves", async
   await expect(theme(popup, "Zebra")).toBeInViewport({ ratio: 1 });
   await file(popup).setInputFiles(json("A first.json", { name: "A first", colors: { "editor.background": "#ffffff" } }));
   await expect(theme(popup, "A first")).toBeInViewport({ ratio: 1 });
-  await expect(importButton(popup)).toBeFocused();
-  await expectInUse(theme(popup, "Dracula Theme Dark"));
+  await expect(theme(popup, "A first")).toBeFocused();
+  await expectInUse(theme(popup, "Dracula Theme, Dark"));
   expect(await popup.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen])).toHaveLength(2);
 });
 
@@ -321,22 +322,22 @@ test("can be used with only the keyboard", async ({ popup }) => {
   await press("Tab");
   expect(await focused()).toBe("Themes");
   await press("Tab");
-  expect(await focused()).toBe("PrimerGitHub default");
+  expect(await focused()).toBe("Primer, GitHub default");
   await press("Tab");
   expect(await focused()).toBe("Import theme…");
   await press("Enter");
-  await expectInUse(theme(popup, "Dracula Theme Dark"));
-  await expect.poll(focused).toBe("Import theme…");
+  await expectInUse(theme(popup, "Dracula Theme, Dark"));
+  await expect.poll(focused).toBe("Dracula Theme, Dark");
 
-  await press("Shift+Tab");
+  await press("Tab");
   await expect(popup.locator("#follow-system")).toBeFocused();
   await press("Shift+Tab");
-  expect(await focused()).toBe("Dracula ThemeDark");
+  expect(await focused()).toBe("Dracula Theme, Dark");
   await press("ArrowDown");
-  expect(await focused()).toBe("Dracula Theme SoftDark");
+  expect(await focused()).toBe("Dracula Theme Soft, Dark");
   await press("Enter");
   await expectInUse(theme(popup, "Soft"));
-  await expect.poll(focused).toBe("Dracula Theme SoftDark");
+  await expect.poll(focused).toBe("Dracula Theme Soft, Dark");
 
   await press("ArrowRight");
   expect(await focused()).toBe("Remove Dracula Theme Soft");
@@ -348,16 +349,16 @@ test("can be used with only the keyboard", async ({ popup }) => {
   await press("Tab");
   expect(await focused()).toBe("Import theme…");
   await press("Shift+Tab");
-  expect(await focused()).toBe("PrimerGitHub default");
+  expect(await focused()).toBe("Primer, GitHub default");
   await press("ArrowDown");
-  expect(await focused()).toBe("Dracula ThemeDark");
+  expect(await focused()).toBe("Dracula Theme, Dark");
   await press("Space");
   await expectInUse(theme(popup, "Dracula Theme"));
   await press("ArrowUp");
-  expect(await focused()).toBe("PrimerGitHub default");
+  expect(await focused()).toBe("Primer, GitHub default");
   await press("Space");
   await expectInUse(githubColors(popup));
-  await expect.poll(focused).toBe("PrimerGitHub default");
+  await expect.poll(focused).toBe("Primer, GitHub default");
 });
 
 test("holding Enter on a remove button removes one item, and every click removes one", async ({ popup }) => {
@@ -388,7 +389,7 @@ test("every control has a name", async ({ popup }) => {
   const controls = await popup.locator("input:visible, button:visible").all();
   expect(controls).toHaveLength(14);
   for (const control of controls) await expect(control).toHaveAccessibleName(/\w/);
-  await expect(popup.getByRole("list", { name: "Themes" })).toBeVisible();
+  await expect(popup.getByRole("group", { name: "Themes" })).toBeVisible();
   await expect(popup.getByRole("button", { name: "Remove Catppuccin Latte" })).toBeVisible();
 });
 

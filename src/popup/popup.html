@@ -21,7 +21,7 @@
           </div>
         </header>
         <div role="tabpanel" id="themes-panel" class="view" aria-labelledby="themes-tab">
-          <div class="list"><ul id="themes" aria-label="Themes"></ul></div>
+          <div class="list"><ul id="themes" role="group" aria-label="Themes"></ul></div>
           <p id="no-themes" class="help" hidden>Import a VS Code theme to use it on GitHub: a .vsix package or a .json theme file.</p>
           <div class="options" role="group" aria-label="Theme options">
             <label class="check">
@@ -31,7 +31,7 @@
           </div>
         </div>
         <div role="tabpanel" id="icons-panel" class="view" aria-labelledby="icons-tab" hidden>
-          <div class="list"><ul id="icon-packs" aria-label="File icons"></ul></div>
+          <div class="list"><ul id="icon-packs" role="group" aria-label="File icons"></ul></div>
           <p id="no-icon-packs" class="help" hidden>Import a VS Code file icon theme, as a .vsix package, to see its file and folder icons on GitHub.</p>
           <div class="options" role="group" aria-label="File icon options">
             <label class="check">
@@ -55,7 +55,7 @@
           </div>
         </div>
         <div role="tabpanel" id="fonts-panel" class="view" aria-labelledby="fonts-tab" hidden>
-          <div class="list"><ul id="fonts" aria-label="Code fonts"></ul></div>
+          <div class="list"><ul id="fonts" role="group" aria-label="Code fonts"></ul></div>
           <p id="no-fonts" class="help" hidden>Add a font for code on GitHub, such as in files and diffs. All other text keeps GitHub's font.</p>
           <div class="options" role="group" aria-label="Font options">
             <label class="check">
@@ -86,7 +86,7 @@
           Only show fixed-width fonts
           <span class="note">Recommended</span>
         </label>
-        <div class="list"><ul id="installed" aria-labelledby="picker-title" hidden></ul></div>
+        <div class="list"><ul id="installed" role="group" aria-labelledby="picker-title" hidden></ul></div>
         <p id="installed-note" class="help" role="status"></p>
       </section>
       <input type="file" id="file" accept=".vsix,.json" hidden />
@@ -117,7 +117,7 @@
       <svg viewBox="0 0 16 16" width="16" height="16" role="img"><title>Used in dark mode</title><path d="M13.5 9.5A6 6 0 0 1 6.5 2.5a6 6 0 1 0 7 7Z" /></svg>
     </template>
     <template id="cross">
-      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7" /></svg>
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><title>Remove</title><path d="m4.5 4.5 7 7m0-7-7 7" /></svg>
     </template>
     <script src="popup.js"></script>
   </body>

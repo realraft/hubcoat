@@ -428,7 +428,7 @@ test("every control has a name", async ({ popup }) => {
   };
   // The ligature setting has a name too while it is unavailable.
   await named(9);
-  await expect(popup.getByRole("list", { name: "Code fonts" })).toBeVisible();
+  await expect(popup.getByRole("group", { name: "Code fonts" })).toBeVisible();
   await expect(popup.getByRole("group", { name: "Font options" })).toBeVisible();
   await addButton(popup).click();
   await expect(installed(popup)).toHaveCount(2);

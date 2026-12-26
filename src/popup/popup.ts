@@ -171,12 +171,13 @@ function showSelected(list: HTMLElement): void {
   list.querySelector("[aria-current=true]")?.scrollIntoView({ block: "nearest", inline: "start" });
 }
 
-/** Scrolls the new items into view, as far as they fit. That they are in the list says that the import worked. */
-function showImported(list: HTMLElement, items: { id: string }[]): void {
+/** Scrolls the new items into view, as far as they fit, and returns the button of the most important one. That they are in the list says that the import worked. */
+function showImported(list: HTMLElement, items: { id: string }[]): HTMLElement | null | undefined {
   const ids = new Set(items.map(({ id }) => id));
   const rows = [...list.querySelectorAll("li")].filter((row) => ids.has(row.dataset.item!));
   const inUse = rows.find((row) => row.querySelector("[aria-current=true]"));
   for (const row of [rows.at(-1), rows[0], inUse]) row?.scrollIntoView({ block: "nearest" });
+  return (inUse ?? rows[0])?.querySelector<HTMLElement>(".use");
 }
 
 /** As long as Windows waits for the second click of a double click. */
@@ -273,19 +274,17 @@ function announceCount(): void {
 }
 
 function installedRow(name: string): HTMLElement {
-  const use = create("button", { type: "button", className: "use", tabIndex: -1 });
-  use.append(fontName(name));
+  const use = useButton([fontName(name)]);
   use.addEventListener("click", async () => {
     closePicker();
     await run(() => addFont(storage, name));
     fontList.querySelector<HTMLElement>("[aria-current=true]")?.focus();
   });
-  const row = create("li");
-  row.append(use);
-  return row;
+  return listRow(use);
 }
 
 async function importFrom(file: File): Promise<void> {
+  let next: HTMLElement | null | undefined;
   importing = true;
   showImportButton();
   showStatus([]);
@@ -298,10 +297,8 @@ async function importFrom(file: File): Promise<void> {
     if (themes.length === 0 && iconPacks.length > 0) selectTab(iconsTab);
     else if (iconPacks.length === 0 && themes.length > 0) selectTab(themesTab);
     showStatus(problems(result));
-    showImported(themeList, themes);
-    showImported(iconPackList, iconPacks);
-    const names = [...themes, ...iconPacks].map(({ name }) => name);
-    if (names.length > 0) announcement.textContent = `Imported ${names.join(", ")}`;
+    const [theme, iconPack] = [showImported(themeList, themes), showImported(iconPackList, iconPacks)];
+    next = isSelected(iconsTab) ? iconPack : theme;
   } catch (error) {
     showStatus([{ text: errorText(error), problem: true }]);
   } finally {
@@ -309,7 +306,8 @@ async function importFrom(file: File): Promise<void> {
     showImportButton();
     // Lets the same file be chosen again.
     fileInput.value = "";
-    importButton.focus();
+    // Screen readers read what has the focus when the browser's window comes back. An announcement could be lost.
+    (next ?? importButton).focus({ preventScroll: true });
   }
 }
 
@@ -509,7 +507,6 @@ function fontRow(name: string, index: number, selected: boolean): HTMLElement {
 function githubIconsRow(selected: boolean): HTMLElement {
   const icons = create("span", { className: "icons" });
   icons.append(...Array.from({ length: 4 }, (_, index) => githubIcon(index)));
-  icons.setAttribute("aria-hidden", "true");
   return row({
     id: "github-icons",
     // The name of GitHub's own icons.
@@ -529,7 +526,6 @@ function shownPreview({ preview, lightPreview }: ListedIconPack, themeType?: The
 function iconPackRow(pack: ListedIconPack, index: number, selected: boolean, themeType?: ThemeType): HTMLElement {
   const { id, name } = pack;
   const icons = create("span", { className: "icons" });
-  icons.setAttribute("aria-hidden", "true");
   // Where the pack has no icon, GitHub's own stays.
   icons.append(...shownPreview(pack, themeType).map((picture, index) =>
     picture === null ? githubIcon(index) : create("img", { src: pictureUrl(picture), alt: "" })));
@@ -567,23 +563,36 @@ interface Row {
 
 /** One of the choices in a list, of which exactly one is in use. */
 function row({ id, content, selected, clickable, later, select, removal }: Row): HTMLElement {
-  const use = create("button", { type: "button", className: "use", id, tabIndex: -1, ariaCurrent: String(selected) });
-  use.append(...content);
+  const use = useButton(content, { id, ariaCurrent: String(selected) });
   use.addEventListener("click", () => {
     if (use.ariaCurrent === "true" && !clickable) return;
     // Shown before it is saved, so that it responds at once.
     if (!later) for (const other of use.closest("ul")!.querySelectorAll(".use")) other.ariaCurrent = String(other === use);
     void run(select);
   });
-  const item = create("li");
-  item.append(use);
-  if (removal) item.append(removeButton(id, removal));
+  return listRow(use, ...(removal ? [removeButton(id, removal)] : []));
+}
+
+/** Screen readers would stop at the row itself as well, before the buttons in it. */
+function listRow(...buttons: HTMLElement[]): HTMLElement {
+  const item = create("li", { role: "none" });
+  item.append(...buttons);
   return item;
 }
 
+/** Screen readers get one label instead of the parts, because they would stop at each of them. */
+function useButton(content: HTMLElement[], properties: Partial<HTMLButtonElement> = {}): HTMLButtonElement {
+  const texts = content.flatMap((part) => [...part.childNodes]).map((node) => node.textContent!.trim());
+  for (const part of content) part.ariaHidden = "true";
+  const button = create("button", { type: "button", className: "use", tabIndex: -1, ariaLabel: texts.filter(Boolean).join(", "), ...properties });
+  // The spaces cannot be seen, but tell voice control where the words end.
+  button.append(...content.flatMap((part, index) => (index === 0 ? [part] : [" ", part])));
+  return button;
+}
+
 function removeButton(rowId: string, { name, remove }: NonNullable<Row["removal"]>): HTMLElement {
-  const button = create("button", { type: "button", className: "icon-button remove", id: `remove-${rowId}`, tabIndex: -1, title: "Remove" });
-  button.setAttribute("aria-label", `Remove ${name}`);
+  const button = create("button", { type: "button", className: "icon-button remove", id: `remove-${rowId}`, tabIndex: -1, ariaLabel: `Remove ${name}` });
+  // The tooltip is on the cross, because screen readers would read one on the button after its name.
   button.append(cross());
   // Focus moves on to the next row, which would be removed as well.
   button.addEventListener("keydown", (event) => {
@@ -618,10 +627,9 @@ function fontName(name: string): HTMLElement {
   return label;
 }
 
-/** A tiny GitHub page: the menu bar, and the page below it with dots in its main colors. The name and type already say it in words. */
+/** A tiny GitHub page: the menu bar, and the page below it with dots in its main colors. */
 function preview({ menuBar, page, dots }: Preview): HTMLElement {
   const tile = create("span", { className: "preview" });
-  tile.setAttribute("aria-hidden", "true");
   tile.style.backgroundColor = page;
   tile.style.setProperty("--menu-bar", menuBar);
   for (const color of dots) {
