@@ -110,8 +110,8 @@ The **Code fonts** tab changes the font of code on GitHub, with or without a the
 
 Two settings are available while one of your fonts is in use:
 
-- **Use for `code` within sentences** also uses the font for code in the middle of text, such as in comments and titles.
-- **Ligatures (draw != as one symbol)** draws combinations such as `!=` as one symbol, if the font has them. VS Code leaves them off unless you change its settings. Logs never have them, so that they show exactly what was printed.
+- **Use for inline `code`** also uses the font for code within sentences, such as in comments and titles.
+- **Ligatures (e.g. != becomes ≠)** draws combinations such as `!=` as one symbol. The popup says if the font has none. VS Code leaves them off unless you change its settings. Logs never have them, so that they show exactly what was printed.
 
 The code sample below the settings shows the result in your theme's colors.
 

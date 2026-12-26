@@ -11,8 +11,8 @@ const EVIL = `Evil"; } body { display: none } <b>`;
 const githubFont = (popup: Page) => popup.locator("#github-font");
 const fonts = (popup: Page) => popup.locator("#fonts .use:not(#github-font)");
 const font = (popup: Page, name: string) => fonts(popup).filter({ hasText: name });
-const inline = (popup: Page) => popup.getByRole("checkbox", { name: "Use for code within sentences" });
-const ligatures = (popup: Page) => popup.getByRole("checkbox", { name: "Ligatures" });
+const inline = (popup: Page) => popup.getByRole("checkbox", { name: "Use for inline code" });
+const ligatures = (popup: Page) => popup.getByRole("checkbox", { name: "Ligatures (e.g. != becomes ≠)" });
 const noLigatures = (popup: Page) => popup.getByText("Not in this font");
 const installedNote = (popup: Page) => popup.getByRole("region", { name: "Add a code font" }).getByRole("status");
 const addButton = (popup: Page) => popup.getByRole("button", { name: "Add font…" });
@@ -61,7 +61,9 @@ test("starts empty, and explains how to add a font", async ({ popup }) => {
   await expect(githubFont(popup)).toHaveText(/\S.*GitHub default$/);
   await expect(inline(popup)).toBeDisabled();
   await expect(ligatures(popup)).toBeDisabled();
-  await expect(noLigatures(popup)).toBeHidden();
+  // None of the fonts that GitHub uses for code has any, but nothing is known if none of them is installed.
+  const known = !(await githubFont(popup).textContent())!.startsWith("Fixed-width font");
+  await expect(noLigatures(popup)).toBeVisible({ visible: known });
 });
 
 test("adds, switches and removes fonts on an open GitHub page, and returns to GitHub's", async ({ popup }) => {
@@ -280,8 +282,14 @@ test("ligatures can only be chosen for a font that has them, and stay as they we
   await openFontTab(popup);
   await add(popup, CASCADIA);
   await expect(ligatures(popup)).toBeEnabled();
+  // Its name shows the font's own ligature, also before it is turned on.
+  const examples = popup.locator("#no-ligature, #ligature");
+  const drawn = () => examples.evaluateAll((all) => all.map((example) => [example.textContent, getComputedStyle(example).fontVariantLigatures]));
+  expect(await drawn()).toEqual([["!=", "none"], ["!=", "normal"]]);
+  expect(await firstFonts(examples)).toEqual([CASCADIA, CASCADIA]);
   await ligatures(popup).check();
   await add(popup, HACK);
+  expect(await drawn()).toEqual([["!=", "none"], ["≠", "normal"]]);
   await expect(noLigatures(popup)).toBeVisible();
   await expect(ligatures(popup)).toBeDisabled();
   await expect(ligatures(popup)).toBeChecked();

@@ -147,10 +147,10 @@ test("still opens and says so when the settings cannot be read", async ({ contex
   await expect(popup.getByRole("button", { name: "Import theme…" })).toBeEnabled();
 });
 
-test("a code font only changes the names in the list, the example and the sample, never the popup's text", async ({ popup }) => {
+test("a code font only changes the names in the list, the examples and the sample, never the popup's text", async ({ popup }) => {
   const fontsOf = () => popup.evaluate(() =>
     [...document.querySelectorAll("body, body *:not(script)")]
-      .filter((element) => !element.closest("#fonts .name, #installed, #inline-code, #sample"))
+      .filter((element) => !element.closest("#fonts .name, #installed, .check code, #sample"))
       .map((element) => getComputedStyle(element).fontFamily));
   const [text] = await fontsOf();
   expect(text).toMatch(/^"Mona Sans VF", .*"Segoe UI"/);

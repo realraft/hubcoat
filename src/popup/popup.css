@@ -185,11 +185,19 @@ input {
 }
 
 /* As GitHub shows it within sentences. */
-.check code {
+#inline-code {
   padding: 0.2em 0.4em;
   border-radius: 6px;
   background: var(--bgColor-neutral-muted);
   font-size: 85%;
+}
+
+:is(#no-ligature, #ligature) {
+  font-size: inherit;
+}
+
+#no-ligature {
+  font-variant-ligatures: none;
 }
 
 input[type="search"] {
