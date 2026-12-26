@@ -83,7 +83,7 @@ export function pageVariables(p: Palette): Variables {
   // GitHub has far more secondary text than VS Code. It always stays fainter than the page's text.
   const mutedText = readable(p.mutedText, surfaces, enough(p.text, p.page), p.text);
   const tint = (color: string, text = color, most = 0.15) => mix(p.page, color, tintShare(p.page, color, [text, link, mutedText, p.text], most));
-  const control = contrast(p.text, p.control) >= enough(p.text, p.page) ? p.control : mix(p.page, p.text, 0.08);
+  const control = contrast(p.text, mix(p.control, p.text, 0.14)) >= enough(p.text, p.page) ? p.control : mix(p.page, p.text, 0.08);
   const neutral = tintShare(p.page, p.text, [link, mutedText], 0.12);
   const mutedBorder = (color: string) => withAlpha(color, 0.4);
   // Text on these is the same color as on the status colors, so they must suit it too.
@@ -166,8 +166,8 @@ export function pageVariables(p: Palette): Variables {
 
     // GitHub has the page's text on these, so they cannot always be like the theme's buttons.
     "--control-bgColor-rest": control,
-    "--control-bgColor-hover": mix(control, p.text, 0.08),
-    "--control-bgColor-active": mix(control, p.text, 0.14),
+    "--control-bgColor-hover": behind(mix(control, p.text, 0.08), p.text, p),
+    "--control-bgColor-active": behind(mix(control, p.text, 0.14), p.text, p),
     "--control-fgColor-rest": p.text,
     "--button-default-bgColor-rest": p.control,
     "--button-default-bgColor-hover": mix(p.control, p.controlText, 0.08),

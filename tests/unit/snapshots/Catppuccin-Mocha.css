@@ -325,9 +325,9 @@
   --header-borderColor-divider: #4a4c5d !important;
   --headerSearch-bgColor: #11111b !important;
   --headerSearch-borderColor: #4a4c5d !important;
-  --control-bgColor-rest: #585b70 !important;
-  --control-bgColor-hover: #61657a !important;
-  --control-bgColor-active: #696c83 !important;
+  --control-bgColor-rest: #2c2c3e !important;
+  --control-bgColor-hover: #39394c !important;
+  --control-bgColor-active: #434458 !important;
   --control-fgColor-rest: #cdd6f4 !important;
   --control-checked-bgColor-hover: #7ba2e1 !important;
   --control-checked-bgColor-active: #6e90c8 !important;
