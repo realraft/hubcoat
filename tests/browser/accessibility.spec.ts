@@ -1,3 +1,4 @@
+import { AxeBuilder } from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./extension";
 import { expectInUse, fixtureFile, theme, themes } from "./github";
@@ -219,3 +220,38 @@ test("in high-contrast mode, the focus, the selected tab and the item in use can
     expect(await style(selector, "outline-color"), selector).not.toBe(await style("html", "background-color"));
   }
 });
+
+for (const [mode, media] of [["light", { colorScheme: "light" }], ["dark", { colorScheme: "dark" }], ["high-contrast", { forcedColors: "active" }]] as const) {
+  test(`follows the rules for accessibility in ${mode} mode`, async ({ popup }) => {
+    await popup.emulateMedia(media);
+    const check = async (view: string) => {
+      const { violations, passes } = await new AxeBuilder({ page: popup })
+        // Otherwise it opens a page of its own, which a browser with an extension does not allow.
+        .setLegacyMode()
+        // The samples are in GitHub's colors, and hidden from screen readers.
+        .exclude(".sample")
+        .analyze();
+      expect(passes.length).toBeGreaterThan(10);
+      expect(violations.map(({ id, nodes }) => `${view}: ${id} ${nodes.map(({ html }) => html).join(" ")}`)).toEqual([]);
+    };
+    const checkTabs = async (state: string) => {
+      for (const [tab] of LISTS) {
+        await popup.getByRole("tab", { name: tab }).click();
+        await check(`${tab}, ${state}`);
+      }
+    };
+    await checkTabs("empty");
+    await fill(popup);
+    await popup.reload();
+    await checkTabs("filled");
+    await popup.getByRole("button", { name: "Add font…" }).click();
+    await popup.getByRole("checkbox", { name: "Only show fixed-width fonts" }).uncheck();
+    await check("Add a code font");
+    await popup.getByRole("searchbox").fill("no such font");
+    await check("Add a code font, nothing found");
+    await popup.getByRole("button", { name: "Back" }).click();
+    await popup.locator("#file").setInputFiles({ name: "a.json", mimeType: "application/json", buffer: Buffer.from("{") });
+    await popup.locator("#warning").focus();
+    await check("a problem");
+  });
+}
