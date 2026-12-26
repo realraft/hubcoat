@@ -179,6 +179,11 @@ input {
   color: var(--fgColor-muted);
 }
 
+/* Belongs to the setting above it, so it starts below that one's text. */
+.check.part {
+  margin-left: 21px;
+}
+
 /* As GitHub shows it within sentences. */
 .check code {
   padding: 0.2em 0.4em;
