@@ -462,6 +462,9 @@ export const CODE_SELECTORS = [
   ".file-editor-textarea",
 ];
 
+/** A line in the logs of GitHub Actions, with its number. */
+export const LOG_SELECTOR = ".CheckStep-line";
+
 /** Code within sentences and titles, but not hashes, which are links, or titles of commits, which are code elements. */
 export const INLINE_CODE_SELECTORS = [
   ".markdown-body :is(code, tt, samp):not(.commit-link *)",

@@ -13,6 +13,7 @@ import {
   INLINE_CODE_SELECTORS,
   INPUT_SELECTORS,
   inputVariables,
+  LOG_SELECTOR,
   LOG_TEXT_ON_COLOR,
   type LogColor,
   logColors,
@@ -27,7 +28,7 @@ import { buildPalette } from "./palette";
 import type { Theme } from "./types";
 
 /** Increase this when the generated CSS changes, so that saved CSS is rebuilt. */
-export const CSS_VERSION = 17;
+export const CSS_VERSION = 18;
 
 /** Builds the stylesheet for GitHub. It is empty without a theme and a font. */
 export function buildCss(theme: Theme | null, font: FontSettings = NO_FONT): string {
@@ -37,14 +38,14 @@ export function buildCss(theme: Theme | null, font: FontSettings = NO_FONT): str
 function fontRules({ family, inline, ligatures }: FontSettings): string[] {
   if (!isFontName(family)) return [];
   const fonts = `"${family}", ${GITHUB_CODE_FONTS}`;
+  // Elements inside the selected ones set their font again, through this variable.
+  const font = { "--fontStack-monospace": fonts, "font-family": fonts };
+  const plain = { "font-variant-ligatures": "none" };
   return [
-    rule(inPage(inline ? [...CODE_SELECTORS, ...INLINE_CODE_SELECTORS] : CODE_SELECTORS), {
-      // Elements inside these ones set their font again, through this variable.
-      "--fontStack-monospace": fonts,
-      "font-family": fonts,
-      // Signed-in pages are set to "optimizeSpeed", which leaves ligatures out.
-      ...(ligatures ? { "text-rendering": "auto" } : { "font-variant-ligatures": "none" }),
-    }),
+    // Signed-in pages are set to "optimizeSpeed", which leaves ligatures out.
+    rule(inPage(inline ? [...CODE_SELECTORS, ...INLINE_CODE_SELECTORS] : CODE_SELECTORS), { ...font, ...(ligatures ? { "text-rendering": "auto" } : plain) }),
+    // Logs always show the characters that were printed.
+    rule(inPage([LOG_SELECTOR]), { ...font, ...plain }),
   ];
 }
 

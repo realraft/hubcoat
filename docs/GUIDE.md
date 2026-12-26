@@ -100,7 +100,7 @@ Packs that draw their icons with a font do not work, because GitHub does not all
 
 ## Use your code font
 
-The **Code fonts** tab changes the font of code on GitHub, with or without a theme: files, blame, diffs, code blocks and the code editor. Everything else keeps GitHub's fonts.
+The **Code fonts** tab changes the font of code on GitHub, with or without a theme: files, blame, diffs, code blocks, the code editor and the logs of GitHub Actions. Everything else keeps GitHub's fonts.
 
 1. Choose **Add font…**. The page that opens lists the fixed-width fonts installed on your computer, each in its own font.
 2. Search for a font, or turn off **Only show fixed-width fonts** to see the others too. A font made for text instead of code makes columns uneven.
@@ -111,7 +111,7 @@ The **Code fonts** tab changes the font of code on GitHub, with or without a the
 Two settings are available while one of your fonts is in use:
 
 - **Use for inline code** also uses the font for `code` within sentences and titles.
-- **Ligatures** draws combinations such as `!=` as one symbol, if the font has them. VS Code leaves them off unless you change its settings.
+- **Ligatures** draws combinations such as `!=` as one symbol, if the font has them. VS Code leaves them off unless you change its settings. Logs never have them, so that they show exactly what was printed.
 
 The code sample below the settings shows the result in your theme's colors.
 

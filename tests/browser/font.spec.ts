@@ -42,6 +42,9 @@ const PAGE = `
     <div class="cm-help-panel" data-other>Use <kbd data-other>Control + Shift + m</kbd></div></div>
   <div class="CodeMirror" data-code>const a</div>
   <textarea class="file-editor-textarea" data-code>const a</textarea>
+  <div class="CheckStep-header" data-other>Run tests</div>
+  <div class="js-checks-log-display-container text-mono"><div class="js-check-step-line CheckStep-line d-flex" id="log">
+    <a class="CheckStep-line-number text-mono" data-log>1</a><span class="CheckStep-line-content" data-log><span class="ansifg-g" data-log>a !== b</span></span></div></div>
   <div class="markdown-body">
     <p data-other>Run <code id="inline" data-inline>npm test</code> after
       <a class="commit-link"><tt data-other>2d91040</tt></a></p>
@@ -59,10 +62,10 @@ const PAGE = `
   <code data-other>Fix <a class="markdown-title"><code data-other>npm test</code></a> in a commit's title</code>`;
 
 /** The first font of every marked element, without repeats. */
-const fontsOf = async (page: Page, kind: "code" | "inline" | "other") => [...new Set(await firstFonts(page.locator(`[data-${kind}]`)))];
+const fontsOf = async (page: Page, kind: "code" | "log" | "inline" | "other") => [...new Set(await firstFonts(page.locator(`[data-${kind}]`)))];
 
-const ligatures = (page: Page) =>
-  page.locator("[data-code]").evaluateAll((elements) => [
+const ligatures = (page: Page, kind: "code" | "log" = "code") =>
+  page.locator(`[data-${kind}]`).evaluateAll((elements) => [
     ...new Set(elements.map((element) => getComputedStyle(element).fontVariantLigatures)),
   ]);
 
@@ -84,6 +87,7 @@ test.describe("on GitHub", () => {
     await expect.poll(() => fontsOf(page, "code")).toEqual([HACK]);
     expect(await fontsOf(page, "inline")).toEqual(["Courier New"]);
     expect(await fontsOf(page, "other")).toEqual(others);
+    expect(await fontsOf(page, "log")).toEqual([HACK]);
     expect(await ligatures(page)).toEqual(["none"]);
     for (const selector of [".react-file-line", ".diff-line-number code", ".markdown-body pre code"]) {
       expect(await drawnFont(page, selector), selector).toBe(HACK);
@@ -99,6 +103,8 @@ test.describe("on GitHub", () => {
     expect(await fontsOf(page, "code")).toEqual([HACK]);
     expect(await fontsOf(page, "other")).toEqual(others);
     expect(await ligatures(page)).toEqual(["normal"]);
+    expect(await fontsOf(page, "log")).toEqual([HACK]);
+    expect(await ligatures(page, "log")).toEqual(["none"]);
     expect(await drawnFont(page, "#inline")).toBe(HACK);
   });
 

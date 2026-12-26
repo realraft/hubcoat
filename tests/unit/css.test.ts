@@ -33,13 +33,15 @@ test("contains only validated colors and fixed text", async () => {
     expect(css).not.toMatch(/url|example|\/\*|@/);
     const declarations = withoutDefaults(css).split("\n").filter((line) => line.startsWith("  "));
     expect(declarations.length).toBeGreaterThan(150);
-    const fonts = declarations.splice(-3);
+    const fonts = declarations.splice(-6);
     const list = '"Hack Nerd Font Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
-    expect(fonts).toEqual([
+    const rule = [
       `  --fontStack-monospace: ${list} !important;`,
       `  font-family: ${list} !important;`,
       "  font-variant-ligatures: none !important;",
-    ]);
+    ];
+    // Once for code and once for logs.
+    expect(fonts).toEqual([...rule, ...rule]);
     for (const line of declarations) {
       const [, content] = /^  [\w-]+: (.+) !important;$/.exec(line) ?? [];
       expect(content, line).toMatch(value);
