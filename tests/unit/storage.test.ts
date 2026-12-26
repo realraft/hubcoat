@@ -166,6 +166,29 @@ describe("switching with the system", () => {
     expect(await choice(storage)).toEqual({ activeId: "night", lightId: null, darkId: "night", followSystem: false });
   });
 
+  test("a theme that comes back dark instead of light is no longer the light one", async () => {
+    const storage = fakeStorage();
+    await addImported(storage, [day, night]);
+    await setFollowSystem(storage, true, "light");
+    expect(await loadState(storage)).toMatchObject({ lightId: "day", darkId: "night" });
+    await addImported(storage, [{ ...night, id: "day" }]);
+    expect(await loadState(storage)).toMatchObject({ lightId: null, darkId: "night" });
+    expect(both(storage)).toMatchObject({ light: null, dark: { type: "dark" } });
+
+    // Without another one, it is used for its new mode.
+    await removeTheme(storage, "night");
+    await addImported(storage, [day]);
+    expect(await loadState(storage)).toMatchObject({ lightId: "day", darkId: null });
+  });
+
+  test("the theme in use stays in use when it comes back dark instead of light", async () => {
+    const storage = fakeStorage();
+    await addImported(storage, [day, night]);
+    const state = await addImported(storage, [{ ...night, id: "day" }]);
+    expect(state).toMatchObject({ activeId: "day", lightId: null, darkId: "day" });
+    expect(applied(storage)).toMatchObject({ type: "dark" });
+  });
+
   test("CSS for both modes from another version is rebuilt", async () => {
     const storage = fakeStorage();
     await addImported(storage, [day, night]);

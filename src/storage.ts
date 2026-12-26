@@ -93,14 +93,26 @@ export function appliedIn(system: ThemeType, saved: SavedApplied): Applied | nul
 /** Replaces themes and icon packs imported before. The first new one of each kind is used if none of that kind is. */
 export async function addImported(storage: StorageArea, themes: Theme[], packs: ImportedIconPack[] = []): Promise<State> {
   const icons = async () => Object.fromEntries(await Promise.all(packs.map(async ({ id, pack }) => [iconsKey(id), await compress(pack)])));
-  const change = (state: State): State => ({
-    ...state,
-    themes: withAdded(state.themes, themes),
-    ...(inUse(state) ? {} : firstOf(themes)),
-    iconPacks: withAdded(state.iconPacks, packs.map(listed)),
-    iconPackId: state.iconPackId ?? packs[0]?.id ?? null,
-  });
+  const change = (old: State): State => {
+    const state = withThemes(old, withAdded(old.themes, themes));
+    return {
+      ...state,
+      ...(inUse(state) ? {} : firstOf(themes)),
+      iconPacks: withAdded(state.iconPacks, packs.map(listed)),
+      iconPackId: state.iconPackId ?? packs[0]?.id ?? null,
+    };
+  };
   return update(storage, change, icons);
+}
+
+/** A theme can come back dark instead of light, or the other way around. Then it is no longer used for its old mode. */
+function withThemes(old: State, themes: Theme[]): State {
+  const ofType = (id: string | null, type: ThemeType) => (themes.some((theme) => theme.id === id && theme.type === type) ? id : null);
+  const state = { ...old, themes, lightId: ofType(old.lightId, "light"), darkId: ofType(old.darkId, "dark") };
+  const active = themes.find(({ id }) => id === old.activeId);
+  if (!active || active.id === state.lightId || active.id === state.darkId) return state;
+  // While the system decides, the other mode keeps its own theme.
+  return old.followSystem ? { ...state, activeId: null } : { ...state, ...chosen(active) };
 }
 
 const inUse = ({ activeId, lightId, darkId, followSystem }: State) => (followSystem ? lightId ?? darkId : activeId) !== null;
