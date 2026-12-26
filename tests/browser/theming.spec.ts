@@ -5,7 +5,7 @@ import type { Applied } from "../../src/storage";
 import { contrast } from "../../src/theme/color";
 import { expect, test } from "./extension";
 import {
-  appliedTheme, background, DRACULA_PAGE, fakeGitHub, GITHUB_DARK, GITHUB_LIGHT, LATTE_PAGE, rootStyle, setApplied,
+  appliedFont, appliedTheme, background, DRACULA_PAGE, fakeGitHub, firstFonts, GITHUB_DARK, GITHUB_LIGHT, HACK, LATTE_PAGE, rootStyle, setApplied,
 } from "./github";
 
 const latte = await appliedTheme("catppuccin", "Catppuccin Latte");
@@ -359,10 +359,27 @@ test("updates every open tab without a reload", async ({ context, popup }) => {
   for (const tab of tabs) expect(await tab.evaluate(() => "notReloaded" in window)).toBe(true);
 });
 
-test("does nothing outside github.com", async ({ context, popup }) => {
+test("works on Gist too, with the code font, and changes in open tabs", async ({ context, popup }) => {
+  await fakeGitHub(context, "light", { body: '<main><table><tr><td class="blob-code">code</td></tr></table></main>' });
+  await setApplied(popup, appliedFont({}, dracula));
+  const pages = await Promise.all(["https://github.com/owner/repo", "https://gist.github.com/owner/1", "https://gist.github.com/owner/1/revisions"].map(async (url) => {
+    const page = await context.newPage();
+    await page.goto(url);
+    return page;
+  }));
+  for (const page of pages) {
+    await expect.poll(async () => (await frames(page)).filter(({ visible }) => visible).length).toBeGreaterThan(5);
+    expect(new Set((await frames(page)).filter(({ visible }) => visible).map((frame) => frame.page))).toEqual(new Set(["#282a36"]));
+    expect(await firstFonts(page.locator(".blob-code"))).toEqual([HACK]);
+  }
+  await setApplied(popup, latte);
+  for (const page of pages) await expect.poll(() => background(page)).toBe(LATTE_PAGE);
+});
+
+test("does nothing outside GitHub and Gist", async ({ context, popup }) => {
   await fakeGitHub(context);
   await setApplied(popup, dracula);
-  for (const url of ["https://example.com/", "https://gist.github.com/"]) {
+  for (const url of ["https://example.com/", "https://docs.github.com/"]) {
     const page = await context.newPage();
     await page.goto(url);
     await page.waitForTimeout(300);
