@@ -32,4 +32,9 @@ async function buildFor(browser, target, folder) {
   console.log(`Built the extension for ${browser} in ${folder}/`);
 }
 
-await buildFor("chromium", "chrome123", "dist");
+await Promise.all([
+  buildFor("chromium", "chrome123", "dist"),
+  buildFor("firefox", "firefox140", "dist-firefox"),
+]);
+// Keeps the folder out of git.
+await writeFile(`${root}dist-firefox/.gitignore`, "*\n");
