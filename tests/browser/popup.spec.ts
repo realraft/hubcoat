@@ -6,7 +6,7 @@ import {
 
 const file = (popup: Page) => popup.locator("#file");
 const importButton = (popup: Page) => popup.getByRole("button", { name: "Import theme…" });
-const status = (popup: Page) => popup.getByRole("status");
+const status = (popup: Page) => popup.locator("#status");
 const json = (name: string, content: unknown) => ({
   name, mimeType: "application/json", buffer: Buffer.from(JSON.stringify(content)),
 });
@@ -331,26 +331,29 @@ test("can be used with only the keyboard", async ({ popup }) => {
   await press("Shift+Tab");
   await expect(popup.locator("#follow-system")).toBeFocused();
   await press("Shift+Tab");
-  expect(await focused()).toBe("Remove Dracula Theme Soft");
-  await press("Shift+Tab");
+  expect(await focused()).toBe("Dracula ThemeDark");
+  await press("ArrowDown");
   expect(await focused()).toBe("Dracula Theme SoftDark");
   await press("Enter");
   await expectInUse(theme(popup, "Soft"));
   await expect.poll(focused).toBe("Dracula Theme SoftDark");
 
-  await press("Tab");
+  await press("ArrowRight");
   expect(await focused()).toBe("Remove Dracula Theme Soft");
   await press("Enter");
   await expect(themes(popup)).toHaveCount(1);
-  await expect.poll(focused).toBe("Import theme…");
+  await expect.poll(focused).toBe("Remove Dracula Theme");
 
   // The setting is grayed out again, because no theme is chosen.
+  await press("Tab");
+  expect(await focused()).toBe("Import theme…");
   await press("Shift+Tab");
-  await press("Shift+Tab");
+  expect(await focused()).toBe("PrimerGitHub default");
+  await press("ArrowDown");
   expect(await focused()).toBe("Dracula ThemeDark");
   await press("Space");
   await expectInUse(theme(popup, "Dracula Theme"));
-  await press("Shift+Tab");
+  await press("ArrowUp");
   expect(await focused()).toBe("PrimerGitHub default");
   await press("Space");
   await expectInUse(githubColors(popup));

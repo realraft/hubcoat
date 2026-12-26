@@ -48,6 +48,7 @@ export function popupVariables(theme: Theme): Variables {
   // Not used for text, only for the edge of the row in use and for ticked boxes.
   correct("--fgColor-accent", on("--bgColor-default", "--bgColor-accent-muted"), MIN_MARK_CONTRAST);
   correct("--fgColor-danger", on("--bgColor-default"));
+  correct("--focus-outline-color", rows, MIN_MARK_CONTRAST);
   // Only for signs and icons.
   for (const name of ["--fgColor-success", "--fgColor-attention"]) correct(name, on("--bgColor-default"), MIN_MARK_CONTRAST);
   correct("--button-primary-fgColor-rest", on("--button-primary-bgColor-rest", "--button-primary-bgColor-hover"));
@@ -59,6 +60,7 @@ export function popupVariables(theme: Theme): Variables {
     // Names of the popup's own, because GitHub's menu bar only gives the usual variables other values.
     "--menuBar-bgColor": header,
     "--menuBar-fgColor": readable(headerText, [header, control]),
+    "--menuBar-focus-outline-color": readable(palette.focus, [header, control], MIN_MARK_CONTRAST),
     "--menuBar-fgColor-attention": readable(palette.yellow, [header], MIN_MARK_CONTRAST),
     "--menuBar-fgColor-danger": readable(palette.red, [header], MIN_MARK_CONTRAST),
   };

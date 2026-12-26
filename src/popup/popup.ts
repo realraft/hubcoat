@@ -37,6 +37,7 @@ const installedList = element("installed");
 const installedNote = element("installed-note");
 const message = element("message");
 const status = element("status");
+const announcement = element("announcement");
 
 let importing = false;
 let githubMode: GitHubMode = "auto";
@@ -49,6 +50,7 @@ let latestChange = 0;
 /** The fonts found so far, each with its row, while the page for adding one is open. */
 let found: { font: InstalledFont; row: HTMLElement }[] = [];
 let searching: AbortController | undefined;
+let countTimer: ReturnType<typeof setTimeout> | undefined;
 
 interface Message {
   text: string;
@@ -83,8 +85,20 @@ element("back").addEventListener("click", () => {
 message.addEventListener("animationend", ({ animationName }) => {
   if (animationName === "expire") showStatus([]);
 });
-searchInput.addEventListener("input", filterFonts);
-fixedWidthBox.addEventListener("change", filterFonts);
+for (const input of [searchInput, fixedWidthBox]) {
+  input.addEventListener("input", () => {
+    filterFonts();
+    announceCount();
+  });
+}
+for (const list of [themeList, iconPackList, fontList, installedList]) {
+  list.addEventListener("keydown", moveInList);
+  list.addEventListener("focusin", ({ target }) => setStop(list, target as HTMLElement));
+  // Coming back starts at the item in use again.
+  list.addEventListener("focusout", ({ relatedTarget }) => {
+    if (!list.contains(relatedTarget as Node | null)) setStop(list);
+  });
+}
 matchMedia(SYSTEM_IS_DARK).addEventListener("change", () => {
   if (!rendered) return;
   render(rendered);
@@ -122,6 +136,34 @@ function showImportButton(): void {
   importButton.disabled = importing;
   if (importing) importButton.textContent = "Importing…";
   else importButton.textContent = isSelected(iconsTab) ? "Import icons…" : "Import theme…";
+}
+
+/** Makes one button the only one in the list that Tab stops at: the item in use, or the first one. */
+function setStop(list: HTMLElement, stop = list.querySelector<HTMLElement>("[aria-current=true]") ?? list.querySelector<HTMLElement>("li:not([hidden]) .use")): void {
+  for (const button of list.querySelectorAll<HTMLElement>('[tabindex="0"]')) button.tabIndex = -1;
+  if (stop) stop.tabIndex = 0;
+}
+
+/** Up, Down, Home and End move between the items, and Right and Left between an item and its button for removing it. */
+function moveInList(event: KeyboardEvent): void {
+  if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+  const rows = [...(event.currentTarget as HTMLElement).querySelectorAll("li:not([hidden])")];
+  const row = (event.target as HTMLElement).closest("li")!;
+  const at = rows.indexOf(row);
+  const targets = new Map([
+    ["ArrowUp", rows[at - 1]?.querySelector(".use")],
+    ["ArrowDown", rows[at + 1]?.querySelector(".use")],
+    ["Home", rows[0]?.querySelector(".use")],
+    ["End", rows.at(-1)?.querySelector(".use")],
+    ["ArrowLeft", row.querySelector(".use")],
+    ["ArrowRight", row.querySelector(".remove")],
+  ]);
+  if (!targets.has(event.key)) return;
+  // Otherwise the list scrolls as well.
+  event.preventDefault();
+  const target = targets.get(event.key) as HTMLElement | null | undefined;
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView({ block: "nearest" });
 }
 
 /** Scrolls the item in use into view. */
@@ -193,6 +235,7 @@ function closePicker(): void {
   switchedBy = lastClick;
   searching?.abort();
   searching = undefined;
+  clearTimeout(countTimer);
   // Otherwise the list would be scrolled as far the next time.
   installedList.scrollTop = 0;
   picker.hidden = true;
@@ -207,14 +250,30 @@ function filterFonts(): void {
   const shown = new Set(fixedWidthBox.checked ? matches.filter(({ font }) => font.fixedWidth) : matches);
   for (const entry of found) entry.row.hidden = !shown.has(entry);
   installedList.hidden = shown.size === 0;
+  if (!installedList.contains(document.activeElement)) setStop(installedList);
   // While fonts are still being added, a match can follow.
-  if (shown.size > 0 || searching) installedNote.textContent = "";
-  else if (matches.length > 0) installedNote.textContent = "No fixed-width font has this name. Turn off the option above to see others.";
-  else installedNote.textContent = "No installed font has this name. Install the font on this computer first, then add it here.";
+  let help = "";
+  if (shown.size === 0 && !searching) {
+    help = matches.length > 0 ? "No fixed-width font has this name. Turn off the option above to see others."
+      : "No installed font has this name. Install the font on this computer first, then add it here.";
+  }
+  // Screen readers would read the same text again after every letter.
+  if (installedNote.textContent !== help) installedNote.textContent = help;
+}
+
+/** Says how many fonts there are to choose from, once no one is typing. That there are none is shown, and read from there. */
+function announceCount(): void {
+  clearTimeout(countTimer);
+  announcement.textContent = "";
+  countTimer = setTimeout(() => {
+    if (searching) return announceCount();
+    const count = installedList.querySelectorAll("li:not([hidden])").length;
+    if (count > 0) announcement.textContent = count === 1 ? "1 font found" : `${count} fonts found`;
+  }, 500);
 }
 
 function installedRow(name: string): HTMLElement {
-  const use = create("button", { type: "button", className: "use" });
+  const use = create("button", { type: "button", className: "use", tabIndex: -1 });
   use.append(fontName(name));
   use.addEventListener("click", async () => {
     closePicker();
@@ -241,6 +300,8 @@ async function importFrom(file: File): Promise<void> {
     showStatus(problems(result));
     showImported(themeList, themes);
     showImported(iconPackList, iconPacks);
+    const names = [...themes, ...iconPacks].map(({ name }) => name);
+    if (names.length > 0) announcement.textContent = `Imported ${names.join(", ")}`;
   } catch (error) {
     showStatus([{ text: errorText(error), problem: true }]);
   } finally {
@@ -309,6 +370,7 @@ function render(state: State): void {
   showIconOptions(iconPacks.find((pack) => pack.id === iconPackId), iconSettings, activeTheme?.type);
   showFontOptions(font);
   showSample(font, activeTheme);
+  for (const list of [themeList, iconPackList, fontList]) setStop(list);
   if (focusedId) document.getElementById(focusedId)?.focus();
 }
 
@@ -419,7 +481,7 @@ function themeRow(theme: Theme, index: number, selected: boolean, { sign, later 
     selected,
     later,
     select: () => activateTheme(storage, theme.id),
-    removal: { name: theme.name, remove: () => removeTheme(storage, theme.id), addButton: importButton },
+    removal: { name: theme.name, remove: () => removeTheme(storage, theme.id) },
   });
   item.dataset.item = theme.id;
   return item;
@@ -440,7 +502,7 @@ function fontRow(name: string, index: number, selected: boolean): HTMLElement {
     content: isInstalled(name) ? [fontName(name)] : [fontName(name), note("Not installed")],
     selected,
     select: () => setFont(storage, { family: name }),
-    removal: { name, remove: () => removeFont(storage, name), addButton: addFontButton },
+    removal: { name, remove: () => removeFont(storage, name) },
   });
 }
 
@@ -476,7 +538,7 @@ function iconPackRow(pack: ListedIconPack, index: number, selected: boolean, the
     content: [icons, itemName(name)],
     selected,
     select: () => chooseIconPack(storage, id),
-    removal: { name, remove: () => removeIconPack(storage, id), addButton: importButton },
+    removal: { name, remove: () => removeIconPack(storage, id) },
   });
   item.dataset.item = id;
   return item;
@@ -500,14 +562,12 @@ interface Row {
   removal?: {
     name: string;
     remove(): Promise<State>;
-    /** Gets the focus when the last row is removed. */
-    addButton: HTMLElement;
   };
 }
 
 /** One of the choices in a list, of which exactly one is in use. */
 function row({ id, content, selected, clickable, later, select, removal }: Row): HTMLElement {
-  const use = create("button", { type: "button", className: "use", id, ariaCurrent: String(selected) });
+  const use = create("button", { type: "button", className: "use", id, tabIndex: -1, ariaCurrent: String(selected) });
   use.append(...content);
   use.addEventListener("click", () => {
     if (use.ariaCurrent === "true" && !clickable) return;
@@ -521,8 +581,8 @@ function row({ id, content, selected, clickable, later, select, removal }: Row):
   return item;
 }
 
-function removeButton(rowId: string, { name, remove, addButton }: NonNullable<Row["removal"]>): HTMLElement {
-  const button = create("button", { type: "button", className: "icon-button remove", id: `remove-${rowId}`, title: "Remove" });
+function removeButton(rowId: string, { name, remove }: NonNullable<Row["removal"]>): HTMLElement {
+  const button = create("button", { type: "button", className: "icon-button remove", id: `remove-${rowId}`, tabIndex: -1, title: "Remove" });
   button.setAttribute("aria-label", `Remove ${name}`);
   button.append(cross());
   // Focus moves on to the next row, which would be removed as well.
@@ -530,9 +590,11 @@ function removeButton(rowId: string, { name, remove, addButton }: NonNullable<Ro
     if (event.repeat && event.key === "Enter") event.preventDefault();
   });
   button.addEventListener("click", async () => {
+    const list = button.closest("ul")!;
     if (!(await run(remove))) return;
-    // Focus moves to the row that took this one's place.
-    if (!document.getElementById(button.id)) addButton.focus();
+    announcement.textContent = `Removed ${name}`;
+    // Focus moves to the row that took this one's place, or else to the one before.
+    if (!document.getElementById(button.id)) [...list.querySelectorAll<HTMLElement>("li:last-child button")].at(-1)!.focus();
   });
   return button;
 }
@@ -600,6 +662,7 @@ function errorText(error: unknown): string {
 
 /** Shows a warning sign with the messages, for a few seconds or until the user does something else. */
 function showStatus(messages: Message[]): void {
+  announcement.textContent = "";
   document.getElementById("warning")?.remove();
   status.replaceChildren(...messages.map(({ text }) => create("p", { textContent: text })));
   if (messages.length === 0) return;

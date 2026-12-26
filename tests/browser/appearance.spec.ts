@@ -141,7 +141,7 @@ test("still opens and says so when the settings cannot be read", async ({ contex
   });
   const popup = await context.newPage();
   await openPopup(popup);
-  await expect(popup.getByRole("status")).toContainText("could not be read");
+  await expect(popup.locator("#status")).toContainText("could not be read");
   await expect(popup.getByRole("button", { name: "Import theme…" })).toBeEnabled();
 });
 

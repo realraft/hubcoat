@@ -9,7 +9,7 @@ You need [Node.js](https://nodejs.org) 22 or later. Run `npm ci` once, and `npx 
 | `npm run build` | Builds the extension in `dist` |
 | `npm run typecheck` | Checks types |
 | `npm test` | Runs the unit tests |
-| `npm run test:browser` | Builds the extension and tests it in Chromium |
+| `npm run test:browser` | Builds the extension and tests it in Chromium, including the rules for accessibility |
 | `npm run check:live` | Builds the extension and checks it on real GitHub pages |
 | `npm run screenshots` | Builds the extension and retakes the pictures in `docs/images` |
 

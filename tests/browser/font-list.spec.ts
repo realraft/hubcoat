@@ -107,7 +107,7 @@ test("adds, switches and removes fonts on an open GitHub page, and returns to Gi
   await popup.getByRole("button", { name: `Remove ${CASCADIA}` }).click();
   await expect.poll(code).toBe(before);
   await expect(fonts(popup)).toHaveCount(0);
-  await expect(addButton(popup)).toBeFocused();
+  await expect(githubFont(popup)).toBeFocused();
   await expectInUse(githubFont(popup));
 });
 
@@ -399,16 +399,16 @@ test("works with only the keyboard, and keeps the focus where the user is", asyn
   await expect(font(popup, CASCADIA)).toBeFocused();
   await expectInUse(font(popup, CASCADIA));
 
-  await press("Shift+Tab");
+  await press("ArrowUp");
   await press("Space");
   await expectInUse(githubFont(popup));
   await expect(githubFont(popup)).toBeFocused();
-  await press("Tab");
+  await press("ArrowDown");
   await press("Space");
   await expectInUse(font(popup, CASCADIA));
   await expect(font(popup, CASCADIA)).toBeFocused();
   await expect(inline(popup)).toBeEnabled();
-  await press("Tab");
+  await press("ArrowRight");
   await expect(popup.getByRole("button", { name: `Remove ${CASCADIA}` })).toBeFocused();
   await press("Tab");
   await press("Space");

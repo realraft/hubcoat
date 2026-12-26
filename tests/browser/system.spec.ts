@@ -120,8 +120,8 @@ test("opens in the colors for the current mode, without showing the others first
 
 test("can be used with only the keyboard, and says which theme is for which mode", async ({ popup }) => {
   await popup.getByRole("tab", { name: "Themes" }).focus();
-  // Past Primer and four themes with their buttons for removing.
-  for (let presses = 0; presses < 10; presses++) await popup.keyboard.press("Tab");
+  // Past the list.
+  for (let presses = 0; presses < 2; presses++) await popup.keyboard.press("Tab");
   await expect(setting(popup)).toBeFocused();
   await popup.keyboard.press("Space");
   await expect(markedFor(popup, "light")).toHaveText("Catppuccin Latte");
