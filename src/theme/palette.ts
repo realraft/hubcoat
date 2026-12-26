@@ -126,6 +126,7 @@ export function buildPalette({ colors: own, type }: Theme): Palette {
   const purple = on(page, "terminal.ansiMagenta") ?? status.purple;
   const yellow = on(page, "terminal.ansiYellow", "editorWarning.foreground") ?? status.yellow;
 
+  const selection = find("editor.selectionBackground");
   const added = diffColors(page, text, green, find("diffEditor.insertedLineBackground"), find("diffEditor.insertedTextBackground"));
   const removed = diffColors(page, text, red, find("diffEditor.removedLineBackground"), find("diffEditor.removedTextBackground"));
 
@@ -149,7 +150,7 @@ export function buildPalette({ colors: own, type }: Theme): Palette {
     link,
     focus,
     activeTab: line(header, "tab.activeBorderTop", "tab.activeBorder", "panelTitle.activeBorder") ?? focus,
-    selection: ["editor.selectionBackground"].map((id) => find(id)).find((color) => color && forText(flatten(color, page))) ?? withAlpha(link, 0.25),
+    selection: selection && forText(flatten(selection, page)) ? selection : withAlpha(link, 0.25),
     green,
     red,
     purple,

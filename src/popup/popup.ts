@@ -526,9 +526,8 @@ function githubIconsRow(selected: boolean): HTMLElement {
 
 /** The pack's pictures for the light or dark look that GitHub has. */
 function shownPreview({ preview, lightPreview }: ListedIconPack, themeType?: ThemeType): (string | null)[] {
-  const mode = themeType ?? githubMode;
-  const light = mode === "light" || (mode === "auto" && matchMedia("(prefers-color-scheme: light)").matches);
-  return (light && lightPreview) || preview;
+  const mode = themeType ?? (githubMode === "auto" ? systemMode() : githubMode);
+  return (mode === "light" && lightPreview) || preview;
 }
 
 function iconPackRow(pack: ListedIconPack, index: number, selected: boolean, themeType?: ThemeType): HTMLElement {

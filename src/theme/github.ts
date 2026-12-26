@@ -50,6 +50,9 @@ export const DEFAULT_BUTTON_SELECTORS = [
   ".date-input-native",
 ];
 
+/** For warnings, between attention and danger. */
+const severe = (p: Palette) => mix(p.yellow, p.red, 0.5);
+
 /** GitHub's variables for text that tells a status or a link. They keep the theme's color wherever it can be read. */
 function coloredText(p: Palette, backgrounds: string[]): Variables {
   const text = (color: string) => readable(color, backgrounds);
@@ -59,7 +62,7 @@ function coloredText(p: Palette, backgrounds: string[]): Variables {
     "--fgColor-danger": text(p.red),
     "--fgColor-done": text(p.purple),
     "--fgColor-attention": text(p.yellow),
-    "--fgColor-severe": text(mix(p.yellow, p.red, 0.5)),
+    "--fgColor-severe": text(severe(p)),
     "--fgColor-sponsors": text(p.purple),
   };
 }
@@ -117,8 +120,8 @@ export function pageVariables(p: Palette): Variables {
     "--bgColor-done-muted": tint(p.purple, colored["--fgColor-done"]),
     "--bgColor-attention-emphasis": fill(p.yellow),
     "--bgColor-attention-muted": tint(p.yellow, colored["--fgColor-attention"]),
-    "--bgColor-severe-emphasis": fill(mix(p.yellow, p.red, 0.5)),
-    "--bgColor-severe-muted": tint(mix(p.yellow, p.red, 0.5), colored["--fgColor-severe"]),
+    "--bgColor-severe-emphasis": fill(severe(p)),
+    "--bgColor-severe-muted": tint(severe(p), colored["--fgColor-severe"]),
     "--bgColor-sponsors-emphasis": fill(p.purple),
     "--bgColor-sponsors-muted": tint(p.purple, colored["--fgColor-sponsors"]),
 
@@ -142,8 +145,8 @@ export function pageVariables(p: Palette): Variables {
     "--borderColor-done-muted": mutedBorder(p.purple),
     "--borderColor-attention-emphasis": p.yellow,
     "--borderColor-attention-muted": mutedBorder(p.yellow),
-    "--borderColor-severe-emphasis": mix(p.yellow, p.red, 0.5),
-    "--borderColor-severe-muted": mutedBorder(mix(p.yellow, p.red, 0.5)),
+    "--borderColor-severe-emphasis": severe(p),
+    "--borderColor-severe-muted": mutedBorder(severe(p)),
     "--borderColor-sponsors-emphasis": p.purple,
     "--borderColor-sponsors-muted": mutedBorder(p.purple),
 
