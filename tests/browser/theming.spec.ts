@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 import { build } from "esbuild";
 import type { Applied } from "../../src/storage";
+import { contrast } from "../../src/theme/color";
 import { expect, test } from "./extension";
 import {
   appliedTheme, background, DRACULA_PAGE, fakeGitHub, GITHUB_DARK, GITHUB_LIGHT, LATTE_PAGE, rootStyle, setApplied,
@@ -304,6 +305,44 @@ for (const [mode, name] of [["light", "GitHub's own value"], ["dark", "a copy of
       .toBe(mode === "light" ? "#0000ff" : "#aceebb");
   });
 }
+
+test("logs use the theme's terminal colors, with readable text on colored backgrounds", async ({ context, popup }) => {
+  const names = ["b", "r", "g", "y", "bl", "m", "c", "w", "gr", "b-br", "r-br", "g-br", "y-br", "bl-br", "m-br", "c-br", "w-br"];
+  const variables = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white", "gray", "black-bright", "red-bright", "green-bright", "yellow-bright", "blue-bright", "magenta-bright", "cyan-bright", "white-bright"];
+  // GitHub's own rules.
+  const styles = names.map((name, index) => `.ansifg-${name} { color: var(--color-ansi-${variables[index]}) } .ansibg-${name} { background-color: var(--color-ansi-${variables[index]}) }`).join("\n");
+  await fakeGitHub(context, "dark", {
+    head: `<style>${styles}</style>`,
+    body: `<main>${names.map((name) => `<i class="ansifg-${name}">a</i><b class="ansibg-${name}">a</b>`).join("")}
+      <p class="ansifg-w ansibg-r">ERROR</p><p class="ansibg-g"><u class="ansifg-w">PASS</u></p></main>`,
+  });
+  await setApplied(popup, await appliedTheme("catppuccin", "Catppuccin Mocha"));
+  const page = await context.newPage();
+  await page.goto("https://github.com/owner/repo/actions/runs/1/job/2");
+  const colors = (selector: string) => page.locator(selector).evaluateAll((all) => all.map((element) => [getComputedStyle(element).color, getComputedStyle(element).backgroundColor]));
+  const [red, green, black] = ["rgb(243, 139, 168)", "rgb(166, 227, 161)", "rgb(0, 0, 0)"];
+
+  expect(await colors(".ansifg-r:not(p), .ansifg-g")).toEqual([[red, "rgba(0, 0, 0, 0)"], [green, "rgba(0, 0, 0, 0)"]]);
+  expect(await colors("p, u")).toEqual([[black, red], [black, green], [black, "rgba(0, 0, 0, 0)"]]);
+  const hex = (color: string) => `#${color.match(/\d+/g)!.map((value) => Number(value).toString(16).padStart(2, "0")).join("")}`;
+  const expectReadable = (text: string, back: string) => expect(contrast(hex(text), hex(back)), `${text} on ${back}`).toBeGreaterThanOrEqual(4.5);
+  const [text, backgrounds] = [await colors("i"), await colors("b")];
+  expect([text.length, backgrounds.length]).toEqual([17, 17]);
+  expect(new Set(backgrounds.map(([, back]) => back)).size).toBeGreaterThan(10);
+  for (const [color] of text) expectReadable(color!, await background(page));
+  for (const [color, back] of backgrounds) expectReadable(color!, back!);
+
+  // As in GitHub's theme for red-green color blindness, green is blue and red is orange. The other colors stay.
+  await page.evaluate(() => document.documentElement.setAttribute("data-dark-theme", "dark_colorblind"));
+  expect(await colors(".ansifg-g")).toEqual([["rgb(116, 168, 252)", "rgba(0, 0, 0, 0)"]]);
+  expect(await colors("b.ansibg-r, b.ansibg-g")).toEqual([[black, "rgb(250, 179, 135)"], [black, "rgb(116, 168, 252)"]]);
+  expect(await colors("i:not(.ansifg-g, .ansifg-r, .ansifg-g-br, .ansifg-r-br)")).toEqual(text.filter((_, index) => !/^[rg](-br)?$/.test(names[index]!)));
+
+  await page.evaluate(() => document.documentElement.setAttribute("data-dark-theme", "dark"));
+  await setApplied(popup, null);
+  await expect.poll(() => background(page)).toBe(GITHUB_DARK);
+  expect(await colors("b.ansibg-r")).toEqual([[expect.any(String), "rgba(0, 0, 0, 0)"]]);
+});
 
 test("updates every open tab without a reload", async ({ context, popup }) => {
   await fakeGitHub(context);

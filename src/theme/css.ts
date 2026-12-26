@@ -1,6 +1,7 @@
 import { GITHUB_MODE } from "../content/modes";
 import { type FontSettings, isFontName, NO_FONT } from "./font";
-import { COLOR_BLIND_THEMES, colorBlindSideBar, colorBlindVariables } from "./color-blind";
+import { readableOn } from "./color";
+import { COLOR_BLIND_THEMES, colorBlindLogColors, colorBlindSideBar, colorBlindVariables } from "./color-blind";
 import { defaultVariables } from "./defaults";
 import {
   CODE_SELECTORS,
@@ -12,6 +13,10 @@ import {
   INLINE_CODE_SELECTORS,
   INPUT_SELECTORS,
   inputVariables,
+  LOG_TEXT_ON_COLOR,
+  type LogColor,
+  logColors,
+  logVariables,
   pageVariables,
   SIDE_BAR_SELECTORS,
   sideBarVariables,
@@ -22,7 +27,7 @@ import { buildPalette } from "./palette";
 import type { Theme } from "./types";
 
 /** Increase this when the generated CSS changes, so that saved CSS is rebuilt. */
-export const CSS_VERSION = 15;
+export const CSS_VERSION = 16;
 
 /** Builds the stylesheet for GitHub. It is empty without a theme and a font. */
 export function buildCss(theme: Theme | null, font: FontSettings = NO_FONT): string {
@@ -46,6 +51,7 @@ function fontRules({ family, inline, ligatures }: FontSettings): string[] {
 function themeRules(theme: Theme): string[] {
   const palette = buildPalette(theme);
   const syntax = syntaxStyles(theme.tokenRules, palette);
+  const usualLogColors = logColors(theme, palette);
 
   return [
     // Weaker than GitHub's own rules, so these only count where GitHub has not loaded its values.
@@ -56,11 +62,16 @@ function themeRules(theme: Theme): string[] {
       ...linkedVariables(theme.type),
       ...pageVariables(palette),
       ...syntax.variables,
+      ...logVariables(usualLogColors, palette),
     }),
+    ...logBackgrounds(usualLogColors),
+    rule(inPage([LOG_TEXT_ON_COLOR]), { color: "inherit" }),
     ...COLOR_BLIND_THEMES.flatMap((name) => {
       const chosen = onGitHubTheme(name);
+      const replaced = colorBlindLogColors(theme, palette, name);
       return [
-        rule([chosen, `${chosen} [data-color-mode]`], colorBlindVariables(theme, palette, name)),
+        rule([chosen, `${chosen} [data-color-mode]`], { ...colorBlindVariables(theme, palette, name), ...logVariables(replaced, palette) }),
+        ...logBackgrounds(replaced, chosen),
         rule(SIDE_BAR_SELECTORS.map((selector) => `${chosen} ${selector}`), colorBlindSideBar(theme, palette, name)),
       ];
     }),
@@ -82,6 +93,11 @@ function themeRules(theme: Theme): string[] {
     rule(inPage(DEFAULT_BUTTON_SELECTORS), buttonVariables(palette)),
     ...syntax.fontRules.map(({ selectors, declarations }) => rule(selectors, declarations)),
   ];
+}
+
+/** Programs choose text and background without knowing the theme, so the text is black or white, whichever can be read. */
+function logBackgrounds(colors: LogColor[], page = ":root"): string[] {
+  return colors.map(({ background, color }) => rule([`${page} ${background}`], { "background-color": color, color: readableOn(color) }));
 }
 
 /** Matches when the theme that GitHub would show has this in its name. */
