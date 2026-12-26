@@ -205,16 +205,21 @@ test("can be used with only the keyboard, and every control has a name", async (
   await expect(importButton(popup)).toBeFocused();
   // Past the two settings, which are only reached while a pack is in use.
   for (let stop = 0; stop < 3; stop++) await press("Shift+Tab");
+  await expect(pack(popup, "Catppuccin Mocha")).toBeFocused();
+  await press("ArrowRight");
   await press("Enter");
   await expect(packs(popup)).toHaveCount(3);
-  await expect(importButton(popup)).toBeFocused();
+  // It was the last one, so the one before gets the focus.
+  await expect(popup.getByRole("button", { name: "Remove Catppuccin Macchiato" })).toBeFocused();
   // The pack in use is gone, so the settings are grayed out and skipped.
+  await press("Tab");
+  await expect(importButton(popup)).toBeFocused();
   await press("Shift+Tab");
-  await press("Shift+Tab");
+  await expect(githubIcons(popup)).toBeFocused();
+  await press("End");
   await press("Space");
   await expectInUse(pack(popup, "Catppuccin Macchiato"));
   await expect(pack(popup, "Catppuccin Macchiato")).toBeFocused();
-  await press("Tab");
   await press("Tab");
   await expect(inChanges(popup)).toBeFocused();
   await press("Tab");

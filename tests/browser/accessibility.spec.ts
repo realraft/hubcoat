@@ -1,0 +1,130 @@
+import type { Page } from "@playwright/test";
+import { expect, test } from "./extension";
+import { expectInUse, fixtureFile, theme, themes } from "./github";
+
+const FONTS = ["Arial", "Consolas", "Courier New", "Georgia"];
+
+/** Imports five themes and five icon packs, and pretends that these fonts are installed, the second and third with a fixed width. */
+async function fill(popup: Page): Promise<void> {
+  for (const name of ["catppuccin", "catppuccin-icons"] as const) await popup.locator("#file").setInputFiles(fixtureFile(name));
+  await expect(popup.locator("#icon-packs li")).toHaveCount(5);
+  await popup.evaluate(async (names) => {
+    const { state } = await chrome.storage.local.get<{ state: { fonts: string[] } }>("state");
+    await chrome.storage.local.set({ state: { ...state, fonts: names } });
+    chrome.fontSettings.getFontList = async () => names.map((fontId) => ({ fontId, displayName: fontId }));
+  }, FONTS);
+}
+
+const LISTS = [["Themes", "themes"], ["File icons", "icon-packs"], ["Code fonts", "fonts"]] as const;
+
+for (const [tab, id] of LISTS) {
+  test(`${tab}: the list is one stop, and the arrow keys move in it without choosing`, async ({ popup }) => {
+    await fill(popup);
+    await popup.reload();
+    await popup.getByRole("tab", { name: tab }).click();
+    const list = popup.locator(`#${id}`);
+    const items = list.locator(".use");
+    await items.nth(2).click();
+    await expectInUse(items.nth(2));
+    await popup.getByRole("tab", { name: tab }).focus();
+    const saved = () => popup.evaluate(() => chrome.storage.local.get());
+    const before = await saved();
+    const inUse = list.locator("[aria-current=true]");
+    const press = async (key: string, index: number) => {
+      await popup.keyboard.press(key);
+      await expect(items.nth(index)).toBeFocused();
+      await expect(items.nth(index)).toBeInViewport({ ratio: 1 });
+    };
+
+    await press("Tab", 2);
+    await press("Home", 0);
+    await press("ArrowUp", 0);
+    await press("ArrowDown", 1);
+    await press("End", 4);
+    await press("ArrowDown", 4);
+    await press("ArrowUp", 3);
+    const remove = list.locator("li").nth(3).locator(".remove");
+    for (const key of ["ArrowRight", "ArrowRight"]) {
+      await popup.keyboard.press(key);
+      await expect(remove).toBeFocused();
+    }
+    await press("ArrowLeft", 3);
+    await press("ArrowLeft", 3);
+    await popup.keyboard.press("ArrowRight");
+    await press("ArrowDown", 4);
+    // The browser goes back or forward with these.
+    await popup.keyboard.press("Alt+ArrowUp");
+    await expect(items.nth(4)).toBeFocused();
+
+    // The next stops are outside the list, and coming back starts at the item in use.
+    await popup.keyboard.press("Tab");
+    expect(await list.evaluate((element) => element.contains(document.activeElement))).toBe(false);
+    await popup.keyboard.press("Shift+Tab");
+    await expect(inUse).toBeFocused();
+    await popup.keyboard.press("End");
+    await popup.keyboard.press("Shift+Tab");
+    await expect(popup.getByRole("tab", { name: tab })).toBeFocused();
+    await popup.keyboard.press("Tab");
+    await expect(inUse).toBeFocused();
+    expect(await saved()).toEqual(before);
+
+    // Every item can still be reached by Tab only once after a change.
+    await popup.keyboard.press("End");
+    await popup.keyboard.press("Enter");
+    await expectInUse(items.nth(4));
+    await expect(items.nth(4)).toBeFocused();
+    await expect(list.locator('[tabindex="0"]')).toHaveCount(1);
+  });
+}
+
+test("the list of installed fonts is one stop, and skips the fonts that a search hides", async ({ popup }) => {
+  await popup.evaluate((names) => {
+    chrome.fontSettings.getFontList = async () => names.map((fontId) => ({ fontId, displayName: fontId }));
+  }, Array.from({ length: 12 }, (_, index) => `${index % 2 ? "Odd" : "Even"} ${index}`));
+  // Made-up fonts are not really installed, so they are drawn by one that is.
+  await popup.evaluate(async () => {
+    for (let index = 0; index < 12; index++) {
+      const font = new FontFace(`${index % 2 ? "Odd" : "Even"} ${index}`, "local(Arial), local('Liberation Sans'), local('DejaVu Sans')");
+      document.fonts.add(await font.load());
+    }
+  });
+  await popup.getByRole("tab", { name: "Code fonts" }).click();
+  await popup.getByRole("button", { name: "Add font…" }).click();
+  await popup.getByRole("checkbox", { name: "Only show fixed-width fonts" }).uncheck();
+  const shown = popup.locator("#installed button:visible");
+  await expect(shown).toHaveCount(12);
+  await popup.getByRole("searchbox").fill("odd");
+  await expect(shown).toHaveCount(6);
+  await popup.keyboard.press("Tab");
+  await popup.keyboard.press("Tab");
+  for (const [key, index] of [["", 0], ["ArrowDown", 1], ["End", 5], ["ArrowRight", 5], ["ArrowUp", 4], ["Home", 0]] as const) {
+    if (key) await popup.keyboard.press(key);
+    await expect(shown.nth(index)).toBeFocused();
+    await expect(shown.nth(index)).toBeInViewport({ ratio: 1 });
+  }
+  await popup.keyboard.press("Shift+Tab");
+  await expect(popup.getByRole("checkbox", { name: "Only show fixed-width fonts" })).toBeFocused();
+});
+
+test("the focus stays in the list when an item is removed, or a change cannot be saved", async ({ popup }) => {
+  await popup.locator("#file").setInputFiles(fixtureFile("catppuccin"));
+  await expect(themes(popup)).toHaveCount(4);
+  const remove = (name: string) => popup.getByRole("button", { name: `Remove Catppuccin ${name}` });
+  await remove("Latte").focus();
+  await popup.keyboard.press("Enter");
+  await expect(remove("Macchiato")).toBeFocused();
+  await popup.keyboard.press("End");
+  await popup.keyboard.press("ArrowRight");
+  await popup.keyboard.press("Enter");
+  await expect(themes(popup)).toHaveCount(2);
+  await expect(remove("Macchiato")).toBeFocused();
+
+  await popup.evaluate(() => { chrome.storage.local.set = () => Promise.reject(new Error("Quota exceeded")); });
+  await popup.keyboard.press("Enter");
+  await expect(popup.locator("#status")).toContainText("could not be saved");
+  await expect(remove("Macchiato")).toBeFocused();
+  await popup.keyboard.press("ArrowUp");
+  await popup.keyboard.press("Enter");
+  await expect(popup.locator("#status")).toContainText("could not be saved");
+  await expect(theme(popup, "Catppuccin Frappé")).toBeFocused();
+});
