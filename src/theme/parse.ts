@@ -9,6 +9,8 @@ export interface ThemeFile {
   include?: string;
   colors: Record<string, string>;
   tokenRules: TokenRule[];
+  /** It says which files have which icons, and has no colors. */
+  isIconTheme: boolean;
   skipped: number;
   notes: string[];
 }
@@ -28,7 +30,9 @@ export function parseThemeFile(text: string): ThemeFile {
   const json = parseJson(text);
   if (!isObject(json)) throw new ImportError("The file is not a color theme.");
 
-  const file: ThemeFile = { colors: {}, tokenRules: [], skipped: 0, notes: [] };
+  const file: ThemeFile = {
+    colors: {}, tokenRules: [], isIconTheme: isObject(json.iconDefinitions), skipped: 0, notes: [],
+  };
   file.name = nonEmptyString(json.name);
   file.type = toThemeType(json.type);
   file.include = nonEmptyString(json.include);

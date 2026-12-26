@@ -29,21 +29,21 @@ const FRAME_RECORDER = `
     if (frames_.length < 60) requestAnimationFrame(record);
   })();`;
 
-export async function fakeGitHub(context: BrowserContext, mode = "light", { head = "", bodyClass = "" } = {}): Promise<void> {
+export async function fakeGitHub(context: BrowserContext, mode = "light", { head = "", bodyClass = "", body = "<main>Code</main>" } = {}): Promise<void> {
   await context.route(/^https:\/\/([\w-]+\.)?(github\.com|example\.com)\//, (route) =>
     route.fulfill({
       contentType: "text/html",
       body: `<!doctype html>
         <html data-color-mode="${mode}" data-light-theme="light" data-dark-theme="dark">
         <head><title>GitHub</title><style>${STYLES}</style><script>${FRAME_RECORDER}</script>${head}</head>
-        <body class="${bodyClass}"><main>Code</main>
+        <body class="${bodyClass}">${body}
         <section data-color-mode="dark" data-light-theme="light" data-dark-theme="dark">Dark section</section>
         </body></html>`,
     }),
   );
 }
 
-export function fixtureFile(name: "catppuccin" | "dracula") {
+export function fixtureFile(name: "catppuccin" | "dracula" | "catppuccin-icons" | "material-icons") {
   const path = new URL(`../fixtures/${name}.vsix`, import.meta.url);
   return { name: `${name}.vsix`, mimeType: "application/octet-stream", buffer: readFileSync(path) };
 }

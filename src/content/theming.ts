@@ -6,14 +6,11 @@ export interface AppliedSource {
   onChange(listener: (applied: Applied | null | undefined) => void): void;
 }
 
-/** The longest the page may stay hidden while the theme is being read. */
-const MAX_HIDDEN_MS = 150;
-
 /**
- * Shows the active theme and code font on the page, from before it is first painted until it is closed.
- * Returns a function that tells GitHub's own color mode, also while a theme overrides it.
+ * Shows the active theme and code font on the page until it is closed. They are ready when they have been read and are shown.
+ * The other result tells GitHub's own color mode, also while a theme overrides it.
  */
-export function startTheming(root: HTMLElement, source: AppliedSource): () => string | null {
+export function startTheming(root: HTMLElement, source: AppliedSource): { ready: Promise<void>; githubMode(): string | null } {
   const style = document.createElement("style");
   let applied: Applied | null | undefined;
   let githubMode: string | null = null;
@@ -59,27 +56,18 @@ export function startTheming(root: HTMLElement, source: AppliedSource): () => st
     else root.setAttribute(COLOR_MODE, githubMode);
   }
 
-  const cover = document.createElement("style");
-  cover.textContent = ":root { visibility: hidden !important; }";
-  root.append(cover);
-  const timer = setTimeout(() => cover.remove(), MAX_HIDDEN_MS);
-
   let changed = false;
   source.onChange((next) => {
     changed = true;
     apply(next);
   });
-  source
+  const ready = source
     .read()
     .then((saved) => {
       // A change that arrived while reading is newer than what was read.
       if (!changed) apply(saved);
     })
-    .catch((error: unknown) => console.error("hubcoat could not read the active theme.", error))
-    .finally(() => {
-      clearTimeout(timer);
-      cover.remove();
-    });
+    .catch((error: unknown) => console.error("hubcoat could not read the active theme.", error));
 
-  return () => (applied?.type ? githubMode : root.getAttribute(COLOR_MODE));
+  return { ready, githubMode: () => (applied?.type ? githubMode : root.getAttribute(COLOR_MODE)) };
 }

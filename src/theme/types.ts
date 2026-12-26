@@ -1,3 +1,5 @@
+import type { IconPack } from "../file-icons/pack";
+
 export type ThemeType = "light" | "dark";
 
 export interface TokenRule {
@@ -25,8 +27,18 @@ export interface ImportedTheme {
   notes: string[];
 }
 
+export interface ImportedIconPack {
+  /** Stays the same when the same pack is imported again. */
+  id: string;
+  name: string;
+  pack: IconPack;
+  /** How many icons could not be used. */
+  leftOut: number;
+}
+
 export interface ImportResult {
   imported: ImportedTheme[];
+  iconPacks: ImportedIconPack[];
   failed: { name: string; reason: string }[];
 }
 

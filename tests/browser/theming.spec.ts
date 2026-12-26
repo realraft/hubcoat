@@ -256,8 +256,10 @@ test.describe("when the theme cannot be read normally", () => {
   async function pageScript(read: string): Promise<string> {
     const { outputFiles } = await build({
       stdin: {
-        contents: `import { startTheming } from "./src/content/theming";
-          const start = () => startTheming(document.documentElement, { read: () => ${read}, onChange() {} });
+        contents: `import { hideUntil } from "./src/content/cover";
+          import { startTheming } from "./src/content/theming";
+          const root = () => document.documentElement;
+          const start = () => hideUntil(root(), startTheming(root(), { read: () => ${read}, onChange() {} }).ready);
           // Unlike a real content script, this one can run before the root element exists.
           if (document.documentElement) start();
           else new MutationObserver((_, observer) => { observer.disconnect(); start(); }).observe(document, { childList: true });`,

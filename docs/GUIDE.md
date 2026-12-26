@@ -1,30 +1,31 @@
 # Guide
 
-- [Get a theme file](#get-a-theme-file)
+- [Get a theme or icon pack](#get-a-theme-or-icon-pack)
 - [Use a theme](#use-a-theme)
+- [Use file icons](#use-file-icons)
 - [Use your code font](#use-your-code-font)
 - [What to expect](#what-to-expect)
 - [What hubcoat stores](#what-hubcoat-stores)
 - [Update hubcoat](#update-hubcoat)
 - [Use it on a computer without Node.js](#use-it-on-a-computer-without-nodejs)
 
-## Get a theme file
+## Get a theme or icon pack
 
-You need the theme's `.vsix` package. A `.json` color theme file works too.
+You need its `.vsix` package. For a color theme, a `.json` file works too.
 
 ### From VS Code
 
-This works for every theme in the Visual Studio Marketplace. The Marketplace website itself no longer offers the download.
+This works for everything in the Visual Studio Marketplace. The Marketplace website itself no longer offers the download.
 
-1. In VS Code, open the **Extensions** view (`Ctrl+Shift+X`) and search for the theme.
+1. In VS Code, open the **Extensions** view (`Ctrl+Shift+X`) and search for the theme or icon pack.
 2. Right-click it in the results and choose **Download VSIX**. You do not have to install it.
 3. Choose a folder to save it in.
 
 Microsoft describes this under [Common questions](https://code.visualstudio.com/docs/configure/extensions/extension-marketplace#_common-questions) in its guide to extensions.
 
-### From the theme's GitHub repository
+### From its GitHub repository
 
-Many themes attach the package to their releases. Look under **Assets** for a file that ends in `.vsix`, for example at [Catppuccin](https://github.com/catppuccin/vscode/releases) or [Dracula](https://github.com/dracula/visual-studio-code/releases).
+Many projects attach the package to their releases. Look under **Assets** for a file that ends in `.vsix`, for example at [Catppuccin](https://github.com/catppuccin/vscode/releases) or [Dracula](https://github.com/dracula/visual-studio-code/releases).
 
 ## Use a theme
 
@@ -47,6 +48,23 @@ Each theme's preview is like a tiny GitHub page. The menu bar is on top. Below i
 
 The popup uses the theme's colors too, and only strengthens text that would be hard to read.
 
+## Use file icons
+
+The **File icons** tab replaces GitHub's file and folder icons with those of an icon pack, with or without a theme. VS Code calls these packs file icon themes. The icons appear in file lists, in the file tree and in the file search.
+
+1. Choose **Import icons…** and select the pack's `.vsix` file. If no pack is in use yet, the first one in the file is applied right away.
+2. Click a pack in the list to use it. Open GitHub tabs change immediately.
+
+Each pack's preview shows its icons for a folder, a JavaScript file, a JSON file and a Markdown file.
+
+**To go back to GitHub's icons,** click **Octicons** at the top of the list. That is the name of GitHub's own icons.
+
+**To remove or update a pack,** do the same as for a theme.
+
+Some packages contain both color themes and icons. You can import them from any tab, and get everything that is in them.
+
+Packs that draw their icons with a font do not work, because GitHub does not allow it. Among them are Seti, which is VS Code's default, and File Icons. The popup tells you when you import one.
+
 ## Use your code font
 
 The **Code fonts** tab changes the font of code on GitHub, with or without a theme: files, blame, diffs, code blocks and the code editor. Everything else keeps GitHub's fonts.
@@ -54,6 +72,8 @@ The **Code fonts** tab changes the font of code on GitHub, with or without a the
 1. Choose **Add font…**. The page that opens lists the fixed-width fonts installed on your computer, each in its own font.
 2. Search for a font, or turn off **Only show fixed-width fonts** to see the others too. A font made for text instead of code makes columns uneven.
 3. Click the font. It joins your list and is used right away.
+
+<img src="images/popup-add-font.png" width="300" alt="The page for adding a font, with a list of installed fonts">
 
 Two settings are available while one of your fonts is in use:
 
@@ -73,6 +93,9 @@ Only installed fonts can be used, so a font has to be installed on every compute
 - **GitHub's themes for color blindness still count.** If you have chosen one in GitHub's appearance settings, the theme's blue stands for green, and its orange for red where red is hard to see.
 - **Issue labels keep their own colors,** because each repository chooses them.
 - **Strongly colored borders are toned down,** because GitHub draws many more borders than VS Code.
+- **Some icons stay GitHub's.** On the pages of pull requests and commits, the file tree's icons show whether a file was added, changed or deleted. Submodules and links to other files keep theirs too.
+- **A few file icons can differ from VS Code.** There, other extensions can add languages, and your settings can change which file belongs to which language.
+- **Use one extension for icons.** If another one also changes GitHub's file icons, turn one of them off.
 - **Unusable values are skipped.** The popup shows a warning sign when a theme contains some. Point at it to read more.
 - **Only `github.com` is themed,** and only its signed-in pages are fully covered. `gist.github.com` and GitHub Enterprise addresses are not.
 
@@ -80,8 +103,8 @@ Only installed fonts can be used, so a font has to be installed on every compute
 
 All of this stays in your browser:
 
-- the themes you import and the names of the fonts you add
-- which theme, font and font settings are in use
+- the themes and icon packs you import, and the names of the fonts you add
+- which theme, icon pack, font and font settings are in use
 - whether your GitHub is light or dark, so that the popup can match it
 
 It asks the browser for the names of your installed fonts only to list them when you add one.

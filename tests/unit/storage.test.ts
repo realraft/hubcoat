@@ -1,10 +1,12 @@
 import { expect, test } from "vitest";
 import {
-  activateTheme, addFont, addThemes, loadGitHubMode, loadState, rebuildCss, removeFont, removeTheme, saveGitHubMode,
-  setFont, type StorageArea,
+  activateTheme, addFont, addImported, chooseIconPack, iconsKey, loadGitHubMode, loadIconPack, loadState, rebuildCss, removeFont,
+  removeIconPack, removeTheme, saveGitHubMode, setFont, type StorageArea,
 } from "../../src/storage";
+import type { IconNames } from "../../src/file-icons/pack";
+import { importFile } from "../../src/theme/import";
 import { CSS_VERSION } from "../../src/theme/css";
-import { makeTheme } from "./helpers";
+import { fixture, makeTheme } from "./helpers";
 
 const theme = (id: string, background = "#ffffff") => ({ ...makeTheme({ "editor.background": background }), id, name: id });
 
@@ -17,6 +19,9 @@ function fakeStorage(data: Record<string, unknown> = {}) {
       if (storage.fail) throw new Error("Quota exceeded");
       storage.data = { ...storage.data, ...structuredClone(items) };
     },
+    remove: async (key: string) => {
+      delete storage.data[key];
+    },
   };
   return storage as typeof storage & StorageArea;
 }
@@ -27,12 +32,13 @@ const applied = (storage: { data: Record<string, unknown> }) =>
 test("starts empty", async () => {
   expect(await loadState(fakeStorage())).toEqual({
     themes: [], activeId: null, fonts: [], font: { family: "", inline: false, ligatures: false },
+    iconPacks: [], iconPackId: null,
   });
 });
 
 test("the first theme of the first import becomes active", async () => {
   const storage = fakeStorage();
-  await addThemes(storage, [theme("a", "#aaaaaa"), theme("b")]);
+  await addImported(storage, [theme("a", "#aaaaaa"), theme("b")]);
   expect(await loadState(storage)).toMatchObject({ activeId: "a" });
   expect(applied(storage)).toMatchObject({ type: "light", version: CSS_VERSION });
   expect(applied(storage)!.css).toContain("--bgColor-default: #aaaaaa");
@@ -40,23 +46,23 @@ test("the first theme of the first import becomes active", async () => {
 
 test("later imports do not change the active theme", async () => {
   const storage = fakeStorage();
-  await addThemes(storage, [theme("a")]);
-  await addThemes(storage, [theme("b")]);
+  await addImported(storage, [theme("a")]);
+  await addImported(storage, [theme("b")]);
   expect((await loadState(storage)).activeId).toBe("a");
 });
 
 test("an import while no theme is active turns its first theme on", async () => {
   const storage = fakeStorage();
-  await addThemes(storage, [theme("a")]);
+  await addImported(storage, [theme("a")]);
   await activateTheme(storage, null);
-  await addThemes(storage, [theme("b"), theme("c")]);
+  await addImported(storage, [theme("b"), theme("c")]);
   expect((await loadState(storage)).activeId).toBe("b");
 });
 
 test("importing a theme again updates it in place", async () => {
   const storage = fakeStorage();
-  await addThemes(storage, [theme("a"), theme("b")]);
-  await addThemes(storage, [theme("a", "#123456")]);
+  await addImported(storage, [theme("a"), theme("b")]);
+  await addImported(storage, [theme("a", "#123456")]);
   const state = await loadState(storage);
   expect(state.themes.map(({ id }) => id)).toEqual(["a", "b"]);
   expect(state.activeId).toBe("a");
@@ -65,7 +71,7 @@ test("importing a theme again updates it in place", async () => {
 
 test("choosing GitHub's own colors keeps the themes", async () => {
   const storage = fakeStorage();
-  await addThemes(storage, [theme("a"), theme("b")]);
+  await addImported(storage, [theme("a"), theme("b")]);
   await activateTheme(storage, "b");
   await activateTheme(storage, null);
   expect(applied(storage)).toBeNull();
@@ -76,7 +82,7 @@ test("choosing GitHub's own colors keeps the themes", async () => {
 
 test("removing the active theme stops theming, removing another does not", async () => {
   const storage = fakeStorage();
-  await addThemes(storage, [theme("a"), theme("b"), theme("c")]);
+  await addImported(storage, [theme("a"), theme("b"), theme("c")]);
   await removeTheme(storage, "b");
   expect(await loadState(storage)).toMatchObject({ activeId: "a", themes: [{ id: "a" }, { id: "c" }] });
   await removeTheme(storage, "a");
@@ -86,16 +92,16 @@ test("removing the active theme stops theming, removing another does not", async
 
 test("a failed save leaves everything as it was", async () => {
   const storage = fakeStorage();
-  await addThemes(storage, [theme("a")]);
+  await addImported(storage, [theme("a")]);
   const before = structuredClone(storage.data);
   storage.fail = true;
-  await expect(addThemes(storage, [theme("b")])).rejects.toThrow("Quota exceeded");
+  await expect(addImported(storage, [theme("b")])).rejects.toThrow("Quota exceeded");
   expect(storage.data).toEqual(before);
 });
 
 test("CSS from another version is rebuilt, current CSS is left alone", async () => {
   const storage = fakeStorage();
-  await addThemes(storage, [theme("a")]);
+  await addImported(storage, [theme("a")]);
   const current = applied(storage)!;
   storage.data.applied = { ...current, css: "current" };
   await rebuildCss(storage);
@@ -107,7 +113,7 @@ test("CSS from another version is rebuilt, current CSS is left alone", async () 
 
 test("changes made at the same time are all kept", async () => {
   const storage = fakeStorage();
-  await Promise.all([setFont(storage, { inline: true }), addThemes(storage, [theme("a")]), addThemes(storage, [theme("b")])]);
+  await Promise.all([setFont(storage, { inline: true }), addImported(storage, [theme("a")]), addImported(storage, [theme("b")])]);
   const state = await loadState(storage);
   expect(state.font.inline).toBe(true);
   expect(state.themes.map(({ id }) => id)).toEqual(["a", "b"]);
@@ -136,9 +142,9 @@ test("font settings survive every change to the themes", async () => {
   const font = { family: "Hack", inline: true, ligatures: true };
   await setFont(storage, font);
   const changes = [
-    () => addThemes(storage, [theme("a"), theme("b")]),
+    () => addImported(storage, [theme("a"), theme("b")]),
     () => activateTheme(storage, "b"),
-    () => addThemes(storage, [theme("b", "#123456")]),
+    () => addImported(storage, [theme("b", "#123456")]),
     () => removeTheme(storage, "a"),
     () => activateTheme(storage, null),
   ];
@@ -216,4 +222,93 @@ test("GitHub's mode is saved only when it is known and has changed", async () =>
   await saveGitHubMode(storage, "dark");
   expect(await loadGitHubMode(storage)).toBe("dark");
   expect(await loadState(storage)).toMatchObject({ themes: [], fonts: [] });
+});
+
+const NONE: IconNames = { fileNames: {}, fileExtensions: {}, languages: {}, folderNames: {}, openFolderNames: {} };
+const iconPack = (id: string, picture = `<svg>${id}</svg>`) => ({
+  id, name: id, leftOut: 0, pack: { pictures: [picture, "<svg>js</svg>"], names: { ...NONE, folder: 0, fileExtensions: { js: 1 } } },
+});
+
+test("the first icon pack is used, and its icons are saved apart from the list", async () => {
+  const storage = fakeStorage();
+  expect(await loadIconPack(storage)).toBeNull();
+  const state = await addImported(storage, [], [iconPack("a"), iconPack("b")]);
+  expect(state).toMatchObject({ iconPackId: "a", activeId: null });
+  expect(state.iconPacks).toEqual([
+    { id: "a", name: "a", preview: ["<svg>a</svg>", "<svg>js</svg>", null, null] },
+    { id: "b", name: "b", preview: ["<svg>b</svg>", "<svg>js</svg>", null, null] },
+  ]);
+  expect(await loadIconPack(storage)).toEqual(iconPack("a").pack);
+  await chooseIconPack(storage, "b");
+  expect(await loadIconPack(storage)).toEqual(iconPack("b").pack);
+  await chooseIconPack(storage, null);
+  expect(await loadIconPack(storage)).toBeNull();
+  // Neither a theme nor a font.
+  expect(applied(storage)).toBeNull();
+});
+
+test("importing an icon pack again updates it in place, and a pack in use stays in use", async () => {
+  const storage = fakeStorage();
+  await addImported(storage, [], [iconPack("a"), iconPack("b")]);
+  await chooseIconPack(storage, "b");
+  const state = await addImported(storage, [theme("t")], [iconPack("a"), iconPack("b", "<svg>new</svg>"), iconPack("c")]);
+  expect(state).toMatchObject({ iconPackId: "b", activeId: "t", iconPacks: [{ id: "a" }, { id: "b" }, { id: "c" }] });
+  expect(state.iconPacks[1]!.preview[0]).toBe("<svg>new</svg>");
+  expect((await loadIconPack(storage))!.pictures[0]).toBe("<svg>new</svg>");
+});
+
+test("a removed icon pack leaves nothing behind", async () => {
+  const storage = fakeStorage();
+  await addImported(storage, [], [iconPack("a"), iconPack("b")]);
+  expect(await removeIconPack(storage, "b")).toMatchObject({ iconPackId: "a", iconPacks: [{ id: "a" }] });
+  expect(storage.data).not.toHaveProperty(iconsKey("b"));
+  expect(await removeIconPack(storage, "a")).toMatchObject({ iconPackId: null, iconPacks: [] });
+  expect(storage.data).not.toHaveProperty(iconsKey("a"));
+  expect(await loadIconPack(storage)).toBeNull();
+});
+
+test("an icon pack that cannot be saved leaves everything as it was", async () => {
+  const storage = fakeStorage();
+  await addImported(storage, [theme("a")], [iconPack("a")]);
+  const before = structuredClone(storage.data);
+  storage.fail = true;
+  await expect(addImported(storage, [theme("b")], [iconPack("b")])).rejects.toThrow("Quota exceeded");
+  expect(storage.data).toEqual(before);
+});
+
+test("icon packs and themes do not affect each other", async () => {
+  const storage = fakeStorage();
+  await addImported(storage, [theme("a"), theme("b")], [iconPack("a")]);
+  await activateTheme(storage, "b");
+  await removeTheme(storage, "b");
+  await setFont(storage, { family: "Hack" });
+  expect(await loadState(storage)).toMatchObject({ activeId: null, iconPackId: "a" });
+  expect(await removeIconPack(storage, "a")).toMatchObject({ themes: [{ id: "a" }], font: { family: "Hack" } });
+});
+
+test("a library saved before icon packs existed still loads", async () => {
+  const storage = fakeStorage({ state: { themes: [theme("a")], activeId: "a", fonts: ["Hack"], font: { family: "Hack", inline: true, ligatures: false } } });
+  expect(await loadState(storage)).toMatchObject({ activeId: "a", fonts: ["Hack"], iconPacks: [], iconPackId: null });
+  expect(await loadIconPack(storage)).toBeNull();
+  expect(await addImported(storage, [], [iconPack("a")])).toMatchObject({ activeId: "a", iconPackId: "a", font: { inline: true } });
+});
+
+test("icons that are missing or damaged are an error, and not an empty pack", async () => {
+  const storage = fakeStorage();
+  await addImported(storage, [], [iconPack("a")]);
+  storage.data[iconsKey("a")] = "bm90IGljb25z";
+  await expect(loadIconPack(storage)).rejects.toThrow();
+  delete storage.data[iconsKey("a")];
+  await expect(loadIconPack(storage)).rejects.toThrow(/missing/);
+});
+
+test("the real packs take little space, and have all pictures of their previews", async () => {
+  for (const [name, limit] of [["catppuccin-icons", 600_000], ["material-icons", 450_000]] as const) {
+    const storage = fakeStorage();
+    const { iconPacks } = await importFile(fixture(name));
+    const state = await addImported(storage, [], iconPacks);
+    expect(JSON.stringify(storage.data).length).toBeLessThan(limit);
+    for (const { preview } of state.iconPacks) expect(new Set(preview.map((picture) => picture ?? "none")).size).toBe(4);
+    expect(await loadIconPack(storage)).toEqual(iconPacks[0]!.pack);
+  }
 });

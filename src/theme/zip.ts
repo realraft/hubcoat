@@ -13,6 +13,9 @@ const LOCAL_HEADER = 0x04034b50;
 const STORED = 0;
 const DEFLATED = 8;
 
+/** Large enough for most files, and small enough that a file that unpacks to far too much is noticed early. */
+const PART_BYTES = 0x10000;
+
 /**
  * Reads single files from a zip archive. Decompression is done by the browser, off the main
  * thread, and stops as soon as a file exceeds the size limit, whatever size the archive claims.
@@ -37,30 +40,41 @@ export class ZipReader {
   }
 
   async readText(path: string, maxBytes: number): Promise<string> {
+    const decoder = new TextDecoder();
+    let text = "";
+    for await (const chunk of this.read(path, maxBytes)) text += decoder.decode(chunk, { stream: true });
+    return text + decoder.decode();
+  }
+
+  async readBytes(path: string, maxBytes: number): Promise<Uint8Array> {
+    const chunks: Uint8Array<ArrayBuffer>[] = [];
+    for await (const chunk of this.read(path, maxBytes)) chunks.push(chunk);
+    return new Uint8Array(await new Blob(chunks).arrayBuffer());
+  }
+
+  private async *read(path: string, maxBytes: number): AsyncGenerator<Uint8Array<ArrayBuffer>> {
     const entry = this.entries.get(path.toLowerCase());
     if (!entry) throw new ImportError(`${path} is missing from the package.`);
     const tooLarge = () =>
       new ImportError(`${path} is larger than ${maxBytes / 1024 / 1024} MB when unpacked.`);
     if (entry.size > maxBytes) throw tooLarge();
 
-    let stream = new Blob([this.compressedBytes(entry)]).stream();
+    let stream = streamOf(this.compressedBytes(entry));
     if (entry.method === DEFLATED) {
       stream = stream.pipeThrough(new DecompressionStream("deflate-raw"));
     } else if (entry.method !== STORED) {
       throw new ImportError(`${path} uses a compression method that is not supported.`);
     }
 
-    const decoder = new TextDecoder();
     const reader = stream.getReader();
-    let text = "";
     let length = 0;
     try {
       for (;;) {
         const { done, value } = await reader.read();
-        if (done) return text + decoder.decode();
+        if (done) return;
         length += value.byteLength;
         if (length > maxBytes) throw tooLarge();
-        text += decoder.decode(value, { stream: true });
+        yield value;
       }
     } catch (error) {
       void reader.cancel().catch(() => {});
@@ -104,4 +118,15 @@ export class ZipReader {
 
 function damaged(): ImportError {
   return new ImportError("This file is not a valid .vsix package, or it is damaged.");
+}
+
+/** Much faster than the stream of a `Blob`, which matters for packages with thousands of small files. */
+function streamOf(bytes: Uint8Array<ArrayBuffer>): ReadableStream<Uint8Array<ArrayBuffer>> {
+  let start = 0;
+  return new ReadableStream({
+    pull(controller) {
+      if (start < bytes.length) controller.enqueue(bytes.subarray(start, (start += PART_BYTES)));
+      else controller.close();
+    },
+  });
 }

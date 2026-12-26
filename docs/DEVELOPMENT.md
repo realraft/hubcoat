@@ -22,6 +22,7 @@ To run the browser tests in Edge instead, set the environment variable `HUBCOAT_
 - GitHub has removed a variable that hubcoat sets
 - GitHub has a fixed color that hubcoat misses
 - the code font is not used where it should be
+- a file or folder does not get its icon, or an icon that should stay GitHub's changes
 - the popup no longer has GitHub's colors and text font
 
 It also lists colors that are not from the theme, which can be intended.
@@ -42,19 +43,20 @@ Look at the pictures before you commit them. `docs/images/banner.png` is not a s
 
 GitHub Actions runs two workflows, with results in the repository's **Actions** tab:
 
-- **Checks** runs the type check, unit tests and browser tests on every push.
+- **Checks** runs the type check, unit tests and browser tests on every push. If a browser test fails, the run keeps the page's contents at that moment for 7 days, under **Artifacts**.
 - **Live check** runs `check:live` every Monday, or when you choose **Run workflow** on its page. Each run keeps its screenshots for 14 days, under **Artifacts**. If the check fails, GitHub notifies whoever last edited its schedule.
 
 In a public repository, GitHub turns the schedule off after 60 days without activity. To turn it back on, open **Live check** in the Actions tab and choose **Enable workflow**.
 
 ## Test files
 
-The tests use the themes and fonts in `tests/fixtures` without installing them. Their licenses are next to the files.
+The tests use the themes, icon packs and fonts in `tests/fixtures` without installing them. Their licenses are next to the files.
 
 | Files | License |
 |---|---|
 | Catppuccin and Dracula themes | MIT |
+| Catppuccin Icons and Material Icon Theme | MIT |
 | Hack Nerd Font Mono | MIT and Bitstream Vera |
 | Cascadia Code, which has ligatures | SIL Open Font License |
 
-Do not add proprietary themes to the repository.
+Do not add proprietary themes or icons to the repository.
