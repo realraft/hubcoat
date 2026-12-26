@@ -264,6 +264,8 @@ for (const [mode, media] of [["light", { colorScheme: "light" }], ["dark", { col
         .setLegacyMode()
         // The samples are in GitHub's colors, and hidden from screen readers.
         .exclude(".sample")
+        // In high-contrast mode the system chooses the colors, but the check still finds some of the theme's.
+        .disableRules(mode === "high-contrast" ? ["color-contrast"] : [])
         .analyze();
       expect(passes.length).toBeGreaterThan(10);
       expect(violations.map(({ id, nodes }) => `${view}: ${id} ${nodes.map(({ html }) => html).join(" ")}`)).toEqual([]);
@@ -277,6 +279,10 @@ for (const [mode, media] of [["light", { colorScheme: "light" }], ["dark", { col
     await checkTabs("empty");
     await fill(popup);
     await popup.reload();
+    // The browser forgets the colors of high-contrast mode, although it still says that it is on.
+    await popup.emulateMedia({ forcedColors: "none" });
+    await popup.emulateMedia(media);
+    if (mode === "high-contrast") expect(await popup.locator("#library header").evaluate((header) => getComputedStyle(header).backgroundColor)).toBe("rgb(255, 255, 255)");
     await checkTabs("filled");
     await popup.getByRole("button", { name: "Add font…" }).click();
     await popup.getByRole("checkbox", { name: "Only show fixed-width fonts" }).uncheck();

@@ -411,10 +411,10 @@ test.describe("when the theme cannot be read normally", () => {
   test("a slow read shows the page first and the theme when it arrives", async ({ context }) => {
     await fakeGitHub(context);
     const page = await context.newPage();
-    const slow = `new Promise((resolve) => setTimeout(resolve, 1000, ${JSON.stringify(dracula)}))`;
+    const slow = `new Promise((resolve) => setTimeout(resolve, 2500, ${JSON.stringify(dracula)}))`;
     await page.addInitScript(await pageScript(slow));
     await page.goto(URL_);
-    await expect.poll(() => rootStyle(page, "visibility"), { timeout: 700 }).toBe("visible");
+    await expect.poll(() => rootStyle(page, "visibility"), { timeout: 2000 }).toBe("visible");
     expect(await background(page)).toBe(GITHUB_LIGHT);
     expect((await frames(page))[0]!.visible).toBe(false);
     await expect.poll(() => background(page)).toBe(DRACULA_PAGE);

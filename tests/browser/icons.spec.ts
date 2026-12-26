@@ -259,7 +259,7 @@ test("another pack, and a new version of the one in use, reach open pages", asyn
 
   await popup.getByRole("button", { name: "Remove Catppuccin Mocha" }).click();
   await expect.poll(pictures).toEqual(["none", "none"]);
-  for (const name of ["Frappé", "Latte", "Macchiato"]) await popup.getByRole("button", { name: `Remove Catppuccin ${name}` }).click();
+  for (const name of ["Frappé", "Latte", "Macchiato"]) await popup.getByRole("button", { name: `Remove Catppuccin ${name}` }).press("Enter");
   await importIcons(popup);
   await expect.poll(() => shown(page)).toEqual({ "README.md": "file", src: "src" });
   await importIcons(popup, { ...PACK, file: "dts" });
