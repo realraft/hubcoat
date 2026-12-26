@@ -333,15 +333,19 @@ function showFontOptions({ family, inline, ligatures }: FontSettings): void {
   // Nothing is known about a font that is not installed here.
   const noLigatures = family !== "" && isInstalled(family) && !hasLigatures(family);
   inlineBox.checked = inline;
+  // Shows what the setting does.
+  element("inline-code").style.fontFamily = codeFonts(inline ? family : "");
   inlineBox.disabled = family === "";
   ligaturesBox.checked = ligatures;
   ligaturesBox.disabled = family === "" || noLigatures;
   element("no-ligatures").hidden = !noLigatures;
 }
 
+const codeFonts = (family: string) => (family ? `"${family}", ${GITHUB_CODE_FONTS}` : GITHUB_CODE_FONTS);
+
 /** Draws the sample code as GitHub's pages draw code with these settings. */
 function showSample({ family, ligatures }: FontSettings, theme: Theme | undefined): void {
-  sample.style.fontFamily = family ? `"${family}", ${GITHUB_CODE_FONTS}` : GITHUB_CODE_FONTS;
+  sample.style.fontFamily = codeFonts(family);
   sample.style.fontVariantLigatures = family && !ligatures ? "none" : "";
   const styles = theme ? tokenStyles(theme) : [];
   for (const token of sample.querySelectorAll("span")) {

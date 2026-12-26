@@ -11,7 +11,7 @@ const EVIL = `Evil"; } body { display: none } <b>`;
 const githubFont = (popup: Page) => popup.locator("#github-font");
 const fonts = (popup: Page) => popup.locator("#fonts .use:not(#github-font)");
 const font = (popup: Page, name: string) => fonts(popup).filter({ hasText: name });
-const inline = (popup: Page) => popup.getByRole("checkbox", { name: "Use for inline code" });
+const inline = (popup: Page) => popup.getByRole("checkbox", { name: "Use for code within sentences" });
 const ligatures = (popup: Page) => popup.getByRole("checkbox", { name: "Ligatures" });
 const noLigatures = (popup: Page) => popup.getByText("Not in this font");
 const installedNote = (popup: Page) => popup.getByRole("region", { name: "Add a code font" }).getByRole("status");
@@ -74,8 +74,12 @@ test("adds, switches and removes fonts on an open GitHub page, and returns to Gi
   await expect.poll(code).toBe(HACK);
   await expect(popup.getByText(/Add a font for code on GitHub/)).toBeHidden();
   await expect(inline(popup)).not.toBeChecked();
+  // The word in the setting's name shows what it does.
+  const example = async () => (await firstFonts(popup.locator("#inline-code")))[0]!;
+  expect(await example()).toBe("ui-monospace");
   await inline(popup).check();
   await expect.poll(inlineCode).toBe(HACK);
+  expect(await example()).toBe(HACK);
 
   await add(popup, CASCADIA);
   await expect.poll(code).toBe(CASCADIA);
@@ -95,6 +99,7 @@ test("adds, switches and removes fonts on an open GitHub page, and returns to Gi
   await expect(fonts(popup)).toHaveCount(2);
   await expect(inline(popup)).toBeDisabled();
   await expect(inline(popup)).toBeChecked();
+  expect(await example()).toBe("ui-monospace");
 
   await font(popup, CASCADIA).click();
   await expect.poll(inlineCode).toBe(CASCADIA);

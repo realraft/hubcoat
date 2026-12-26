@@ -6,6 +6,7 @@ import type { Theme, ThemeType } from "../theme/types";
 /** The variables of GitHub's that the popup is drawn with. popup.css has GitHub's own values for them, and for the menu bar. */
 export const POPUP_VARIABLES = [
   "--bgColor-default",
+  "--bgColor-neutral-muted",
   "--bgColor-accent-muted",
   "--bgColor-danger-muted",
   "--fgColor-default",
@@ -43,7 +44,7 @@ export function popupVariables(theme: Theme): Variables {
     all[name] = readable(flatten(all[name]!, palette.page), backgrounds, minimum);
   };
   const rows = on("--bgColor-default", "--bgColor-accent-muted", "--control-transparent-bgColor-hover");
-  correct("--fgColor-default", rows);
+  correct("--fgColor-default", [...rows, ...on("--bgColor-neutral-muted")]);
   correct("--fgColor-muted", rows);
   // Not used for text, only for the edge of the row in use and for ticked boxes.
   correct("--fgColor-accent", on("--bgColor-default", "--bgColor-accent-muted"), MIN_MARK_CONTRAST);
