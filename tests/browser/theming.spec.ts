@@ -180,15 +180,20 @@ test("counters and muted text on a button are as readable as the button's other 
   await page.goto(URL_);
   await page.evaluate(() => {
     document.body.innerHTML = `
-      <style>.color-fg-muted { color: var(--fgColor-muted); } b { color: var(--fgColor-default); } button { --control-fgColor-rest: rgb(1, 2, 3); }</style>
+      <style>.color-fg-muted { color: var(--fgColor-muted); } b { color: var(--fgColor-default); } button { color: var(--button-default-fgColor-rest); }</style>
       <button id="new" class="prc-Button-ButtonBase-9n-Xk" data-variant="default"><span class="color-fg-muted">Period:</span><b>85k</b></button>
       <button id="old" class="Button--secondary Button"><span class="color-fg-muted">Sort by:</span></button>
+      <button id="plain" class="Button--invisible Button">Oldest</button>
+      <div class="AppHeader"><button id="header" class="Button--secondary Button"><span class="color-fg-muted">New</span></button></div>
       <p class="color-fg-muted">Opened yesterday</p>`;
   });
   const color = (selector: string) => page.locator(selector).evaluate((element) => getComputedStyle(element).color);
-  await expect.poll(() => color("#new span")).toBe("rgb(1, 2, 3)");
-  expect(await color("#new b")).toBe("rgb(1, 2, 3)");
-  expect(await color("#old span")).toBe("rgb(1, 2, 3)");
+  // Latte's text is hard to read on its color for buttons, so it is a bit darker there.
+  const TEXT = "rgb(76, 79, 105)", ON_BUTTONS = "rgb(61, 63, 84)";
+  await expect.poll(() => color("#new span")).toBe(ON_BUTTONS);
+  for (const selector of ["#new", "#new b", "#old", "#old span"]) expect(await color(selector)).toBe(ON_BUTTONS);
+  // Without a background, or in the menu bar's color.
+  for (const selector of ["#plain", "#header", "#header span"]) expect(await color(selector)).toBe(TEXT);
   expect(await color("p")).toBe("rgb(101, 103, 126)");
 });
 
@@ -199,13 +204,7 @@ test("a light theme colors the buttons of a dark GitHub, which does not load its
   const page = await context.newPage();
   await page.goto(URL_);
   await page.evaluate(() => { document.body.innerHTML = "<button>Fork</button>"; });
-  const colors = await page.locator("button").evaluate((button) => {
-    const probe = document.body.appendChild(document.createElement("div"));
-    probe.style.background = "var(--control-bgColor-rest)";
-    return [getComputedStyle(button).backgroundColor, getComputedStyle(probe).backgroundColor];
-  });
-  expect(colors[0]).toBe(colors[1]);
-  expect(colors[0]).not.toBe("rgb(246, 248, 250)");
+  await expect.poll(() => background(page, "button")).toBe("rgb(172, 176, 190)");
 });
 
 test("follows GitHub's themes for color blindness, in the mode that GitHub would use", async ({ context, popup }) => {
@@ -213,9 +212,11 @@ test("follows GitHub's themes for color blindness, in the mode that GitHub would
   await setApplied(popup, latte);
   const page = await context.newPage();
   await page.goto(URL_);
-  const green = () => page.evaluate(() => [document.documentElement, document.querySelector("section")!].map((element) => getComputedStyle(element).getPropertyValue("--fgColor-success")));
+  // The file tree has colors of its own.
+  await page.evaluate(() => document.body.append(document.createElement("file-tree")));
+  const green = () => page.evaluate(() => [document.documentElement, document.querySelector("section")!, document.querySelector("file-tree")!].map((element) => getComputedStyle(element).getPropertyValue("--fgColor-success")));
   const set = (attribute: string, value: string) => page.evaluate(([name, value]) => document.documentElement.setAttribute(name!, value!), [attribute, value]);
-  const [usual, blue] = [["#307820", "#307820"], ["#1b5cdc", "#1b5cdc"]];
+  const [usual, blue] = [["#307820", "#307820", "#307820"], ["#1b5cdc", "#1b5cdc", "#1b5cdc"]];
   await expect.poll(green).toEqual(usual);
   await set("data-dark-theme", "dark_colorblind_high_contrast");
   expect(await green()).toEqual(blue);

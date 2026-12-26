@@ -57,7 +57,8 @@ async function compareVariables(page: Page, css: string) {
   const definitions = sheets.flatMap((text) => [...text.matchAll(/(--[\w-]+):([^;}]*)/g)]);
   const defined = new Set(definitions.map((match) => match[1]));
   const covered = new Set([...css.matchAll(/^ {2}(--[\w-]+):/gm)].map((match) => match[1]!));
-  const used = new Set([...css.matchAll(/^ {2}(--[\w-]+): .* !important;$/gm)].map((match) => match[1]!));
+  // All but hubcoat's own.
+  const used = new Set([...css.matchAll(/^ {2}(--(?!hubcoat-)[\w-]+): .* !important;$/gm)].map((match) => match[1]!));
   const fixed = definitions
     // Fully transparent colors suit every theme.
     .filter(([, , value]) => /^#([\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i.test(value!) && !/^#([\da-f]{3}0|[\da-f]{6}00)$/i.test(value!))

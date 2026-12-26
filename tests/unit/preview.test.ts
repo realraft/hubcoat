@@ -37,5 +37,5 @@ test("uses the theme's own colors, with green third and red last in every theme"
 test("is complete for a theme with only two colors", () => {
   const theme = makeTheme({ "editor.background": "#fdf6e3", "editor.foreground": "#586e75" });
   expectSameAsOnGitHub(theme);
-  expect(previewColors(theme)).toEqual({ menuBar: "#f7f1df", page: "#fdf6e3", dots: ["#586e75", "#006ab1", "#107c10", "#cd3131"] });
+  expect(previewColors(theme)).toEqual({ menuBar: "#f7f1df", page: "#fdf6e3", dots: ["#586e75", "#006ab1", "#107c10", "#d24646"] });
 });

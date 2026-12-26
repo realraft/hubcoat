@@ -1,15 +1,17 @@
 import { GITHUB_MODE } from "../content/modes";
 import { type FontSettings, isFontName, NO_FONT } from "./font";
-import { COLOR_BLIND_THEMES, colorBlindVariables } from "./color-blind";
+import { COLOR_BLIND_THEMES, colorBlindSideBar, colorBlindVariables } from "./color-blind";
 import { defaultVariables } from "./defaults";
 import {
   CODE_SELECTORS,
   DEFAULT_BUTTON_SELECTORS,
+  buttonVariables,
   HEADER_SELECTORS,
   GITHUB_CODE_FONTS,
   headerVariables,
   INLINE_CODE_SELECTORS,
   INPUT_SELECTORS,
+  inputVariables,
   pageVariables,
   SIDE_BAR_SELECTORS,
   sideBarVariables,
@@ -55,9 +57,12 @@ function themeRules(theme: Theme): string[] {
       ...pageVariables(palette),
       ...syntax.variables,
     }),
-    ...COLOR_BLIND_THEMES.map((name) => {
+    ...COLOR_BLIND_THEMES.flatMap((name) => {
       const chosen = onGitHubTheme(name);
-      return rule([chosen, `${chosen} [data-color-mode]`], colorBlindVariables(theme, palette, name));
+      return [
+        rule([chosen, `${chosen} [data-color-mode]`], colorBlindVariables(theme, palette, name)),
+        rule(SIDE_BAR_SELECTORS.map((selector) => `${chosen} ${selector}`), colorBlindSideBar(theme, palette, name)),
+      ];
     }),
     rule(inPage(HEADER_SELECTORS), {
       ...headerVariables(palette),
@@ -70,17 +75,11 @@ function themeRules(theme: Theme): string[] {
       color: palette.sideText,
     }),
     rule(inPage(INPUT_SELECTORS), {
+      ...inputVariables(palette),
       "background-color": palette.input,
-      // Set through GitHub's variables, so its borders for invalid and focused inputs still show.
-      "--borderColor-default": palette.inputBorder,
-      "--control-borderColor-rest": palette.inputBorder,
       color: palette.inputText,
     }),
-    // The page's text is meant for its background, and can be hard to read on a button. Counters use it.
-    rule(inPage(DEFAULT_BUTTON_SELECTORS), {
-      "--fgColor-default": "var(--control-fgColor-rest)",
-      "--fgColor-muted": "var(--control-fgColor-rest)",
-    }),
+    rule(inPage(DEFAULT_BUTTON_SELECTORS), buttonVariables(palette)),
     ...syntax.fontRules.map(({ selectors, declarations }) => rule(selectors, declarations)),
   ];
 }

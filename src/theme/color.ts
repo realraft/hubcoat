@@ -88,6 +88,11 @@ export function readableOn(background: string): string {
 
 export const MIN_TEXT_CONTRAST = 4.5;
 
+/** The contrast that text needs on a background next to the page. Text that is faint on the page itself needs less. */
+export function enough(text: string, page: string, share = 0.85): number {
+  return Math.min(MIN_TEXT_CONTRAST, contrast(text, page) * share);
+}
+
 /** Moves the color towards the target, black or white by default, only as far as needed to read it on all the backgrounds. */
 export function readable(color: string, backgrounds: string[], minimum = MIN_TEXT_CONTRAST, target = readableOn(backgrounds[0]!)): string {
   for (let step = 0; step < 20; step++) {

@@ -53,16 +53,16 @@
   --button-danger-borderColor-rest: var(--control-borderColor-rest) !important;
   --button-danger-iconColor-disabled: var(--button-danger-fgColor-disabled) !important;
   --button-danger-iconColor-rest: var(--button-danger-fgColor-rest) !important;
-  --button-default-bgColor-active: var(--control-bgColor-active) !important;
+  --button-default-bgColor-active: #696c83 !important;
   --button-default-bgColor-disabled: var(--control-bgColor-disabled) !important;
-  --button-default-bgColor-hover: var(--control-bgColor-hover) !important;
-  --button-default-bgColor-rest: var(--control-bgColor-rest) !important;
+  --button-default-bgColor-hover: #61657a !important;
+  --button-default-bgColor-rest: #585b70 !important;
   --button-default-bgColor-selected: var(--control-bgColor-active) !important;
   --button-default-borderColor-disabled: var(--control-borderColor-disabled) !important;
   --button-default-borderColor-hover: var(--button-default-borderColor-rest) !important;
   --button-default-borderColor-rest: var(--control-borderColor-rest) !important;
   --button-default-fgColor-disabled: var(--control-fgColor-disabled) !important;
-  --button-default-fgColor-rest: var(--control-fgColor-rest) !important;
+  --button-default-fgColor-rest: #cdd6f4 !important;
   --button-invisible-bgColor-disabled: #00000000 !important;
   --button-invisible-bgColor-rest: var(--control-transparent-bgColor-rest) !important;
   --button-invisible-borderColor-disabled: #00000000 !important;
@@ -245,7 +245,7 @@
   --topicTag-borderColor: #00000000 !important;
   --underlineNav-iconColor-rest: var(--fgColor-muted) !important;
   --button-default-borderColor-active: var(--button-default-borderColor-rest) !important;
-  --button-outline-bgColor-hover: var(--control-bgColor-hover) !important;
+  --button-outline-bgColor-hover: #89b4fa !important;
   --card-bgColor: var(--bgColor-muted) !important;
   --dashboard-bgColor: var(--bgColor-inset) !important;
   --page-header-bgColor: var(--bgColor-default) !important;
@@ -260,6 +260,13 @@
   --control-transparent-bgColor-hover: #cdd6f414 !important;
   --control-transparent-bgColor-active: #cdd6f424 !important;
   --control-transparent-bgColor-selected: #cdd6f41f !important;
+  --fgColor-accent: #89b4fa !important;
+  --fgColor-success: #a6e3a1 !important;
+  --fgColor-danger: #f38ba8 !important;
+  --fgColor-done: #f5c2e7 !important;
+  --fgColor-attention: #f9e2af !important;
+  --fgColor-severe: #f6b6ab !important;
+  --fgColor-sponsors: #f5c2e7 !important;
   --bgColor-muted: #181825 !important;
   --bgColor-inset: #1e1e2e !important;
   --bgColor-disabled: #2c2c3e !important;
@@ -284,13 +291,6 @@
   --fgColor-neutral: #aab1cc !important;
   --fgColor-onEmphasis: #000000 !important;
   --fgColor-onInverse: #1e1e2e !important;
-  --fgColor-accent: #89b4fa !important;
-  --fgColor-success: #a6e3a1 !important;
-  --fgColor-danger: #f38ba8 !important;
-  --fgColor-done: #f5c2e7 !important;
-  --fgColor-attention: #f9e2af !important;
-  --fgColor-severe: #f6b6ab !important;
-  --fgColor-sponsors: #f5c2e7 !important;
   --borderColor-emphasis: #878ca5 !important;
   --borderColor-disabled: #cdd6f41a !important;
   --borderColor-translucent: #cdd6f426 !important;
@@ -350,9 +350,7 @@
   --buttonCounter-primary-bgColor-rest: #00000026 !important;
   --buttonKeybindingHint-primary-bgColor-disabled: #0000001a !important;
   --button-default-shadow-resting: none !important;
-  --button-inactive-bgColor: #333446 !important;
   --button-inactive-fgColor: #aab1cc !important;
-  --button-star-iconColor: #f9e2af !important;
   --button-danger-bgColor-rest: #1e1e2e !important;
   --button-danger-fgColor-rest: #f38ba8 !important;
   --button-danger-fgColor-hover: #000000 !important;
@@ -376,10 +374,8 @@
   --buttonCounter-outline-bgColor-rest: #89b4fa1a !important;
   --buttonCounter-outline-bgColor-hover: #00000033 !important;
   --buttonCounter-outline-bgColor-disabled: #89b4fa0d !important;
-  --buttonKeybindingHint-default-bgColor-rest: #61657a !important;
+  --buttonKeybindingHint-default-bgColor-rest: #1e1e2e !important;
   --buttonKeybindingHint-inactive-bgColor: #2c2c3e !important;
-  --reactionButton-selected-bgColor-rest: #2e344c !important;
-  --reactionButton-selected-bgColor-hover: #394461 !important;
   --reactionButton-selected-fgColor-hover: #89b4fa !important;
   --focus-outline-color: #cba6f7 !important;
   --borderColor-neutral-muted: #585b70b3 !important;
@@ -389,7 +385,6 @@
   --progressBar-bgColor-neutral: #aab1cc !important;
   --progressBar-track-borderColor: #585b7000 !important;
   --codeMirror-selection-bgColor: #9399b240 !important;
-  --diffBlob-hunkLine-bgColor: #2e344c !important;
   --control-borderColor-disabled: #cdd6f41a !important;
   --control-borderColor-selected: #585b70 !important;
   --control-danger-fgColor-hover: #f38ba8 !important;
@@ -403,7 +398,7 @@
   --button-danger-borderColor-hover: #cdd6f426 !important;
   --button-danger-borderColor-active: #cdd6f426 !important;
   --button-outline-fgColor-rest: #89b4fa !important;
-  --button-outline-bgColor-rest: #585b70 !important;
+  --button-outline-bgColor-rest: #1e1e2e !important;
   --button-outline-borderColor-hover: #cdd6f426 !important;
   --button-invisible-bgColor-hover: #cdd6f414 !important;
   --button-invisible-bgColor-active: #cdd6f424 !important;
@@ -424,11 +419,12 @@
   --diffBlob-deletionNum-bgColor: #593c4f !important;
   --diffBlob-deletionWord-bgColor: #624155 !important;
   --diffBlob-hunkNum-bgColor-rest: #394461 !important;
+  --diffBlob-hunkLine-bgColor: #2e344c !important;
+  --reactionButton-selected-bgColor-rest: #2e344c !important;
+  --reactionButton-selected-bgColor-hover: #394461 !important;
+  --button-inactive-bgColor: #333446 !important;
   --prettylights-syntax-carriageReturn-text: #000000 !important;
   --prettylights-syntax-carriageReturn-bg: #f38ba8 !important;
-  --prettylights-syntax-markup-inserted-bg: #323b3f !important;
-  --prettylights-syntax-markup-deleted-bg: #3e2e40 !important;
-  --prettylights-syntax-markup-changed-bg: #3f3b41 !important;
   --prettylights-syntax-markup-ignored-text: #aab1cc !important;
   --prettylights-syntax-markup-ignored-bg: #181825 !important;
   --prettylights-syntax-sublimeLinterGutterMark: #aab1cc !important;
@@ -452,6 +448,9 @@
   --prettylights-syntax-markup-deleted-text: #f38ba8 !important;
   --prettylights-syntax-markup-changed-text: #f9e2af !important;
   --prettylights-syntax-metaDiffRange: #f5c2e7 !important;
+  --prettylights-syntax-markup-inserted-bg: #323b3f !important;
+  --prettylights-syntax-markup-deleted-bg: #3e2e40 !important;
+  --prettylights-syntax-markup-changed-bg: #3f3b41 !important;
   --codeMirror-syntax-fgColor-comment: #9399b2 !important;
   --codeMirror-syntax-fgColor-constant: #fab387 !important;
   --codeMirror-syntax-fgColor-entity: #89b4fa !important;
@@ -462,15 +461,15 @@
   --codeMirror-syntax-fgColor-variable: #eba0ac !important;
 }
 :root:is([data-hubcoat-github-mode=light][data-light-theme*=colorblind], [data-hubcoat-github-mode=dark][data-dark-theme*=colorblind], [data-hubcoat-github-mode=auto]:is([data-light-theme*=colorblind], [data-dark-theme*=colorblind])), :root:is([data-hubcoat-github-mode=light][data-light-theme*=colorblind], [data-hubcoat-github-mode=dark][data-dark-theme*=colorblind], [data-hubcoat-github-mode=auto]:is([data-light-theme*=colorblind], [data-dark-theme*=colorblind])) [data-color-mode] {
+  --fgColor-success: #74a8fc !important;
+  --fgColor-danger: #fab387 !important;
+  --fgColor-severe: #faca9b !important;
   --bgColor-success-emphasis: #74a8fc !important;
   --bgColor-success-muted: #2b334d !important;
   --bgColor-danger-emphasis: #fab387 !important;
   --bgColor-danger-muted: #3f343b !important;
   --bgColor-severe-emphasis: #faca9b !important;
   --bgColor-severe-muted: #3f383e !important;
-  --fgColor-success: #74a8fc !important;
-  --fgColor-danger: #fab387 !important;
-  --fgColor-severe: #faca9b !important;
   --borderColor-success-emphasis: #74a8fc !important;
   --borderColor-success-muted: #74a8fc66 !important;
   --borderColor-danger-emphasis: #fab387 !important;
@@ -499,13 +498,13 @@
   --diffBlob-deletionNum-bgColor: #5b4746 !important;
   --diffBlob-deletionWord-bgColor: #6e544e !important;
   --prettylights-syntax-carriageReturn-bg: #fab387 !important;
-  --prettylights-syntax-markup-inserted-bg: #2b334d !important;
-  --prettylights-syntax-markup-deleted-bg: #3f343b !important;
   --prettylights-syntax-bracketHighlighterUnmatched: #fab387 !important;
   --prettylights-syntax-markup-inserted-text: #74a8fc !important;
   --prettylights-syntax-markup-deleted-text: #fab387 !important;
+  --prettylights-syntax-markup-inserted-bg: #2b334d !important;
+  --prettylights-syntax-markup-deleted-bg: #3f343b !important;
   --fgColor-open: var(--fgColor-danger) !important;
-  --bgColor-open-emphasis: #fab387 !important;
+  --bgColor-open-emphasis: var(--bgColor-danger-emphasis) !important;
   --bgColor-open-muted: var(--bgColor-danger-muted) !important;
   --borderColor-open-emphasis: #fab387 !important;
   --borderColor-open-muted: var(--borderColor-danger-muted) !important;
@@ -519,10 +518,20 @@
   --diffBlob-hunkNum-bgColor-hover: var(--controlTrack-bgColor-active) !important;
   --diffBlob-hunkNum-fgColor-hover: var(--fgColor-default) !important;
 }
+:root:is([data-hubcoat-github-mode=light][data-light-theme*=colorblind], [data-hubcoat-github-mode=dark][data-dark-theme*=colorblind], [data-hubcoat-github-mode=auto]:is([data-light-theme*=colorblind], [data-dark-theme*=colorblind])) #repos-file-tree-sidebar, :root:is([data-hubcoat-github-mode=light][data-light-theme*=colorblind], [data-hubcoat-github-mode=dark][data-dark-theme*=colorblind], [data-hubcoat-github-mode=auto]:is([data-light-theme*=colorblind], [data-dark-theme*=colorblind])) #diff-comparison-viewer-container [class*="PageLayout-PaneWrapper"]:not([data-position="end"]), :root:is([data-hubcoat-github-mode=light][data-light-theme*=colorblind], [data-hubcoat-github-mode=dark][data-dark-theme*=colorblind], [data-hubcoat-github-mode=auto]:is([data-light-theme*=colorblind], [data-dark-theme*=colorblind])) file-tree, :root:is([data-hubcoat-github-mode=light][data-light-theme*=colorblind], [data-hubcoat-github-mode=dark][data-dark-theme*=colorblind], [data-hubcoat-github-mode=auto]:is([data-light-theme*=colorblind], [data-dark-theme*=colorblind])) [class*="PageLayout-PaneWrapper"]:has(#diff_file_tree), :root:is([data-hubcoat-github-mode=light][data-light-theme*=colorblind], [data-hubcoat-github-mode=dark][data-dark-theme*=colorblind], [data-hubcoat-github-mode=auto]:is([data-light-theme*=colorblind], [data-dark-theme*=colorblind])) .feed-left-sidebar {
+  --fgColor-accent: #89b4fa !important;
+  --fgColor-success: #74a8fc !important;
+  --fgColor-danger: #fab387 !important;
+  --fgColor-done: #f5c2e7 !important;
+  --fgColor-attention: #f9e2af !important;
+  --fgColor-severe: #faca9b !important;
+  --fgColor-sponsors: #f5c2e7 !important;
+  --treeViewItem-leadingVisual-iconColor-rest: #89b4fa !important;
+}
 :root:is([data-hubcoat-github-mode=light][data-light-theme*=tritanopia], [data-hubcoat-github-mode=dark][data-dark-theme*=tritanopia], [data-hubcoat-github-mode=auto]:is([data-light-theme*=tritanopia], [data-dark-theme*=tritanopia])), :root:is([data-hubcoat-github-mode=light][data-light-theme*=tritanopia], [data-hubcoat-github-mode=dark][data-dark-theme*=tritanopia], [data-hubcoat-github-mode=auto]:is([data-light-theme*=tritanopia], [data-dark-theme*=tritanopia])) [data-color-mode] {
+  --fgColor-success: #74a8fc !important;
   --bgColor-success-emphasis: #74a8fc !important;
   --bgColor-success-muted: #2b334d !important;
-  --fgColor-success: #74a8fc !important;
   --borderColor-success-emphasis: #74a8fc !important;
   --borderColor-success-muted: #74a8fc66 !important;
   --button-primary-bgColor-rest: #74a8fc !important;
@@ -534,11 +543,11 @@
   --diffBlob-additionNum-bgColor: #364467 !important;
   --diffBlob-additionWord-bgColor: #3d5079 !important;
   --diffBlob-deletionWord-bgColor: #6b455a !important;
-  --prettylights-syntax-markup-inserted-bg: #2b334d !important;
   --prettylights-syntax-markup-inserted-text: #74a8fc !important;
+  --prettylights-syntax-markup-inserted-bg: #2b334d !important;
   --prettylights-syntax-markup-deleted-text: #f38ba8 !important;
   --fgColor-open: var(--fgColor-danger) !important;
-  --bgColor-open-emphasis: #f38ba8 !important;
+  --bgColor-open-emphasis: var(--bgColor-danger-emphasis) !important;
   --bgColor-open-muted: var(--bgColor-danger-muted) !important;
   --borderColor-open-emphasis: #f38ba8 !important;
   --borderColor-open-muted: var(--borderColor-danger-muted) !important;
@@ -551,6 +560,16 @@
   --diffBlob-hunkNum-bgColor-rest: var(--controlTrack-bgColor-rest) !important;
   --diffBlob-hunkNum-bgColor-hover: var(--controlTrack-bgColor-active) !important;
   --diffBlob-hunkNum-fgColor-hover: var(--fgColor-default) !important;
+}
+:root:is([data-hubcoat-github-mode=light][data-light-theme*=tritanopia], [data-hubcoat-github-mode=dark][data-dark-theme*=tritanopia], [data-hubcoat-github-mode=auto]:is([data-light-theme*=tritanopia], [data-dark-theme*=tritanopia])) #repos-file-tree-sidebar, :root:is([data-hubcoat-github-mode=light][data-light-theme*=tritanopia], [data-hubcoat-github-mode=dark][data-dark-theme*=tritanopia], [data-hubcoat-github-mode=auto]:is([data-light-theme*=tritanopia], [data-dark-theme*=tritanopia])) #diff-comparison-viewer-container [class*="PageLayout-PaneWrapper"]:not([data-position="end"]), :root:is([data-hubcoat-github-mode=light][data-light-theme*=tritanopia], [data-hubcoat-github-mode=dark][data-dark-theme*=tritanopia], [data-hubcoat-github-mode=auto]:is([data-light-theme*=tritanopia], [data-dark-theme*=tritanopia])) file-tree, :root:is([data-hubcoat-github-mode=light][data-light-theme*=tritanopia], [data-hubcoat-github-mode=dark][data-dark-theme*=tritanopia], [data-hubcoat-github-mode=auto]:is([data-light-theme*=tritanopia], [data-dark-theme*=tritanopia])) [class*="PageLayout-PaneWrapper"]:has(#diff_file_tree), :root:is([data-hubcoat-github-mode=light][data-light-theme*=tritanopia], [data-hubcoat-github-mode=dark][data-dark-theme*=tritanopia], [data-hubcoat-github-mode=auto]:is([data-light-theme*=tritanopia], [data-dark-theme*=tritanopia])) .feed-left-sidebar {
+  --fgColor-accent: #89b4fa !important;
+  --fgColor-success: #74a8fc !important;
+  --fgColor-danger: #f38ba8 !important;
+  --fgColor-done: #f5c2e7 !important;
+  --fgColor-attention: #f9e2af !important;
+  --fgColor-severe: #f6b6ab !important;
+  --fgColor-sponsors: #f5c2e7 !important;
+  --treeViewItem-leadingVisual-iconColor-rest: #89b4fa !important;
 }
 :root .AppHeader, :root .GlobalNav {
   --bgColor-default: #11111b !important;
@@ -573,6 +592,7 @@
   --button-default-bgColor-hover: #2c2d3a !important;
   --button-default-bgColor-active: #373846 !important;
   --button-default-fgColor-rest: #cdd6f4 !important;
+  --hubcoat-button-fgColor: #cdd6f4 !important;
   --button-default-borderColor-rest: #373846 !important;
   --button-invisible-fgColor-rest: #cdd6f4 !important;
   --button-invisible-iconColor-rest: #a7afc9 !important;
@@ -602,23 +622,40 @@
   --button-default-bgColor-hover: #323342 !important;
   --button-default-bgColor-active: #3c3e4e !important;
   --button-default-fgColor-rest: #cdd6f4 !important;
+  --hubcoat-button-fgColor: #cdd6f4 !important;
   --button-default-borderColor-rest: #3c3e4e !important;
   --button-invisible-fgColor-rest: #cdd6f4 !important;
   --button-invisible-iconColor-rest: #a9b0cb !important;
   --button-invisible-fgColor-hover: #cdd6f4 !important;
   --button-invisible-iconColor-hover: #a9b0cb !important;
+  --fgColor-accent: #89b4fa !important;
+  --fgColor-success: #a6e3a1 !important;
+  --fgColor-danger: #f38ba8 !important;
+  --fgColor-done: #f5c2e7 !important;
+  --fgColor-attention: #f9e2af !important;
+  --fgColor-severe: #f6b6ab !important;
+  --fgColor-sponsors: #f5c2e7 !important;
+  --treeViewItem-leadingVisual-iconColor-rest: #89b4fa !important;
   background-color: #181825 !important;
   color: #cdd6f4 !important;
 }
 :root .FormControl-input:not(.QueryBuilder-Input), :root .FormControl-select, :root .FormControl-textarea, :root .form-control, :root [class*="TextInputBaseWrapper"], :root .QueryBuilder-StyledInput, :root div:has(> .styled-input-container) {
-  background-color: #313244 !important;
   --borderColor-default: #585b70 !important;
   --control-borderColor-rest: #585b70 !important;
+  --fgColor-default: #cdd6f4 !important;
+  --fgColor-muted: #aeb5d1 !important;
+  --control-fgColor-placeholder: #aeb5d1 !important;
+  --control-iconColor-rest: #aeb5d1 !important;
+  --button-invisible-iconColor-rest: #aeb5d1 !important;
+  background-color: #313244 !important;
   color: #cdd6f4 !important;
 }
-:root [class*="prc-Button-ButtonBase"][data-variant="default"], :root .Button--secondary {
-  --fgColor-default: var(--control-fgColor-rest) !important;
-  --fgColor-muted: var(--control-fgColor-rest) !important;
+:root [class*="prc-Button-ButtonBase"][data-variant="default"], :root .Button--secondary, :root .btn:not(.btn-primary, .btn-danger, .btn-outline, .btn-invisible, .btn-link, .btn-octicon, .ellipsis-expander, .color-bg-default, .Button), :root .date-input-native {
+  --button-default-fgColor-rest: var(--hubcoat-button-fgColor, #cdd6f4) !important;
+  --fgColor-default: var(--button-default-fgColor-rest) !important;
+  --fgColor-muted: var(--button-default-fgColor-rest) !important;
+  --fgColor-sponsors: #f5c2e7 !important;
+  --button-star-iconColor: #f9e2af !important;
 }
 .pl-c {
   font-style: italic !important;

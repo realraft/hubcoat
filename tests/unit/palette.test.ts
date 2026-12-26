@@ -57,7 +57,7 @@ describe("areas", () => {
       "--bgColor-muted": "#e6e9ef",
       "--fgColor-default": "#4c4f69",
       "--overlay-bgColor": "#e6e9ef",
-      "--fgColor-accent": "#1e66f5",
+      "--fgColor-accent": "#1b5cdc",
       "--borderColor-accent-emphasis": "#8839ef",
     });
     expect(headerVariables(palette)).toMatchObject({ "--bgColor-default": "#dce0e8", "--fgColor-default": "#4c4f69" });
@@ -100,8 +100,14 @@ describe("missing colors", () => {
   });
 
   test("transparent surfaces are flattened onto the page", () => {
-    const p = buildPalette(makeTheme({ "editor.background": "#ffffff", "editorWidget.background": "#00000080" }));
-    expect(p.overlay).toBe("#7f7f7f");
+    const p = buildPalette(makeTheme({ "editor.background": "#ffffff", "editorWidget.background": "#00000020" }));
+    expect(p.overlay).toBe("#dfdfdf");
+  });
+
+  test("a color for menus that the page's text cannot be read on is passed over", () => {
+    const colors = { "editor.background": "#ffffff", "editor.foreground": "#333333", "editorWidget.background": "#202020" };
+    expect(buildPalette(makeTheme({ ...colors, "menu.background": "#eeeeee" })).overlay).toBe("#eeeeee");
+    expect(contrast(buildPalette(makeTheme(colors)).overlay, "#ffffff")).toBeLessThan(1.2);
   });
 });
 
@@ -127,9 +133,11 @@ describe("buttons and statuses", () => {
     async (name, label) => {
       const p = buildPalette(await fixtureTheme(name, label));
       const variables = pageVariables(p);
-      expect(variables).toMatchObject({
-        "--bgColor-success-emphasis": p.green, "--bgColor-danger-emphasis": p.red, "--bgColor-done-emphasis": p.purple,
-      });
+      for (const [role, color] of [["success", p.green], ["danger", p.red], ["done", p.purple]] as const) {
+        const fill = variables[`--bgColor-${role}-emphasis`]!;
+        if (contrast(p.onStatus, color) >= 4.5) expect(fill).toBe(color);
+        else expect(hueDistance(fill, color)).toBeLessThan(5);
+      }
       for (const [role, color] of [["success", p.green], ["danger", p.red], ["done", p.purple], ["attention", p.yellow]] as const) {
         const text = variables[`--fgColor-${role}`]!;
         expect(contrast(text, p.page)).toBeGreaterThanOrEqual(4.5);
@@ -137,7 +145,7 @@ describe("buttons and statuses", () => {
         else expect(hueDistance(text, color)).toBeLessThan(5);
       }
       for (const role of ["success", "danger", "done", "attention", "accent", "neutral"]) {
-        expect(contrast(p.onStatus, variables[`--bgColor-${role}-emphasis`]!)).toBeGreaterThan(3);
+        expect(contrast(p.onStatus, variables[`--bgColor-${role}-emphasis`]!)).toBeGreaterThanOrEqual(4.5);
       }
       expect(contrast(p.onStatus, variables["--bgColor-emphasis"]!)).toBeGreaterThan(4.5);
     },
@@ -178,11 +186,12 @@ describe("colors that cannot be seen or read on GitHub", () => {
     expect(sideBarVariables(p)["--bgColor-default"]).toBe(p.page);
   });
 
-  test("a button without a text color gets one that can be read, and a theme's own is kept", () => {
+  test("the text of a button is one that can be read, and the theme's own if it can be", () => {
     const button = { "editor.background": "#e6e7ed", "editor.foreground": "#343b59", "button.secondaryBackground": "#707280" };
-    const p = buildPalette(makeTheme(button));
-    expect(contrast(p.controlText, p.control)).toBeGreaterThanOrEqual(4.5);
-    expect(buildPalette(makeTheme({ ...button, "button.secondaryForeground": "#343b59" })).controlText).toBe("#343b59");
+    const text = (own: Record<string, string>) => buildPalette(makeTheme({ ...button, ...own })).controlText;
+    expect(contrast(text({}), "#707280")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(text({ "button.secondaryForeground": "#343b59" }), "#707280")).toBeGreaterThanOrEqual(4.5);
+    expect(text({ "button.secondaryForeground": "#fffdf5" })).toBe("#fffdf5");
   });
 
   test("lines are tinted green and red if the color for added words is neither", () => {
