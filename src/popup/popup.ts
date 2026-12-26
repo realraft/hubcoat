@@ -1,7 +1,7 @@
 import { type IconSettings, signStyle } from "../file-icons/changes";
 import { pictureUrl } from "../file-icons/picture";
 import {
-  activateTheme, addFont, addImported, chooseIconPack, type GitHubMode, type ListedIconPack, loadGitHubMode, loadState, rebuildCss,
+  activateTheme, addFont, addImported, chooseIconPack, type GitHubMode, type ListedIconPack, loadGitHubMode, loadLatestState, loadState, rebuildCss,
   removeFont, removeIconPack, removeTheme, setFollowSystem, setFont, setIconSettings, shownTheme, type State,
 } from "../storage";
 import type { FontSettings } from "../theme/font";
@@ -36,6 +36,9 @@ const addFontButton = element("add-font");
 const message = element("message");
 const status = element("status");
 const announcement = element("announcement");
+
+/** Reaches the copies of this page that are open elsewhere, such as in a tab, but not this one. */
+const otherCopies = new BroadcastChannel("changes");
 
 let importing = false;
 let githubMode: GitHubMode = "auto";
@@ -87,6 +90,9 @@ matchMedia(SYSTEM_IS_DARK).addEventListener("change", () => {
   if (!rendered) return;
   render(rendered);
   showSelected(themeList);
+});
+otherCopies.addEventListener("message", () => {
+  renderAfter(() => loadLatestState(storage)).catch(console.error);
 });
 showImportButton();
 void run(async () => {
@@ -190,7 +196,7 @@ async function importFrom(file: File): Promise<void> {
     const result = await importFile(file);
     const themes = result.imported.map(({ theme }) => theme);
     const { iconPacks } = result;
-    if (themes.length + iconPacks.length > 0) await renderAfter(() => addImported(storage, themes, iconPacks));
+    if (themes.length + iconPacks.length > 0) await save(() => addImported(storage, themes, iconPacks));
     // A file can be imported from any tab, but what is new has to be seen.
     if (themes.length === 0 && iconPacks.length > 0) selectTab(iconsTab);
     else if (iconPacks.length === 0 && themes.length > 0) selectTab(themesTab);
@@ -213,7 +219,7 @@ async function importFrom(file: File): Promise<void> {
 async function run(change: () => Promise<State>): Promise<boolean> {
   showStatus([]);
   try {
-    await renderAfter(change);
+    await save(change);
     return true;
   } catch (error) {
     let text = errorText(error);
@@ -226,6 +232,12 @@ async function run(change: () => Promise<State>): Promise<boolean> {
     showStatus([{ text, problem: true }]);
     return false;
   }
+}
+
+/** Makes a change, and shows the result in every open copy of this page. */
+async function save(change: () => Promise<State>): Promise<void> {
+  await renderAfter(change);
+  otherCopies.postMessage(null);
 }
 
 /** Shows the result of a change, unless a newer one is on its way. That one's result includes this one. */

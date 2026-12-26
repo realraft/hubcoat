@@ -133,6 +133,7 @@ test("clicking twice is the same as clicking once, without flickering", async ({
     return states;
   });
   expect(new Set(seen)).toEqual(new Set(["theme-1"]));
+  await expect.poll(() => popup.evaluate(async () => (await chrome.storage.local.get<{ state: { activeId: string } }>("state")).state.activeId)).toContain("latte");
   await popup.reload();
   await expect(themes(popup)).toHaveCount(4);
   await expectInUse(theme(popup, "Latte"));
@@ -192,7 +193,8 @@ test("an import shows the new themes and no text, and nothing else moves", async
   }, names);
   await popup.setViewportSize({ width: 400, height: 440 });
   await file(popup).setInputFiles(fixtureFile("dracula"));
-  await theme(popup, "Dracula Theme, Dark").click();
+  await expect(themes(popup)).toHaveCount(2);
+  await untilRedrawn(popup, () => theme(popup, "Dracula Theme, Dark").click());
   await expectInUse(theme(popup, "Dracula Theme, Dark"));
   await add(Array.from({ length: 12 }, (_, index) => `A theme ${index}`));
   await popup.reload();
@@ -334,7 +336,7 @@ test("can be used with only the keyboard", async ({ popup }) => {
   expect(await focused()).toBe("Import theme…");
   await press("Enter");
   await expect.poll(focused).toBe("Dracula Theme, Dark");
-  await press("Enter");
+  await untilRedrawn(popup, () => press("Enter"));
   await expectInUse(theme(popup, "Dracula Theme, Dark"));
   await expect.poll(focused).toBe("Dracula Theme, Dark");
 
@@ -344,7 +346,7 @@ test("can be used with only the keyboard", async ({ popup }) => {
   expect(await focused()).toBe("Dracula Theme, Dark");
   await press("ArrowDown");
   expect(await focused()).toBe("Dracula Theme Soft, Dark");
-  await press("Enter");
+  await untilRedrawn(popup, () => press("Enter"));
   await expectInUse(theme(popup, "Soft"));
   await expect.poll(focused).toBe("Dracula Theme Soft, Dark");
 

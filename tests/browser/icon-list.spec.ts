@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { iconFile, svg, vsixFile } from "../unit/helpers";
 import { expect, openProfile, test } from "./extension";
-import { expectInUse, fixtureFile, githubColors, status, tab, theme, themes } from "./github";
+import { expectInUse, fixtureFile, githubColors, status, tab, theme, themes, untilRedrawn } from "./github";
 
 const packs = (popup: Page) => popup.locator("#icon-packs .use:not(#github-icons)");
 const pack = (popup: Page, name: string) => packs(popup).and(popup.getByRole("button", { name, exact: true }));
@@ -98,7 +98,8 @@ test("the settings show what they change, beside what they do not change", async
   expect(new Set(icons).size).toBe(3);
 
   await choose(popup, fixtureFile("material-icons"));
-  await pack(popup, "Material Icon Theme").click();
+  await expect(packs(popup)).toHaveCount(1);
+  await untilRedrawn(popup, () => pack(popup, "Material Icon Theme").click());
   await expectInUse(pack(popup, "Material Icon Theme"));
   expect(await inRepository()).toEqual(usual);
   expect(await inPullRequest()).toEqual([["pack", "sign", "index.js"], ["pack", "sign", "README.md"]]);
@@ -205,7 +206,7 @@ test("can be used with only the keyboard, and every control has a name", async (
   await press("Enter");
   await expect(pack(popup, "Catppuccin Frappé")).toBeFocused();
   await press("End");
-  await press("Enter");
+  await untilRedrawn(popup, () => press("Enter"));
   await expectInUse(pack(popup, "Catppuccin Mocha"));
   await expect(pack(popup, "Catppuccin Mocha")).toBeFocused();
   // Past the two settings, which are only reached while a pack is in use.
@@ -224,14 +225,14 @@ test("can be used with only the keyboard, and every control has a name", async (
   await press("Shift+Tab");
   await expect(githubIcons(popup)).toBeFocused();
   await press("End");
-  await press("Space");
+  await untilRedrawn(popup, () => press("Space"));
   await expectInUse(pack(popup, "Catppuccin Macchiato"));
   await expect(pack(popup, "Catppuccin Macchiato")).toBeFocused();
   await press("Tab");
   await expect(inChanges(popup)).toBeFocused();
   await press("Tab");
   await expect(atEnd(popup)).toBeFocused();
-  await press("Space");
+  await untilRedrawn(popup, () => press("Space"));
   await expect(atEnd(popup)).toBeChecked();
   await expect(atEnd(popup)).toBeFocused();
   // Focus goes to the row that takes the place of a removed one.
