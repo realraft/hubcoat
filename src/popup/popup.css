@@ -291,6 +291,14 @@ ul {
   background-color: color-mix(in srgb, currentcolor 75%, transparent);
 }
 
+/* Firefox only has the standard way, which knows less. */
+@supports not selector(::-webkit-scrollbar) {
+  ul {
+    scrollbar-color: color-mix(in srgb, currentcolor 50%, transparent) transparent;
+    scrollbar-width: thin;
+  }
+}
+
 /* As wide as the frame, with or without a scrollbar. */
 li {
   box-sizing: border-box;
