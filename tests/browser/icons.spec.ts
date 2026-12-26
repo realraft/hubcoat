@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { iconFile, svg } from "../unit/helpers";
 import { expect, test } from "./extension";
-import { appliedTheme, fakeGitHub, fixtureFile, setApplied } from "./github";
+import { appliedTheme, bundle, fakeGitHub, fixtureFile, setApplied } from "./github";
 
 const REPOSITORY = "https://github.com/owner/repo";
 
@@ -374,6 +374,30 @@ test("a pack that cannot be read leaves GitHub's icons, without holding up the p
   await reported;
   await expect(page.locator("a:visible")).toHaveText("package.json");
   expect(await shown(page)).toEqual({ "package.json": "GitHub" });
+});
+
+test("an older read that takes longer does not replace the pack chosen after it", async ({ context }) => {
+  await fakeGitHub(context, "dark", { body: `<table><tbody>${listRow("LICENSE")}</tbody></table>` });
+  const page = await context.newPage();
+  await page.goto(REPOSITORY);
+  // Runs the page script with a stand-in for extension storage, in which each read ends when the test says so.
+  await page.evaluate(await bundle(`
+    import { startIcons } from "./src/content/icons";
+    window.reads = [];
+    startIcons(document.documentElement, {
+      read: () => new Promise((resolve) => window.reads.push(resolve)),
+      onChange: (listener) => { window.change = listener; },
+    });`));
+  const finishRead = (index: number, id: string) => page.evaluate(([index, picture]) => {
+    const names = { file: 0, fileNames: {}, fileExtensions: {}, folderNames: {}, openFolderNames: {}, languages: {} };
+    const pack = { pictures: [picture], names };
+    (window as unknown as { reads: ((shown: unknown) => void)[] }).reads[index]!({ pack, settings: { changedFiles: true, signAtEnd: false } });
+  }, [index, svg(`<rect id="${id}"/>`)] as const);
+  await page.evaluate(() => (window as unknown as { change(): void }).change());
+  await finishRead(1, "newer");
+  expect(await shown(page)).toEqual({ LICENSE: "newer" });
+  await finishRead(0, "older");
+  expect(await shown(page)).toEqual({ LICENSE: "newer" });
 });
 
 test("nothing in a pack runs, loads anything or reaches the rest of the page", async ({ context, popup }) => {

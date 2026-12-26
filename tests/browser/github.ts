@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { type BrowserContext, expect, type Locator, type Page } from "@playwright/test";
+import { build } from "esbuild";
 import type { Applied, SavedApplied } from "../../src/storage";
 import { buildCss } from "../../src/theme/css";
 import type { FontSettings } from "../../src/theme/font";
@@ -41,6 +43,17 @@ export async function fakeGitHub(context: BrowserContext, mode = "light", { head
         </body></html>`,
     }),
   );
+}
+
+/** Makes a script for a page out of code that imports from the extension's source. */
+export async function bundle(contents: string): Promise<string> {
+  const { outputFiles } = await build({
+    stdin: { contents, resolveDir: fileURLToPath(new URL("../..", import.meta.url)) },
+    bundle: true,
+    write: false,
+    format: "iife",
+  });
+  return outputFiles[0]!.text;
 }
 
 export function fixtureFile(name: "catppuccin" | "dracula" | "catppuccin-icons" | "material-icons") {
