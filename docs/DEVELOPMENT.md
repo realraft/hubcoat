@@ -31,7 +31,7 @@ It also lists colors that are not from the theme, which can be intended.
 ## When GitHub changes its design
 
 1. Run `npm run check:live` to see what changed.
-2. Update `src/theme/github.ts`, which holds everything that depends on GitHub's markup, or the colors at the top of `src/popup/popup.css`.
+2. Update `src/theme/github.ts`, which holds nearly everything that depends on GitHub's markup, or the colors at the top of `src/popup/popup.css`. The attributes for light and dark mode are in `src/content/modes.ts`, and the place of the signs for changed files is in `src/content/icons.ts`.
 
 ## Screenshots
 

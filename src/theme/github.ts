@@ -1,6 +1,7 @@
 /**
- * Everything that depends on GitHub's variable names and markup. When GitHub changes, this is the
- * file to update. `npm run check:live` reports variables that no longer exist.
+ * What depends on GitHub's variable names and markup. When GitHub changes, this is the file to update.
+ * Only two other files know GitHub's pages: content/modes.ts has the attributes for light and dark, and
+ * content/icons.ts places the signs for changed files. `npm run check:live` reports what no longer exists.
  *
  * GitHub's other color variables refer to the ones set here, so they do not need to be listed. That
  * has to hold for all of GitHub's themes: some use a fixed color where others use a reference.
