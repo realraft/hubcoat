@@ -139,21 +139,21 @@ function showImported(list: HTMLElement, items: { id: string }[]): HTMLElement |
 /** As long as Windows waits for the second click of a double click. */
 const DOUBLE_CLICK_MS = 500;
 let lastClick: MouseEvent | undefined;
-/** The click that brought up something else below the pointer: the page for adding a font, the list, or the next item. */
-let replacedBy: MouseEvent | undefined;
+/** The click that opened or closed the page for adding a font. Clicks on × all count, so that several items can be removed quickly. */
+let switchedBy: MouseEvent | undefined;
 
 // The second click of a double click would hit whatever the first one brought up below the pointer.
 // Its detail does not tell, because browsers count from one again when another element is there.
 document.addEventListener("click", (event) => {
-  const again = replacedBy && event.detail > 0 && event.timeStamp - replacedBy.timeStamp < DOUBLE_CLICK_MS
-    && Math.hypot(event.x - replacedBy.x, event.y - replacedBy.y) < 5;
+  const again = switchedBy && event.detail > 0 && event.timeStamp - switchedBy.timeStamp < DOUBLE_CLICK_MS
+    && Math.hypot(event.x - switchedBy.x, event.y - switchedBy.y) < 5;
   if (again) {
     event.preventDefault();
     event.stopPropagation();
     return;
   }
   lastClick = event;
-  replacedBy = undefined;
+  switchedBy = undefined;
 }, { capture: true });
 
 // In the same way, a held key would press the button that the focus moves on to.
@@ -162,7 +162,7 @@ document.addEventListener("keydown", (event) => {
 });
 
 function openPicker(): void {
-  replacedBy = lastClick;
+  switchedBy = lastClick;
   element("library").hidden = true;
   addFontButton.hidden = true;
   showStatus([]);
@@ -174,7 +174,7 @@ function openPicker(): void {
 }
 
 function closePicker(): void {
-  replacedBy = lastClick;
+  switchedBy = lastClick;
   hideFontPicker();
   element("library").hidden = false;
   addFontButton.hidden = false;
@@ -476,7 +476,6 @@ function removeButton(rowId: string, { name, remove }: NonNullable<Row["removal"
   // The tooltip is on the cross, because screen readers would read one on the button after its name.
   button.append(cross());
   button.addEventListener("click", async () => {
-    replacedBy = lastClick;
     const list = button.closest("ul")!;
     if (!(await run(remove))) return;
     announcement.textContent = `Removed ${name}`;
