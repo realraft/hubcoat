@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import {
-  activateTheme, addFont, addImported, chooseIconPack, iconsKey, loadGitHubMode, loadIconPack, loadState, rebuildCss, removeFont,
-  removeIconPack, removeTheme, saveGitHubMode, setFont, type StorageArea,
+  activateTheme, addFont, addImported, chooseIconPack, iconsKey, loadGitHubMode, loadIconPack, loadIconSettings, loadState, rebuildCss,
+  removeFont, removeIconPack, removeTheme, saveGitHubMode, setFont, setIconSettings, type StorageArea,
 } from "../../src/storage";
 import type { IconNames } from "../../src/file-icons/pack";
 import { importFile } from "../../src/theme/import";
@@ -32,7 +32,7 @@ const applied = (storage: { data: Record<string, unknown> }) =>
 test("starts empty", async () => {
   expect(await loadState(fakeStorage())).toEqual({
     themes: [], activeId: null, fonts: [], font: { family: "", inline: false, ligatures: false },
-    iconPacks: [], iconPackId: null,
+    iconPacks: [], iconPackId: null, iconSettings: { changedFiles: true, signAtEnd: false },
   });
 });
 
@@ -291,6 +291,20 @@ test("a library saved before icon packs existed still loads", async () => {
   expect(await loadState(storage)).toMatchObject({ activeId: "a", fonts: ["Hack"], iconPacks: [], iconPackId: null });
   expect(await loadIconPack(storage)).toBeNull();
   expect(await addImported(storage, [], [iconPack("a")])).toMatchObject({ activeId: "a", iconPackId: "a", font: { inline: true } });
+});
+
+test("the settings for icons are saved for GitHub's pages, and survive every change to the packs", async () => {
+  // From a version without them.
+  const storage = fakeStorage({ state: { themes: [theme("a")], activeId: "a" } });
+  expect(await loadIconSettings(storage)).toEqual({ changedFiles: true, signAtEnd: false });
+  await setIconSettings(storage, { signAtEnd: true });
+  await setIconSettings(storage, { changedFiles: false });
+  await addImported(storage, [], [iconPack("a"), iconPack("b")]);
+  await chooseIconPack(storage, "b");
+  await removeIconPack(storage, "b");
+  const expected = { changedFiles: false, signAtEnd: true };
+  expect(await loadState(storage)).toMatchObject({ activeId: "a", iconPackId: null, iconSettings: expected });
+  expect(await loadIconSettings(storage)).toEqual(expected);
 });
 
 test("icons that are missing or damaged are an error, and not an empty pack", async () => {

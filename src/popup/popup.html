@@ -26,11 +26,31 @@
         <div role="tabpanel" id="icons-panel" class="view" aria-labelledby="icons-tab" hidden>
           <div class="list"><ul id="icon-packs" aria-label="File icons"></ul></div>
           <p id="no-icon-packs" class="help" hidden>Import a VS Code file icon theme, as a .vsix package, to see its file and folder icons on GitHub.</p>
+          <div class="options" role="group" aria-label="File icon options">
+            <label class="check">
+              <input type="checkbox" id="changed-files" disabled />
+              Use in pull requests and commits
+            </label>
+            <label class="check">
+              <input type="checkbox" id="sign-at-end" disabled />
+              Show + and − at the end of the row
+            </label>
+            <div id="icon-sample" class="sample" aria-hidden="true">
+              <div>
+                <span class="note">Repository</span>
+                <div id="icons-in-repository"></div>
+              </div>
+              <div>
+                <span class="note">Pull request</span>
+                <div id="icons-in-pull-request"></div>
+              </div>
+            </div>
+          </div>
         </div>
         <div role="tabpanel" id="fonts-panel" class="view" aria-labelledby="fonts-tab" hidden>
           <div class="list"><ul id="fonts" aria-label="Code fonts"></ul></div>
           <p id="no-fonts" class="help" hidden>Add a font for code on GitHub, such as in files and diffs. All other text keeps GitHub's font.</p>
-          <div id="font-options" role="group" aria-label="Font options">
+          <div class="options" role="group" aria-label="Font options">
             <label class="check">
               <input type="checkbox" id="inline" disabled />
               Use for inline code
@@ -40,7 +60,7 @@
               Ligatures
               <span id="no-ligatures" class="note" hidden>Not in this font</span>
             </label>
-            <pre id="sample" aria-hidden="true"><span class="pl-c">// 0O 1lI</span>
+            <pre id="sample" class="sample" aria-hidden="true"><span class="pl-c">// 0O 1lI</span>
 <span class="pl-k">const</span> <span class="pl-en">isNew</span> <span class="pl-c1">=</span> (a, b) <span class="pl-c1">=&gt;</span> a <span class="pl-c1">!==</span> b;</pre>
           </div>
         </div>
@@ -76,6 +96,12 @@
     </template>
     <template id="github-file">
       <svg class="octicon" viewBox="0 0 16 16" width="16" height="16"><path d="M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16h-9.5A1.75 1.75 0 0 1 2 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h9.5a.25.25 0 0 0 .25-.25V6h-2.75A1.75 1.75 0 0 1 9 4.25V1.5Zm6.75.062V4.25c0 .138.112.25.25.25h2.688l-.011-.013-2.914-2.914-.013-.011Z" /></svg>
+    </template>
+    <template id="octicon-file-added">
+      <svg class="octicon" viewBox="0 0 16 16" width="16" height="16"><path d="M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16h-9.5A1.75 1.75 0 0 1 2 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h9.5a.25.25 0 0 0 .25-.25V4.664a.25.25 0 0 0-.073-.177l-2.914-2.914a.25.25 0 0 0-.177-.073Zm4.48 3.758a.75.75 0 0 1 .755.745l.01 1.497h1.497a.75.75 0 0 1 0 1.5H9v1.507a.75.75 0 0 1-1.5 0V9.005l-1.502.01a.75.75 0 0 1-.01-1.5l1.507-.01-.01-1.492a.75.75 0 0 1 .745-.755Z" /></svg>
+    </template>
+    <template id="octicon-file-diff">
+      <svg class="octicon" viewBox="0 0 16 16" width="16" height="16"><path d="M1 1.75C1 .784 1.784 0 2.75 0h7.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16H2.75A1.75 1.75 0 0 1 1 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25V4.664a.25.25 0 0 0-.073-.177l-2.914-2.914a.25.25 0 0 0-.177-.073ZM8 3.25a.75.75 0 0 1 .75.75v1.5h1.5a.75.75 0 0 1 0 1.5h-1.5v1.5a.75.75 0 0 1-1.5 0V7h-1.5a.75.75 0 0 1 0-1.5h1.5V4A.75.75 0 0 1 8 3.25Zm-3 8a.75.75 0 0 1 .75-.75h4.5a.75.75 0 0 1 0 1.5h-4.5a.75.75 0 0 1-.75-.75Z" /></svg>
     </template>
     <template id="cross">
       <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7" /></svg>

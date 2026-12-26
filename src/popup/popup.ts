@@ -1,7 +1,8 @@
+import { type IconSettings, signStyle } from "../file-icons/changes";
 import { pictureUrl } from "../file-icons/pack";
 import {
   activateTheme, addFont, addImported, chooseIconPack, type GitHubMode, type ListedIconPack, loadGitHubMode, loadState, rebuildCss,
-  removeFont, removeIconPack, removeTheme, setFont, type State,
+  removeFont, removeIconPack, removeTheme, setFont, setIconSettings, type State,
 } from "../storage";
 import type { FontSettings } from "../theme/font";
 import { GITHUB_CODE_FONTS } from "../theme/github";
@@ -24,6 +25,8 @@ const importButton = element<HTMLButtonElement>("import");
 const fileInput = element<HTMLInputElement>("file");
 const inlineBox = element<HTMLInputElement>("inline");
 const ligaturesBox = element<HTMLInputElement>("ligatures");
+const changedFilesBox = element<HTMLInputElement>("changed-files");
+const signAtEndBox = element<HTMLInputElement>("sign-at-end");
 const sample = element("sample");
 const addFontButton = element("add-font");
 const picker = element("font-picker");
@@ -66,6 +69,8 @@ fileInput.addEventListener("change", () => {
 });
 inlineBox.addEventListener("change", () => run(() => setFont(storage, { inline: inlineBox.checked })));
 ligaturesBox.addEventListener("change", () => run(() => setFont(storage, { ligatures: ligaturesBox.checked })));
+changedFilesBox.addEventListener("change", () => run(() => setIconSettings(storage, { changedFiles: changedFilesBox.checked })));
+signAtEndBox.addEventListener("change", () => run(() => setIconSettings(storage, { signAtEnd: signAtEndBox.checked })));
 addFontButton.addEventListener("click", () => void openPicker());
 element("back").addEventListener("click", () => {
   closePicker();
@@ -242,7 +247,7 @@ async function renderAfter(change: () => Promise<State>): Promise<void> {
   if (number === latestChange) render(state);
 }
 
-function render({ themes, activeId, fonts, font, iconPacks, iconPackId }: State): void {
+function render({ themes, activeId, fonts, font, iconPacks, iconPackId, iconSettings }: State): void {
   const focusedId = document.activeElement?.id;
   const activeTheme = themes.find((theme) => theme.id === activeId);
   showColors(activeTheme);
@@ -261,6 +266,7 @@ function render({ themes, activeId, fonts, font, iconPacks, iconPackId }: State)
     githubIconsRow(iconPackId === null),
     ...sorted(iconPacks, (pack) => pack.name).map((pack, index) => iconPackRow(pack, index, pack.id === iconPackId, activeTheme?.type)),
   );
+  showIconOptions(iconPacks.find((pack) => pack.id === iconPackId), iconSettings, activeTheme?.type);
   showFontOptions(font);
   showSample(font, activeTheme);
   if (focusedId) document.getElementById(focusedId)?.focus();
@@ -283,6 +289,41 @@ function showColors(theme: Theme | undefined): void {
     // Only costs the next popup its head start.
     console.warn(error);
   }
+}
+
+function showIconOptions(pack: ListedIconPack | undefined, { changedFiles, signAtEnd }: IconSettings, themeType?: ThemeType): void {
+  changedFilesBox.checked = changedFiles;
+  changedFilesBox.disabled = !pack;
+  signAtEndBox.checked = signAtEnd;
+  signAtEndBox.disabled = !pack || !changedFiles;
+  const pictures = pack ? shownPreview(pack, themeType) : [];
+  element("icons-in-repository").replaceChildren(...SAMPLE_FILES.map(({ name, position }) => sampleFile(name, pictures[position])));
+  element("icons-in-pull-request").replaceChildren(...SAMPLE_FILES.map(({ name, position, change }) =>
+    sampleFile(name, changedFiles ? pictures[position] : null, { change, signAtEnd })));
+}
+
+/** A new JavaScript file and a changed Markdown file, with the positions of their pictures in the previews. */
+const SAMPLE_FILES = [
+  { name: "index.js", position: 1, change: "octicon-file-added" },
+  { name: "README.md", position: 3, change: "octicon-file-diff" },
+] as const;
+
+/** A row as in GitHub's lists. Without a picture, it has GitHub's own icon, which shows changes by itself. */
+function sampleFile(name: string, picture: string | null | undefined, changed?: { change: (typeof SAMPLE_FILES)[number]["change"]; signAtEnd: boolean }): HTMLElement {
+  const line = create("div");
+  if (!picture) {
+    if (changed) line.className = changed.change;
+    line.append(element<HTMLTemplateElement>(changed?.change ?? "github-file").content.cloneNode(true), itemName(name));
+    return line;
+  }
+  line.append(create("img", { src: pictureUrl(picture), alt: "" }), itemName(name));
+  if (changed) {
+    const sign = create("span", { className: "sign" });
+    sign.style.cssText = signStyle(changed.change);
+    if (changed.signAtEnd) line.append(sign);
+    else line.firstElementChild!.after(sign);
+  }
+  return line;
 }
 
 function showFontOptions({ family, inline, ligatures }: FontSettings): void {
@@ -367,13 +408,19 @@ function githubIconsRow(selected: boolean): HTMLElement {
   });
 }
 
-function iconPackRow({ id, name, preview, lightPreview }: ListedIconPack, index: number, selected: boolean, themeType?: ThemeType): HTMLElement {
+/** The pack's pictures for the light or dark look that GitHub has. */
+function shownPreview({ preview, lightPreview }: ListedIconPack, themeType?: ThemeType): (string | null)[] {
   const mode = themeType ?? githubMode;
   const light = mode === "light" || (mode === "auto" && matchMedia("(prefers-color-scheme: light)").matches);
+  return (light && lightPreview) || preview;
+}
+
+function iconPackRow(pack: ListedIconPack, index: number, selected: boolean, themeType?: ThemeType): HTMLElement {
+  const { id, name } = pack;
   const icons = create("span", { className: "icons" });
   icons.setAttribute("aria-hidden", "true");
   // Where the pack has no icon, GitHub's own stays.
-  icons.append(...((light && lightPreview) || preview).map((picture, index) =>
+  icons.append(...shownPreview(pack, themeType).map((picture, index) =>
     picture === null ? githubIcon(index) : create("img", { src: pictureUrl(picture), alt: "" })));
   const item = row({
     id: `icon-pack-${index}`,

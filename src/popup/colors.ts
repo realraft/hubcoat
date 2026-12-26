@@ -11,6 +11,8 @@ export const POPUP_VARIABLES = [
   "--fgColor-default",
   "--fgColor-muted",
   "--fgColor-accent",
+  "--fgColor-success",
+  "--fgColor-attention",
   "--fgColor-danger",
   "--borderColor-default",
   "--focus-outline-color",
@@ -44,6 +46,8 @@ export function popupVariables(theme: Theme): Variables {
   // Not used for text, only for the edge of the row in use and for ticked boxes.
   correct("--fgColor-accent", on("--bgColor-default", "--bgColor-accent-muted"), MIN_MARK_CONTRAST);
   correct("--fgColor-danger", on("--bgColor-default"));
+  // Only for signs and icons.
+  for (const name of ["--fgColor-success", "--fgColor-attention"]) correct(name, on("--bgColor-default"), MIN_MARK_CONTRAST);
   correct("--button-primary-fgColor-rest", on("--button-primary-bgColor-rest", "--button-primary-bgColor-hover"));
   const { header, headerText } = palette;
   // The controls in the bar are mixed in popup.css, with at most this much of the text's color.

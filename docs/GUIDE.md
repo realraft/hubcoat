@@ -50,7 +50,7 @@ The popup uses the theme's colors too, and only strengthens text that would be h
 
 ## Use file icons
 
-The **File icons** tab replaces GitHub's file and folder icons with those of an icon pack, with or without a theme. VS Code calls these packs file icon themes. The icons appear in file lists, in the file tree and in the file search.
+The **File icons** tab replaces GitHub's file and folder icons with those of an icon pack, with or without a theme. VS Code calls these packs file icon themes. The icons appear in file lists, in the file tree, in the file search, and in the list of files in pull requests and commits.
 
 1. Choose **Import icons…** and select the pack's `.vsix` file. If no pack is in use yet, the first one in the file is applied right away.
 2. Click a pack in the list to use it. Open GitHub tabs change immediately.
@@ -60,6 +60,13 @@ Each pack's preview shows its icons for a folder, a JavaScript file, a JSON file
 **To go back to GitHub's icons,** click **Octicons** at the top of the list. That is the name of GitHub's own icons.
 
 **To remove or update a pack,** do the same as for a theme.
+
+Two settings are available while one of your packs is in use:
+
+- **Use in pull requests and commits** also gives changed files the pack's icons. A sign says what happened to each file: **+** added, **±** changed, **−** deleted, or an arrow for renamed. If you turn it off, these files keep GitHub's icons, which say the same.
+- **Show + and − at the end of the row** moves the signs there. Otherwise they are beside the icons. If you are not signed in to GitHub, pull requests always have GitHub's own signs at the end.
+
+The preview below the settings shows the same two files in a repository and in a pull request.
 
 Some packages contain both color themes and icons. You can import them from any tab, and get everything that is in them.
 
@@ -93,7 +100,7 @@ Only installed fonts can be used, so a font has to be installed on every compute
 - **GitHub's themes for color blindness still count.** If you have chosen one in GitHub's appearance settings, the theme's blue stands for green, and its orange for red where red is hard to see.
 - **Issue labels keep their own colors,** because each repository chooses them.
 - **Strongly colored borders are toned down,** because GitHub draws many more borders than VS Code.
-- **Some icons stay GitHub's.** On the pages of pull requests and commits, the file tree's icons show whether a file was added, changed or deleted. Submodules and links to other files keep theirs too.
+- **Some icons stay GitHub's,** such as those of submodules and of links to other files.
 - **A few file icons can differ from VS Code.** There, other extensions can add languages, and your settings can change which file belongs to which language.
 - **Use one extension for icons.** If another one also changes GitHub's file icons, turn one of them off.
 - **Unusable values are skipped.** The popup shows a warning sign when a theme contains some. Point at it to read more.
@@ -104,7 +111,7 @@ Only installed fonts can be used, so a font has to be installed on every compute
 All of this stays in your browser:
 
 - the themes and icon packs you import, and the names of the fonts you add
-- which theme, icon pack, font and font settings are in use
+- which theme, icon pack, font and settings are in use
 - whether your GitHub is light or dark, so that the popup can match it
 
 It asks the browser for the names of your installed fonts only to list them when you add one.
