@@ -8,8 +8,10 @@ export interface TokenStyle {
 /**
  * Finds the style a theme gives to the first of the scopes it has a rule for. As in VS Code, the
  * most specific rule wins, later rules win ties, and color and font style are looked up separately.
+ * Without a color for any of them, it is the first font style.
  */
 export function findTokenStyle(rules: TokenRule[], scopes: string[]): TokenStyle {
+  let fontStyle: string | undefined;
   for (const scope of scopes) {
     const style: TokenStyle = {};
     let foregroundDepth = 0;
@@ -27,8 +29,9 @@ export function findTokenStyle(rules: TokenRule[], scopes: string[]): TokenStyle
       }
     }
     if (style.foreground !== undefined) return style;
+    fontStyle ??= style.fontStyle;
   }
-  return {};
+  return fontStyle === undefined ? {} : { fontStyle };
 }
 
 /**
