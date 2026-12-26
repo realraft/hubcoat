@@ -82,6 +82,13 @@ export async function expectInUse(item: Locator): Promise<void> {
   await expect(item.page().locator("ul:visible [aria-current=true]")).toHaveCount(1);
 }
 
+/** Does something that is saved, and waits until the lists are drawn again. A click or key press at that moment would be lost. */
+export async function untilRedrawn(popup: Page, action: () => Promise<void>): Promise<void> {
+  await githubColors(popup).evaluate((row) => row.setAttribute("data-old", ""));
+  await action();
+  await expect(popup.locator("[data-old]")).toHaveCount(0);
+}
+
 export const HACK = "Hack Nerd Font Mono";
 /** Has ligatures, unlike Hack. */
 export const CASCADIA = "Cascadia Code";

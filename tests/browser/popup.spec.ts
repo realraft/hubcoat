@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, EXTENSION_ID, openProfile, test } from "./extension";
 import {
-  background, DRACULA_PAGE, expectInUse, fakeGitHub, fixtureFile, GITHUB_DARK, GITHUB_LIGHT, githubColors, LATTE_PAGE, status, theme, themes,
+  background, DRACULA_PAGE, expectInUse, fakeGitHub, fixtureFile, GITHUB_DARK, GITHUB_LIGHT, githubColors, LATTE_PAGE, status, theme, themes, untilRedrawn,
 } from "./github";
 
 const file = (popup: Page) => popup.locator("#file");
@@ -361,11 +361,8 @@ test("can be used with only the keyboard", async ({ popup }) => {
   expect(await focused()).toBe("Primer, GitHub default");
   await press("ArrowDown");
   expect(await focused()).toBe("Dracula Theme, Dark");
-  // The list is drawn again once the choice is saved. A key that is down at that moment would be lost.
-  await githubColors(popup).evaluate((row) => row.setAttribute("data-old", ""));
-  await press("Space");
+  await untilRedrawn(popup, () => press("Space"));
   await expectInUse(theme(popup, "Dracula Theme"));
-  await expect(popup.locator("[data-old]")).toHaveCount(0);
   await press("ArrowUp");
   expect(await focused()).toBe("Primer, GitHub default");
   await press("Space");

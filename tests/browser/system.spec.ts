@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, openPopup, test } from "./extension";
-import { background, DRACULA_PAGE, expectInUse, fakeGitHub, fixtureFile, githubColors, GITHUB_DARK, GITHUB_LIGHT, LATTE_PAGE, theme, themes } from "./github";
+import { background, DRACULA_PAGE, expectInUse, fakeGitHub, fixtureFile, githubColors, GITHUB_DARK, GITHUB_LIGHT, LATTE_PAGE, theme, themes, untilRedrawn } from "./github";
 
 const MOCHA_PAGE = "rgb(30, 30, 46)";
 const setting = (popup: Page) => popup.getByRole("checkbox", { name: "Switch with my system's light and dark mode" });
@@ -14,7 +14,7 @@ test.beforeEach(async ({ popup }) => {
   await popup.locator("#file").setInputFiles(fixtureFile("catppuccin"));
   await expect(themes(popup)).toHaveCount(4);
   for (const name of ["Catppuccin Latte", "Catppuccin Mocha"]) {
-    await theme(popup, name).click();
+    await untilRedrawn(popup, () => theme(popup, name).click());
     await expectInUse(theme(popup, name));
   }
 });
