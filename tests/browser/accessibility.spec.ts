@@ -135,7 +135,8 @@ test("a screen reader finds one thing in each row to choose it, and one to remov
   await popup.getByRole("checkbox", { name: "Only show fixed-width fonts" }).uncheck();
   // Which of the fonts there are depends on the computer.
   await expect(popup.locator("#installed").getByText("Arial")).toBeVisible();
-  expect(await inList()).toEqual((await popup.locator("#installed li:not([hidden])").allTextContents()).map((name) => `button ${name}`));
+  const offered = await popup.locator("#installed li:not([hidden])").allTextContents();
+  await expect.poll(inList).toEqual(offered.map((name) => `button ${name}`));
 });
 
 test("the focus stays in the list when an item is removed, or a change cannot be saved", async ({ popup }) => {
