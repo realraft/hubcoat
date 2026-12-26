@@ -38,7 +38,7 @@
               <input type="checkbox" id="changed-files" disabled />
               Use in pull requests and commits
             </label>
-            <label class="check">
+            <label class="check part">
               <input type="checkbox" id="sign-at-end" disabled />
               Show + and − at the end of the row
             </label>
@@ -48,7 +48,7 @@
                 <div id="icons-in-repository"></div>
               </div>
               <div>
-                <span class="note">Pull request</span>
+                <span class="note">Pull request or commit</span>
                 <div id="icons-in-pull-request"></div>
               </div>
             </div>
@@ -60,11 +60,11 @@
           <div class="options" role="group" aria-label="Font options">
             <label class="check">
               <input type="checkbox" id="inline" disabled />
-              Use for inline code
+              <span>Use for inline <code id="inline-code">code</code></span>
             </label>
             <label class="check">
-              <input type="checkbox" id="ligatures" aria-describedby="no-ligatures" disabled />
-              Ligatures
+              <input type="checkbox" id="ligatures" aria-label="Ligatures (e.g. != becomes ≠)" aria-describedby="no-ligatures" disabled />
+              <span>Ligatures (e.g. <code id="no-ligature">!=</code> becomes <code id="ligature">≠</code>)</span>
               <span id="no-ligatures" class="note" hidden>Not in this font</span>
             </label>
             <pre id="sample" class="sample" aria-hidden="true"><span class="pl-c">// 0O 1lI</span>

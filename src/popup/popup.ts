@@ -330,18 +330,28 @@ function sampleFile(name: string, picture: string | null | undefined, changed?: 
 }
 
 function showFontOptions({ family, inline, ligatures }: FontSettings): void {
+  const font = family || firstInstalled(GITHUB_CODE_FONTS);
   // Nothing is known about a font that is not installed here.
-  const noLigatures = family !== "" && isInstalled(family) && !hasLigatures(family);
+  const noLigatures = font !== undefined && isInstalled(font) && !hasLigatures(font);
   inlineBox.checked = inline;
+  // Shows what the setting does.
+  element("inline-code").style.fontFamily = codeFonts(inline ? family : "");
   inlineBox.disabled = family === "";
+  // Before and after, whether the setting is on or not.
+  const [before, after] = [element("no-ligature"), element("ligature")];
+  for (const example of [before, after]) example.style.fontFamily = codeFonts(family);
+  // The font draws its own ligature, if it has this one.
+  after.textContent = font && hasLigatures(font, ["!="]) ? "!=" : "≠";
   ligaturesBox.checked = ligatures;
   ligaturesBox.disabled = family === "" || noLigatures;
   element("no-ligatures").hidden = !noLigatures;
 }
 
+const codeFonts = (family: string) => (family ? `"${family}", ${GITHUB_CODE_FONTS}` : GITHUB_CODE_FONTS);
+
 /** Draws the sample code as GitHub's pages draw code with these settings. */
 function showSample({ family, ligatures }: FontSettings, theme: Theme | undefined): void {
-  sample.style.fontFamily = family ? `"${family}", ${GITHUB_CODE_FONTS}` : GITHUB_CODE_FONTS;
+  sample.style.fontFamily = codeFonts(family);
   sample.style.fontVariantLigatures = family && !ligatures ? "none" : "";
   const styles = theme ? tokenStyles(theme) : [];
   for (const token of sample.querySelectorAll("span")) {

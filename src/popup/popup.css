@@ -3,6 +3,7 @@
 .github {
   color-scheme: light dark;
   --bgColor-default: light-dark(#ffffff, #0d1117);
+  --bgColor-neutral-muted: light-dark(#818b981f, #656c7633);
   --bgColor-accent-muted: light-dark(#ddf4ff, #388bfd1a);
   --bgColor-danger-muted: light-dark(#ffebe9, #f851491a);
   --fgColor-default: light-dark(#1f2328, #f0f6fc);
@@ -176,6 +177,46 @@ input {
 
 .check:has(:disabled) {
   color: var(--fgColor-muted);
+}
+
+/* Belongs to the setting above it, so it is close to that one, starts below its text, and has a line to its box. */
+.check.part {
+  position: relative;
+  height: 24px;
+  margin-left: 21px;
+}
+
+.check:has(+ .part) {
+  box-sizing: border-box;
+  height: 26px;
+  padding-top: 3px;
+}
+
+.check.part::before {
+  position: absolute;
+  top: -2px;
+  left: -15px;
+  width: 11px;
+  height: calc(50% + 2px);
+  border: solid var(--borderColor-default);
+  border-width: 0 0 1px 1px;
+  content: "";
+}
+
+/* As GitHub shows it within sentences. */
+#inline-code {
+  padding: 0.2em 0.4em;
+  border-radius: 6px;
+  background: var(--bgColor-neutral-muted);
+  font-size: 85%;
+}
+
+:is(#no-ligature, #ligature) {
+  font-size: inherit;
+}
+
+#no-ligature {
+  font-variant-ligatures: none;
 }
 
 input[type="search"] {

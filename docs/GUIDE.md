@@ -90,9 +90,9 @@ Each pack's preview shows its icons for a folder, a JavaScript file, a JSON file
 Two settings are available while one of your packs is in use:
 
 - **Use in pull requests and commits** also gives changed files the pack's icons. A sign says what happened to each file: **+** added, **±** changed, **−** deleted, or an arrow for renamed. If you turn it off, these files keep GitHub's icons, which say the same.
-- **Show + and − at the end of the row** moves the signs there. Otherwise they are beside the icons. If you are not signed in to GitHub, pull requests always have GitHub's own signs at the end.
+- **Show + and − at the end of the row** belongs to the setting above it, and moves the signs there. Otherwise they are beside the icons. If you are not signed in to GitHub, pull requests always have GitHub's own signs at the end.
 
-The preview below the settings shows the same two files in a repository and in a pull request.
+The preview below the settings shows the same two files in a repository and in a pull request or commit.
 
 Some packages contain both color themes and icons. You can import them from any tab, and get everything that is in them.
 
@@ -110,8 +110,8 @@ The **Code fonts** tab changes the font of code on GitHub, with or without a the
 
 Two settings are available while one of your fonts is in use:
 
-- **Use for inline code** also uses the font for `code` within sentences and titles.
-- **Ligatures** draws combinations such as `!=` as one symbol, if the font has them. VS Code leaves them off unless you change its settings. Logs never have them, so that they show exactly what was printed.
+- **Use for inline `code`** also uses the font for code within sentences, such as in comments and titles.
+- **Ligatures (e.g. != becomes ≠)** draws combinations such as `!=` as one symbol. The popup says if the font has none. VS Code leaves them off unless you change its settings. Logs never have them, so that they show exactly what was printed.
 
 The code sample below the settings shows the result in your theme's colors.
 

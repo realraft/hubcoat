@@ -42,8 +42,8 @@ const MIN_CHANGE = 0.1;
 
 const canvas = new OffscreenCanvas(200, 100);
 
-/** Whether the font joins the symbols that code is made of. Compares them drawn together and one by one. */
-export function hasLigatures(name: string): boolean {
+/** Whether the font joins any of these symbols that code is made of. Compares them drawn together and one by one. */
+export function hasLigatures(name: string, all = SYMBOLS): boolean {
   const context = canvas.getContext("2d", { willReadFrequently: true })!;
   context.font = `50px "${name}", monospace`;
   context.fontKerning = "none";
@@ -56,7 +56,7 @@ export function hasLigatures(name: string): boolean {
     }
     return context.getImageData(0, 0, canvas.width, canvas.height).data.filter((_, index) => index % 4 === 3);
   };
-  return SYMBOLS.some((symbols) => {
+  return all.some((symbols) => {
     const joined = opacity([symbols]);
     const separate = opacity(symbols);
     let drawn = 0;
