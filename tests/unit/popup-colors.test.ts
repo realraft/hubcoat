@@ -11,10 +11,12 @@ function onGitHub(theme: Theme): Record<string, string> {
   const value = (rule: string, name: string) => new RegExp(`^  ${name}: (\\S+) `, "m").exec(rule)![1]!;
   const page = /^:root, [^{]*\{[^}]*/m.exec(css)![0];
   const menuBar = /^:root \.AppHeader[^{]*\{[^}]*/m.exec(css)![0];
+  const [bar, barText] = [value(menuBar, "background-color"), value(menuBar, "--fgColor-default")];
   return {
     ...Object.fromEntries(POPUP_VARIABLES.map((name) => [name, value(page, name)])),
-    "--menuBar-bgColor": value(menuBar, "background-color"),
-    "--menuBar-fgColor": value(menuBar, "--fgColor-default"),
+    "--menuBar-bgColor": bar,
+    "--menuBar-fgColor": barText,
+    "--menuBar-tabs-bgColor": mix(bar, barText, 0.12),
     "--menuBar-focus-outline-color": value(page, "--focus-outline-color"),
     "--menuBar-fgColor-attention": value(page, "--fgColor-attention"),
     "--menuBar-fgColor-danger": value(page, "--fgColor-danger"),
@@ -27,8 +29,8 @@ const FAINT = { "editor.background": "#222222", "editor.foreground": "#444444", 
 
 test.each([
   ["catppuccin", "Catppuccin Mocha", []],
-  ["dracula", "Dracula Theme", ["--focus-outline-color", "--menuBar-focus-outline-color"]],
-  ["catppuccin", "Catppuccin Latte", ["--fgColor-muted", "--menuBar-fgColor", "--menuBar-focus-outline-color", "--menuBar-fgColor-attention", "--menuBar-fgColor-danger"]],
+  ["dracula", "Dracula Theme", ["--menuBar-focus-outline-color"]],
+  ["catppuccin", "Catppuccin Latte", ["--fgColor-muted", "--menuBar-fgColor", "--menuBar-tabs-bgColor", "--menuBar-focus-outline-color", "--menuBar-fgColor-attention", "--menuBar-fgColor-danger"]],
 ] as const)("%s: %s has the colors that GitHub gets, except for what is hard to see", async (fixture, label, different) => {
   const theme = await fixtureTheme(fixture, label);
   const popup = popupVariables(theme);
@@ -45,6 +47,7 @@ const themes: [string, () => Theme | Promise<Theme>][] = [
   ["a dark menu bar above a light page", () => makeTheme(BLUE_BAR)],
   ["a menu bar with text of little contrast", () => makeTheme({ ...BLUE_BAR, "titleBar.activeForeground": "#3a6fae" })],
   ["a theme with a faint focus color", () => makeTheme({ ...BLUE_BAR, focusBorder: "#9ab8dd" })],
+  ...["#007acc", "#0078d4", "#777777", "#e91e63", "#2e7d32", "#d4380d"].map((bar) => [`a menu bar in ${bar}`, () => makeTheme({ ...BLUE_BAR, "titleBar.activeBackground": bar, "titleBar.activeForeground": "#ffffff" })] as [string, () => Theme]),
   ["a theme that nobody could read", () => makeTheme(FAINT)],
 ];
 
@@ -65,11 +68,14 @@ test.each(themes)("all text has enough contrast, and what is in use stands out, 
   // The title, and the controls beside it, at rest and under the mouse.
   const bar = color("--menuBar-bgColor");
   const barText = color("--menuBar-fgColor");
-  for (const share of [0, 0.12, 0.16]) expect(contrast(barText, mix(bar, barText, share)), `the menu bar with ${share}`).toBeGreaterThanOrEqual(4.5);
+  const tabs = color("--menuBar-tabs-bgColor");
+  for (const background of [bar, tabs]) expect(contrast(barText, background), `the menu bar's text on ${background}`).toBeGreaterThanOrEqual(4.5);
+  // Only the arrow of the back button.
+  expect(contrast(barText, mix(bar, barText, 0.16))).toBeGreaterThanOrEqual(3);
   for (const background of ["--bgColor-default", "--bgColor-accent-muted", "--control-transparent-bgColor-hover"]) {
     expect(contrast(color("--focus-outline-color"), color(background)), `the focus on ${background}`).toBeGreaterThanOrEqual(3);
   }
-  for (const share of [0, 0.12, 0.16]) expect(contrast(color("--menuBar-focus-outline-color"), mix(bar, barText, share)), `the focus in the menu bar with ${share}`).toBeGreaterThanOrEqual(3);
+  for (const background of [bar, tabs]) expect(contrast(color("--menuBar-focus-outline-color"), background), `the focus in the menu bar on ${background}`).toBeGreaterThanOrEqual(3);
   // The warning sign beside the title.
   for (const name of ["--menuBar-fgColor-attention", "--menuBar-fgColor-danger"]) expect(contrast(color(name), bar), name).toBeGreaterThanOrEqual(3);
   // The signs in the preview of the file icons.

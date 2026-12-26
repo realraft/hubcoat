@@ -29,6 +29,7 @@
 }
 
 :root {
+  --menuBar-tabs-bgColor: color-mix(in srgb, var(--menuBar-fgColor) 12%, var(--menuBar-bgColor));
   --text-font: "Mona Sans VF", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Backtick Fix", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
   background: var(--bgColor-default);
   color: var(--fgColor-default);
@@ -120,7 +121,7 @@ button {
   grid-auto-flow: column;
   margin-left: auto;
   border-radius: 6px;
-  background: color-mix(in srgb, var(--menuBar-fgColor) 12%, var(--menuBar-bgColor));
+  background: var(--menuBar-tabs-bgColor);
 }
 
 /* The same width for all, so that they stay in place when the bold one changes. */

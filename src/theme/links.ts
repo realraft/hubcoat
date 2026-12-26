@@ -277,8 +277,8 @@ const LINKS: Variables = {
   "--progressBar-bgColor-success": "var(--bgColor-success-emphasis)",
   "--progressBar-track-bgColor": "var(--borderColor-default)",
   "--reactionButton-selected-fgColor-rest": "var(--fgColor-link)",
-  "--tooltip-bgColor": "var(--bgColor-emphasis)",
-  "--tooltip-fgColor": "var(--fgColor-onEmphasis)",
+  "--tooltip-bgColor": "var(--bgColor-inverse)",
+  "--tooltip-fgColor": "var(--fgColor-onInverse)",
   "--topicTag-borderColor": "#00000000",
   "--underlineNav-iconColor-rest": "var(--fgColor-muted)",
 };

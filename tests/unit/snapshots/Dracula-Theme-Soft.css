@@ -240,8 +240,8 @@
   --progressBar-bgColor-success: var(--bgColor-success-emphasis) !important;
   --progressBar-track-bgColor: var(--borderColor-default) !important;
   --reactionButton-selected-fgColor-rest: var(--fgColor-link) !important;
-  --tooltip-bgColor: var(--bgColor-emphasis) !important;
-  --tooltip-fgColor: var(--fgColor-onEmphasis) !important;
+  --tooltip-bgColor: var(--bgColor-inverse) !important;
+  --tooltip-fgColor: var(--fgColor-onInverse) !important;
   --topicTag-borderColor: #00000000 !important;
   --underlineNav-iconColor-rest: var(--fgColor-muted) !important;
   --button-default-borderColor-active: var(--button-default-borderColor-rest) !important;
@@ -384,7 +384,7 @@
   --buttonKeybindingHint-default-bgColor-rest: #282a36 !important;
   --buttonKeybindingHint-inactive-bgColor: #383a45 !important;
   --reactionButton-selected-fgColor-hover: #bf9eee !important;
-  --focus-outline-color: #7b7f8b !important;
+  --focus-outline-color: #8f929c !important;
   --borderColor-neutral-muted: #51535cb3 !important;
   --overlay-borderColor: #51535cb3 !important;
   --timelineBadge-bgColor: #262626 !important;
@@ -411,7 +411,7 @@
   --button-invisible-bgColor-active: #f6f6f424 !important;
   --button-invisible-iconColor-hover: #cdcdce !important;
   --button-invisible-fgColor-hover: #f6f6f4 !important;
-  --buttonCounter-default-bgColor-rest: #f6f6f41f !important;
+  --buttonCounter-default-bgColor-rest: #0000001f !important;
   --buttonCounter-outline-fgColor-rest: #bf9eee !important;
   --buttonCounter-outline-fgColor-hover: #000000 !important;
   --buttonCounter-outline-fgColor-disabled: #bf9eee80 !important;
@@ -646,6 +646,12 @@
   --fgColor-sponsors: #f286c4 !important;
   --treeViewItem-leadingVisual-iconColor-rest: #bf9eee !important;
 }
+:root:is([data-hubcoat-github-mode=light][data-light-theme*=colorblind], [data-hubcoat-github-mode=dark][data-dark-theme*=colorblind], [data-hubcoat-github-mode=auto]:is([data-light-theme*=colorblind], [data-dark-theme*=colorblind])) [class*="prc-Button-ButtonBase"][data-variant="default"], :root:is([data-hubcoat-github-mode=light][data-light-theme*=colorblind], [data-hubcoat-github-mode=dark][data-dark-theme*=colorblind], [data-hubcoat-github-mode=auto]:is([data-light-theme*=colorblind], [data-dark-theme*=colorblind])) .Button--secondary, :root:is([data-hubcoat-github-mode=light][data-light-theme*=colorblind], [data-hubcoat-github-mode=dark][data-dark-theme*=colorblind], [data-hubcoat-github-mode=auto]:is([data-light-theme*=colorblind], [data-dark-theme*=colorblind])) .btn:not(.btn-primary, .btn-danger, .btn-outline, .btn-invisible, .btn-link, .btn-octicon, .ellipsis-expander, .color-bg-default, .Button), :root:is([data-hubcoat-github-mode=light][data-light-theme*=colorblind], [data-hubcoat-github-mode=dark][data-dark-theme*=colorblind], [data-hubcoat-github-mode=auto]:is([data-light-theme*=colorblind], [data-dark-theme*=colorblind])) .date-input-native {
+  --fgColor-success: #97e1f1 !important;
+  --fgColor-open: #ffb86c !important;
+  --fgColor-sponsors: #f286c4 !important;
+  --button-star-iconColor: #e7ee98 !important;
+}
 :root:is([data-hubcoat-github-mode=light][data-light-theme*=tritanopia], [data-hubcoat-github-mode=dark][data-dark-theme*=tritanopia], [data-hubcoat-github-mode=auto]:is([data-light-theme*=tritanopia], [data-dark-theme*=tritanopia])), :root:is([data-hubcoat-github-mode=light][data-light-theme*=tritanopia], [data-hubcoat-github-mode=dark][data-dark-theme*=tritanopia], [data-hubcoat-github-mode=auto]:is([data-light-theme*=tritanopia], [data-dark-theme*=tritanopia])) [data-color-mode] {
   --fgColor-success: #97e1f1 !important;
   --bgColor-success-emphasis: #97e1f1 !important;
@@ -705,6 +711,12 @@
   --fgColor-severe: #ebaa7f !important;
   --fgColor-sponsors: #f286c4 !important;
   --treeViewItem-leadingVisual-iconColor-rest: #bf9eee !important;
+}
+:root:is([data-hubcoat-github-mode=light][data-light-theme*=tritanopia], [data-hubcoat-github-mode=dark][data-dark-theme*=tritanopia], [data-hubcoat-github-mode=auto]:is([data-light-theme*=tritanopia], [data-dark-theme*=tritanopia])) [class*="prc-Button-ButtonBase"][data-variant="default"], :root:is([data-hubcoat-github-mode=light][data-light-theme*=tritanopia], [data-hubcoat-github-mode=dark][data-dark-theme*=tritanopia], [data-hubcoat-github-mode=auto]:is([data-light-theme*=tritanopia], [data-dark-theme*=tritanopia])) .Button--secondary, :root:is([data-hubcoat-github-mode=light][data-light-theme*=tritanopia], [data-hubcoat-github-mode=dark][data-dark-theme*=tritanopia], [data-hubcoat-github-mode=auto]:is([data-light-theme*=tritanopia], [data-dark-theme*=tritanopia])) .btn:not(.btn-primary, .btn-danger, .btn-outline, .btn-invisible, .btn-link, .btn-octicon, .ellipsis-expander, .color-bg-default, .Button), :root:is([data-hubcoat-github-mode=light][data-light-theme*=tritanopia], [data-hubcoat-github-mode=dark][data-dark-theme*=tritanopia], [data-hubcoat-github-mode=auto]:is([data-light-theme*=tritanopia], [data-dark-theme*=tritanopia])) .date-input-native {
+  --fgColor-success: #97e1f1 !important;
+  --fgColor-open: #ee6666 !important;
+  --fgColor-sponsors: #f286c4 !important;
+  --button-star-iconColor: #e7ee98 !important;
 }
 :root .AppHeader, :root .GlobalNav {
   --bgColor-default: #262626 !important;
@@ -786,11 +798,23 @@
   color: #f6f6f4 !important;
 }
 :root [class*="prc-Button-ButtonBase"][data-variant="default"], :root .Button--secondary, :root .btn:not(.btn-primary, .btn-danger, .btn-outline, .btn-invisible, .btn-link, .btn-octicon, .ellipsis-expander, .color-bg-default, .Button), :root .date-input-native {
+  --fgColor-success: #62e884 !important;
+  --fgColor-open: #62e884 !important;
+  --fgColor-sponsors: #f286c4 !important;
+  --button-star-iconColor: #e7ee98 !important;
+  --bgColor-neutral-muted: #0000001f !important;
+  --buttonCounter-default-bgColor-rest: #0000001f !important;
   --button-default-fgColor-rest: var(--hubcoat-button-fgColor, #f6f6f4) !important;
   --fgColor-default: var(--button-default-fgColor-rest) !important;
   --fgColor-muted: var(--button-default-fgColor-rest) !important;
-  --fgColor-sponsors: #f286c4 !important;
-  --button-star-iconColor: #e7ee98 !important;
+}
+:root [class*="ChecksStatusBadgeIconButton"] {
+  --bgColor-success-emphasis: var(--fgColor-success) !important;
+  --bgColor-danger-emphasis: var(--fgColor-danger) !important;
+  --bgColor-attention-emphasis: var(--fgColor-attention) !important;
+}
+:root .mail-status.unread {
+  background: var(--bgColor-accent-emphasis) !important;
 }
 .pl-v, .pl-smw {
   font-style: italic !important;

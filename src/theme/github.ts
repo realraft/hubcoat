@@ -54,6 +54,11 @@ export const INPUT_SELECTORS = [
   "div:has(> .styled-input-container)",
 ];
 
+/** The sign for the result of the checks beside a commit. GitHub gives it the color of filled labels, which can be too weak for a sign. */
+export const CHECKS_SELECTOR = '[class*="ChecksStatusBadgeIconButton"]';
+/** The dot for unread notifications on Gist, which has a fixed blue. */
+export const GIST_UNREAD_SELECTOR = ".mail-status.unread";
+
 /** Marks the pages of someone who is signed in. */
 export const SIGNED_IN_SELECTOR = 'meta[name="user-login"]:not([content=""])';
 /** GitHub's product pages are always light or always dark, whatever the user has chosen. */
@@ -151,7 +156,6 @@ export function pageVariables(p: Palette): Variables {
     "--borderColor-disabled": withAlpha(p.text, 0.1),
     "--borderColor-translucent": withAlpha(p.text, 0.15),
     "--borderColor-neutral-emphasis": neutralEmphasis,
-    // GitHub draws its focus outline in this color.
     "--borderColor-accent-emphasis": p.focus,
     "--borderColor-accent-muted": mutedBorder(p.focus),
     "--borderColor-success-emphasis": p.green,
@@ -260,11 +264,24 @@ export function inputVariables(p: Palette): Variables {
 
 /** Buttons can have a color that the page's text and icons cannot be seen on. Counters use the page's text too. */
 export function buttonVariables(p: Palette): Variables {
-  const icon = (color: string) => readable(color, [p.control], 3);
+  // Shaded away from the text, which can only be read better that way.
+  const counter = withAlpha(readableOn(p.controlText), 0.12);
   return {
+    ...buttonIcons(p),
+    "--bgColor-neutral-muted": counter,
+    "--buttonCounter-default-bgColor-rest": counter,
     "--button-default-fgColor-rest": `var(${AREA_BUTTON_TEXT}, ${p.controlText})`,
     "--fgColor-default": "var(--button-default-fgColor-rest)",
     "--fgColor-muted": "var(--button-default-fgColor-rest)",
+  };
+}
+
+/** The status colors of icons in buttons. */
+export function buttonIcons(p: Palette): Variables {
+  const icon = (color: string) => readable(color, [p.control], 3);
+  return {
+    "--fgColor-success": icon(p.green),
+    "--fgColor-open": icon(p.green),
     "--fgColor-sponsors": icon(p.purple),
     "--button-star-iconColor": icon(p.yellow),
   };
@@ -379,11 +396,17 @@ function otherButtonVariables(p: Palette, { link, red, mutedText }: ReadableText
   };
 }
 
+/** Can be seen on the page and its labels, and also on its buttons unless they are too different from it. */
+function focusOutline({ focus, page, box, text, control }: Palette): string {
+  const everywhere = readable(focus, [page, box, mix(page, text, 0.12), control], 3);
+  return contrast(everywhere, control) >= 3 ? everywhere : readable(focus, [page, box], 3);
+}
+
 /** GitHub's light theme makes these refer to other variables, but its dark or high-contrast ones do not. */
 function variablesFixedBySomeThemes(p: Palette, { link, red, mutedText }: ReadableText): Variables {
   const onRed = readableOn(p.red);
   return {
-    "--focus-outline-color": p.focus,
+    "--focus-outline-color": focusOutline(p),
     "--borderColor-neutral-muted": withAlpha(p.border, 0.7),
     "--overlay-borderColor": withAlpha(p.border, 0.7),
     "--timelineBadge-bgColor": p.box,
@@ -412,7 +435,7 @@ function variablesFixedBySomeThemes(p: Palette, { link, red, mutedText }: Readab
     "--button-invisible-bgColor-active": withAlpha(p.text, 0.14),
     "--button-invisible-iconColor-hover": mutedText,
     "--button-invisible-fgColor-hover": p.text,
-    "--buttonCounter-default-bgColor-rest": withAlpha(p.controlText, 0.12),
+    "--buttonCounter-default-bgColor-rest": withAlpha(readableOn(p.controlText), 0.12),
     "--buttonCounter-outline-fgColor-rest": link,
     "--buttonCounter-outline-fgColor-hover": readableOn(p.link),
     "--buttonCounter-outline-fgColor-disabled": withAlpha(p.link, 0.5),

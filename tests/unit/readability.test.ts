@@ -63,7 +63,11 @@ describe.each(THEMES)("%s", (_, load) => {
     for (const state of ["rest", "hover", "active"]) expectReadable(p.text, page[`--control-bgColor-${state}`]!);
     expectReadable(page["--button-default-fgColor-rest"]!, p.page);
     expectReadable(p.controlText, page["--button-default-bgColor-rest"]!);
-    expectReadable(buttonVariables(p)["--button-star-iconColor"]!, p.control, 3);
+    const button = buttonVariables(p);
+    for (const icon of ["--fgColor-success", "--fgColor-open", "--button-star-iconColor"]) expectReadable(button[icon]!, p.control, 3);
+    expectReadable(p.controlText, flatten(button["--bgColor-neutral-muted"]!, p.control));
+    for (const surface of ["--bgColor-default", "--bgColor-muted"]) expectReadable(page["--focus-outline-color"]!, page[surface]!, 3);
+    for (const area of [p.page, p.box]) expect(contrast(page["--bgColor-inverse"]!, area)).toBeGreaterThan(3);
     for (const name of ["default", "muted"]) expectReadable(inputVariables(p)[`--fgColor-${name}`]!, p.input);
     for (const area of [headerVariables(p), sideBarVariables(p)]) {
       for (const name of ["default", "muted"]) expectReadable(area[`--fgColor-${name}`]!, area["--bgColor-default"]!);
