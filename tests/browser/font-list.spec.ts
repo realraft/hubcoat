@@ -326,6 +326,13 @@ test("says when the installed fonts cannot be listed", async ({ popup }) => {
   await popup.evaluate(() => { chrome.fontSettings.getFontList = () => Promise.reject(new Error("No fonts")); });
   await addButton(popup).click();
   await expect(installedNote(popup)).toContainText("could not be listed");
+  await search(popup).fill("hack");
+  await expect(installedNote(popup)).toHaveText("The fonts on this computer could not be listed.");
+  // Opening the page again tries again.
+  await popup.evaluate(() => { chrome.fontSettings.getFontList = () => Promise.resolve([]); });
+  await popup.getByRole("button", { name: "Back" }).click();
+  await addButton(popup).click();
+  await expect(installedNote(popup)).toContainText("No installed font has this name.");
 });
 
 test("lists the fonts of this computer", async ({ popup }) => {

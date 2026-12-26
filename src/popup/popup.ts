@@ -50,6 +50,7 @@ let latestChange = 0;
 /** The fonts found so far, each with its row, while the page for adding one is open. */
 let found: { font: InstalledFont; row: HTMLElement }[] = [];
 let searching: AbortController | undefined;
+let listingFailed = false;
 let countTimer: ReturnType<typeof setTimeout> | undefined;
 
 interface Message {
@@ -208,6 +209,7 @@ async function openPicker(): Promise<void> {
   searchInput.value = "";
   fixedWidthBox.checked = true;
   found = [];
+  listingFailed = false;
   installedList.replaceChildren();
   installedList.hidden = true;
   installedNote.textContent = "";
@@ -228,7 +230,9 @@ async function openPicker(): Promise<void> {
   } catch (error) {
     if (signal.aborted) return;
     console.error(error);
-    installedNote.textContent = "The fonts on this computer could not be listed.";
+    searching = undefined;
+    listingFailed = true;
+    filterFonts();
   }
 }
 
@@ -254,7 +258,8 @@ function filterFonts(): void {
   if (!installedList.contains(document.activeElement)) setStop(installedList);
   // While fonts are still being added, a match can follow.
   let help = "";
-  if (shown.size === 0 && !searching) {
+  if (listingFailed) help = "The fonts on this computer could not be listed.";
+  else if (shown.size === 0 && !searching) {
     const added = rendered?.fonts.some((name) => name.toLowerCase().includes(text));
     if (matches.length > 0) help = `${added ? "Already in your list." : "No fixed-width font has this name."} Turn off the option above to see others.`;
     else help = added ? "Already in your list." : "No installed font has this name. Install the font on this computer first, then add it here.";
