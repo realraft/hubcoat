@@ -19,6 +19,9 @@
     "default_title": "hubcoat",
     "default_popup": "popup.html"
   },
+  "background": {
+    "service_worker": "background.js"
+  },
   "content_scripts": [
     {
       "matches": [
