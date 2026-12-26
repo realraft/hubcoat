@@ -17,9 +17,10 @@ for (const name of ["catppuccin", "dracula"] as const) {
 
     for (const { theme } of imported) {
       await themes(popup).filter({ has: popup.getByText(theme.name, { exact: true }) }).click();
-      await expect.poll(() => background(page), theme.name).toBe(rgb(theme.colors["editor.background"]!));
-      const text = await page.locator("body").evaluate((body) => getComputedStyle(body).color);
-      expect(text, theme.name).toBe(rgb(theme.colors["editor.foreground"]!));
+      // Waits for both, because two themes can have the same background.
+      const text = () => page.locator("body").evaluate((body) => getComputedStyle(body).color);
+      await expect.poll(async () => [await background(page), await text()], theme.name)
+        .toEqual([rgb(theme.colors["editor.background"]!), rgb(theme.colors["editor.foreground"]!)]);
     }
   });
 }
