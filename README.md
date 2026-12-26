@@ -20,6 +20,7 @@
 <p align="center">
   <a href="https://github.com/realraft/hubcoat/actions/workflows/checks.yml"><img src="https://github.com/realraft/hubcoat/actions/workflows/checks.yml/badge.svg?branch=main" alt="Status of the checks"></a>
   <a href="#install"><img src="https://img.shields.io/badge/Edge%20%26%20Chromium-123%2B-1f2a44" alt="Edge and Chromium 123 or later"></a>
+  <a href="#firefox"><img src="https://img.shields.io/badge/Firefox-140%2B-1f2a44" alt="Firefox 140 or later"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-1f2a44" alt="License: GPL 3.0"></a>
 </p>
 
@@ -66,7 +67,7 @@ The vscode repository in three VS Code themes, with different file icons and cod
 
 ## Install
 
-**hubcoat** works in Microsoft Edge and other Chromium browsers, version 123 or later. It is not in an extension store, so you build it once with [Node.js](https://nodejs.org) 22 or later:
+**hubcoat** works in Microsoft Edge and other Chromium browsers, version 123 or later, and in Firefox for desktop, version 140 or later. It is not in an extension store, so you build it once with [Node.js](https://nodejs.org) 22 or later:
 
 ```sh
 git clone https://github.com/realraft/hubcoat.git
@@ -75,19 +76,30 @@ npm ci
 npm run build
 ```
 
-Then add it to your browser:
+Then add it to your browser.
+
+### Edge and other Chromium browsers
 
 1. Open `edge://extensions`, or `chrome://extensions` in other browsers.
 2. Turn on **Developer mode**.
 3. Choose **Load unpacked** and select the new `dist` folder.
 
-The browser loads the extension from that folder each time it starts, so keep it where it is. The guide explains how to [update hubcoat](docs/GUIDE.md#update-hubcoat) and how to [use it on a computer without Node.js](docs/GUIDE.md#use-it-on-a-computer-without-nodejs).
+The browser loads the extension from that folder each time it starts, so keep it where it is.
+
+### Firefox
+
+1. Open `about:debugging#/runtime/this-firefox`.
+2. Choose **Load Temporary Add-on…** and select `manifest.json` in the new `dist-firefox` folder.
+
+Firefox removes the extension when it closes, because it only keeps those that Mozilla has signed. Your themes are still there once you load it again. The guide describes [two ways to keep it](docs/GUIDE.md#keep-hubcoat-in-firefox).
+
+The guide also explains how to [update hubcoat](docs/GUIDE.md#update-hubcoat) and how to [use it on a computer without Node.js](docs/GUIDE.md#use-it-on-a-computer-without-nodejs).
 
 ## Get started
 
 1. In VS Code, open the **Extensions** view, right-click a theme and choose **Download VSIX**.
 2. Select the hubcoat icon in your browser's toolbar. If it is hidden, look under the **Extensions** button.
-3. Choose **Import theme…** and select the file.
+3. Choose **Import theme…** and select the file. In Firefox, this opens a tab first, where you choose the button once more.
 4. Click a theme in the list to use it.
 
 Icon packs work the same way. The [guide](docs/GUIDE.md) covers other places to get themes, using file icons and your code font, and what to expect.
