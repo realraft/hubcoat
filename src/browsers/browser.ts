@@ -4,4 +4,6 @@ export interface Browser {
   fontNames(): Promise<string[]>;
   /** Lets the user choose a file to import, which the input then has. */
   chooseFile(input: HTMLInputElement): void;
+  /** Runs once the popup shows the saved settings. */
+  onShown?(): void;
 }

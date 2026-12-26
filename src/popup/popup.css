@@ -250,6 +250,8 @@ input[type="search"] {
   container-type: inline-size;
 }
 
+/* Only there in Firefox. */
+#import-hint:has(+ [hidden]),
 .list:has(> [hidden]) {
   display: none;
 }

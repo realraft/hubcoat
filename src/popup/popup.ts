@@ -103,6 +103,7 @@ void run(async () => {
 }).finally(() => {
   document.body.classList.remove("loading");
   showSelected(themeList);
+  browser.onShown?.();
 });
 
 function isSelected(tab: HTMLElement): boolean {

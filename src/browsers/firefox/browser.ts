@@ -1,6 +1,8 @@
 import type { Browser } from "../browser";
+import { chooseFile, continueImport } from "./import-tab";
 
 export const browser: Browser = {
   fontNames: async () => [],
-  chooseFile: (input) => input.click(),
+  chooseFile,
+  onShown: continueImport,
 };
