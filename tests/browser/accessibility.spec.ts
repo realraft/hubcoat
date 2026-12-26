@@ -130,10 +130,11 @@ test("a screen reader finds one thing in each row to choose it, and one to remov
   expect((await inList()).slice(0, 3)).toEqual(["button Octicons, GitHub default", ...row("Catppuccin Frappé")]);
   await popup.getByRole("tab", { name: "Code fonts" }).click();
   expect((await inList()).slice(-2)).toEqual([expect.stringMatching(/^button Georgia/), "button Remove Georgia"]);
+  await popup.getByRole("button", { name: "Remove Arial" }).click();
   await popup.getByRole("button", { name: "Add font…" }).click();
   await popup.getByRole("checkbox", { name: "Only show fixed-width fonts" }).uncheck();
   // Which of the fonts there are depends on the computer.
-  await expect.poll(async () => (await inList()).length).toBeGreaterThan(1);
+  await expect(popup.locator("#installed").getByText("Arial")).toBeVisible();
   expect(await inList()).toEqual((await popup.locator("#installed li:not([hidden])").allTextContents()).map((name) => `button ${name}`));
 });
 
