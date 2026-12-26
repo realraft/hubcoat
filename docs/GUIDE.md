@@ -159,7 +159,7 @@ It asks the browser for the names of your installed fonts only to list them when
 
 1. Get the latest version with `git pull`, then run `npm ci` and `npm run build`.
 2. Open `edge://extensions` and choose **Reload** on hubcoat's card.
-3. Open the hubcoat popup once, and reload any open GitHub tabs.
+3. Reload any open GitHub tabs.
 
 ## Use it on a computer without Node.js
 

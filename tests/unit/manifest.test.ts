@@ -7,7 +7,7 @@ test("requests only local storage, the list of installed fonts, GitHub and Gist"
     "https://github.com/*",
     "https://gist.github.com/*",
   ]);
-  for (const key of ["host_permissions", "optional_permissions", "optional_host_permissions", "background"]) {
+  for (const key of ["host_permissions", "optional_permissions", "optional_host_permissions"]) {
     expect(manifest).not.toHaveProperty(key);
   }
 });

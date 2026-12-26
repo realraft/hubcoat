@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import {
   activateTheme, addFont, addImported, chooseIconPack, iconsKey, loadGitHubMode, loadIconPack, loadIconSettings, loadState, rebuildCss,
   removeFont, removeIconPack, removeTheme, type SavedApplied, saveGitHubMode, setFollowSystem, setFont, setIconSettings, type StorageArea,
@@ -196,6 +196,22 @@ test("CSS from another version is rebuilt, current CSS is left alone", async () 
   storage.data.applied = { ...current, css: "old", version: CSS_VERSION - 1 };
   await rebuildCss(storage);
   expect(applied(storage)).toEqual(current);
+});
+
+test.each(["onInstalled", "onStartup"])("the background script rebuilds CSS from another version: %s", async (event) => {
+  const storage = fakeStorage();
+  await addImported(storage, [theme("a")]);
+  const current = applied(storage)!;
+  storage.data.applied = { ...current, css: "old", version: CSS_VERSION - 1 };
+  const listeners: Record<string, () => void> = {};
+  const on = (name: string) => ({ addListener: (listener: () => void) => { listeners[name] = listener; } });
+  vi.stubGlobal("chrome", { runtime: { onInstalled: on("onInstalled"), onStartup: on("onStartup") }, storage: { local: storage } });
+  vi.resetModules();
+  await import("../../src/background");
+  expect(applied(storage)!.css).toBe("old");
+  listeners[event]!();
+  await vi.waitFor(() => expect(applied(storage)).toEqual(current));
+  vi.unstubAllGlobals();
 });
 
 test("changes made at the same time are all kept", async () => {
