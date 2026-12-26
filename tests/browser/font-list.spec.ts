@@ -1,21 +1,19 @@
 import type { Page } from "@playwright/test";
 import { expect, openProfile, test } from "./extension";
 import {
-  background, CASCADIA, expectInUse, fakeGitHub, firstFonts, fixtureFile, GITHUB_DARK, githubColors, HACK, LATTE_PAGE,
-  provideFont, theme,
+  background, CASCADIA, expectInUse, fakeGitHub, firstFonts, fixtureFile, GITHUB_DARK, githubColors, HACK, LATTE_PAGE, listFonts,
+  provideFont, status, tab, theme,
 } from "./github";
 
 const SANS = "Test Sans";
 const EVIL = `Evil"; } body { display: none } <b>`;
 
-const tab = (popup: Page, name: string) => popup.getByRole("tab", { name });
 const githubFont = (popup: Page) => popup.locator("#github-font");
 const fonts = (popup: Page) => popup.locator("#fonts .use:not(#github-font)");
 const font = (popup: Page, name: string) => fonts(popup).filter({ hasText: name });
 const inline = (popup: Page) => popup.getByRole("checkbox", { name: "Use for inline code" });
 const ligatures = (popup: Page) => popup.getByRole("checkbox", { name: "Ligatures" });
 const noLigatures = (popup: Page) => popup.getByText("Not in this font");
-const status = (popup: Page) => popup.locator("#status");
 const installedNote = (popup: Page) => popup.getByRole("region", { name: "Add a code font" }).getByRole("status");
 const addButton = (popup: Page) => popup.getByRole("button", { name: "Add font…" });
 const search = (popup: Page) => popup.getByRole("searchbox", { name: "Search installed fonts" });
@@ -29,11 +27,11 @@ async function openFontTab(popup: Page): Promise<void> {
   await popup.bringToFront();
   await provideFont(popup, HACK);
   await provideFont(popup, CASCADIA);
-  await popup.evaluate(({ names, sans }) => {
+  await listFonts(popup, [HACK, "Not Really There", SANS, CASCADIA, "Marlett", EVIL, CASCADIA]);
+  await popup.evaluate((sans) => {
     // Drawn with an unequal width, by a font that is on every computer.
     document.fonts.add(new FontFace(sans, "local(Arial), local('Liberation Sans'), local('DejaVu Sans')"));
-    chrome.fontSettings.getFontList = async () => names.map((fontId) => ({ fontId, displayName: fontId }));
-  }, { names: [HACK, "Not Really There", SANS, CASCADIA, "Marlett", EVIL, CASCADIA], sans: SANS });
+  }, SANS);
   await popup.evaluate((name) => document.fonts.load(`14px "${name}"`), SANS);
   await tab(popup, "Code fonts").click();
 }
@@ -299,7 +297,7 @@ test("marks a font that is no longer installed", async ({ popup }) => {
   const name = "Test Mono";
   await openFontTab(popup);
   await provideFont(popup, HACK, [name]);
-  await popup.evaluate((fontId) => { chrome.fontSettings.getFontList = async () => [{ fontId, displayName: fontId }]; }, name);
+  await listFonts(popup, [name]);
   await add(popup, name);
   await expect(popup.getByText("Not installed")).toHaveCount(0);
   await popup.reload();
@@ -329,7 +327,7 @@ test("says when the installed fonts cannot be listed", async ({ popup }) => {
   await search(popup).fill("hack");
   await expect(installedNote(popup)).toHaveText("The fonts on this computer could not be listed.");
   // Opening the page again tries again.
-  await popup.evaluate(() => { chrome.fontSettings.getFontList = () => Promise.resolve([]); });
+  await listFonts(popup, []);
   await popup.getByRole("button", { name: "Back" }).click();
   await addButton(popup).click();
   await expect(installedNote(popup)).toContainText("No installed font has this name.");
@@ -349,8 +347,8 @@ test("the page for adding a font can be used right away with 500 fonts, which sq
   const header = () => popup.locator("header:visible").boundingBox();
   const listTop = async () => (await popup.locator("#installed").boundingBox())!.y;
   const before = await header();
+  await listFonts(popup, names);
   const times = await popup.evaluate(async (names) => {
-    chrome.fontSettings.getFontList = async () => names.map((fontId) => ({ fontId, displayName: fontId }));
     const start = performance.now();
     const frames = [start];
     let first = 0;

@@ -1,16 +1,14 @@
 import type { Page } from "@playwright/test";
 import { iconFile, svg, vsixFile } from "../unit/helpers";
 import { expect, openProfile, test } from "./extension";
-import { expectInUse, fixtureFile, theme, themes } from "./github";
+import { expectInUse, fixtureFile, status, tab, theme, themes } from "./github";
 
-const tab = (popup: Page, name: string) => popup.getByRole("tab", { name });
 const packs = (popup: Page) => popup.locator("#icon-packs .use:not(#github-icons)");
 const pack = (popup: Page, name: string) => packs(popup).and(popup.getByRole("button", { name, exact: true }));
 const githubIcons = (popup: Page) => popup.locator("#github-icons");
 const importButton = (popup: Page) => popup.getByRole("button", { name: "Import icons…" });
 const inChanges = (popup: Page) => popup.getByRole("checkbox", { name: "Use in pull requests and commits" });
 const atEnd = (popup: Page) => popup.getByRole("checkbox", { name: "Show + and − at the end of the row" });
-const status = (popup: Page) => popup.locator("#status");
 const choose = async (popup: Page, file: File | ReturnType<typeof fixtureFile>) =>
   popup.locator("#file").setInputFiles(file instanceof File
     ? { name: file.name, mimeType: "application/octet-stream", buffer: Buffer.from(await file.arrayBuffer()) } : file);

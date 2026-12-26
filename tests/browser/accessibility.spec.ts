@@ -1,7 +1,7 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./extension";
-import { expectInUse, fixtureFile, theme, themes } from "./github";
+import { expectInUse, fixtureFile, listFonts, theme, themes } from "./github";
 
 const FONTS = ["Arial", "Consolas", "Courier New", "Georgia"];
 
@@ -12,8 +12,8 @@ async function fill(popup: Page): Promise<void> {
   await popup.evaluate(async (names) => {
     const { state } = await chrome.storage.local.get<{ state: { fonts: string[] } }>("state");
     await chrome.storage.local.set({ state: { ...state, fonts: names } });
-    chrome.fontSettings.getFontList = async () => names.map((fontId) => ({ fontId, displayName: fontId }));
   }, FONTS);
+  await listFonts(popup, FONTS);
 }
 
 const LISTS = [["Themes", "themes"], ["File icons", "icon-packs"], ["Code fonts", "fonts"]] as const;
@@ -79,9 +79,7 @@ for (const [tab, id] of LISTS) {
 }
 
 test("the list of installed fonts is one stop, and skips the fonts that a search hides", async ({ popup }) => {
-  await popup.evaluate((names) => {
-    chrome.fontSettings.getFontList = async () => names.map((fontId) => ({ fontId, displayName: fontId }));
-  }, Array.from({ length: 12 }, (_, index) => `${index % 2 ? "Odd" : "Even"} ${index}`));
+  await listFonts(popup, Array.from({ length: 12 }, (_, index) => `${index % 2 ? "Odd" : "Even"} ${index}`));
   // Made-up fonts are not really installed, so they are drawn by one that is.
   await popup.evaluate(async () => {
     for (let index = 0; index < 12; index++) {
@@ -195,10 +193,11 @@ test("goes to what was imported, says what was removed, and shows nothing for it
 });
 
 test("says how many fonts a search found, once the user stops typing", async ({ popup }) => {
+  const names = ["Odd 1", "Odd 2", "Even 3"];
+  await listFonts(popup, names);
   await popup.evaluate((names) => {
-    chrome.fontSettings.getFontList = async () => names.map((fontId) => ({ fontId, displayName: fontId }));
     for (const name of names) document.fonts.add(new FontFace(name, "local(Arial), local('Liberation Sans'), local('DejaVu Sans')"));
-  }, ["Odd 1", "Odd 2", "Even 3"]);
+  }, names);
   await popup.evaluate(() => Promise.all([...document.fonts].map((font) => font.load())));
   await popup.getByRole("tab", { name: "Code fonts" }).click();
   await popup.getByRole("button", { name: "Add font…" }).click();

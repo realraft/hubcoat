@@ -72,6 +72,10 @@ export const themes = (popup: Page) => popup.locator("#themes .use:not(#github-c
 export const theme = (popup: Page, name: string) => themes(popup).and(popup.getByRole("button", { name }));
 export const githubColors = (popup: Page) => popup.locator("#github-colors");
 
+export const tab = (popup: Page, name: string) => popup.getByRole("tab", { name });
+/** What did not work, beside the title. */
+export const status = (popup: Page) => popup.locator("#status");
+
 /** Exactly one item in a list is in use, and it is this one. */
 export async function expectInUse(item: Locator): Promise<void> {
   await expect(item).toHaveAttribute("aria-current", "true");
@@ -87,6 +91,13 @@ const FONT_FILES: Record<string, string> = { [HACK]: "HackNerdFontMono-Regular.t
 export function appliedFont(font: Partial<FontSettings> = {}, theme: Applied | null = null): Applied {
   const css = buildCss(null, { family: HACK, inline: false, ligatures: false, ...font });
   return { css: theme ? `${theme.css}\n${css}` : css, type: theme?.type ?? null };
+}
+
+/** Lets the browser say that these are the fonts on the computer. Only the ones that can be drawn are offered. */
+export async function listFonts(popup: Page, names: string[]): Promise<void> {
+  await popup.evaluate((names) => {
+    chrome.fontSettings.getFontList = async () => names.map((fontId) => ({ fontId, displayName: fontId }));
+  }, names);
 }
 
 /** Makes a font usable on a page as if it were installed, without installing it on the computer. */
