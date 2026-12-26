@@ -1,8 +1,10 @@
 import { expect, test } from "vitest";
 import packageInfo from "../../package.json";
-import manifest from "../../src/manifest.json";
+import chromium from "../../src/browsers/chromium/manifest.json";
+import shared from "../../src/manifest.json";
 
 test("requests only local storage, the list of installed fonts, GitHub and Gist", () => {
+  const manifest = { ...shared, ...chromium };
   expect(manifest.permissions).toEqual(["storage", "fontSettings"]);
   expect(manifest.content_scripts.flatMap((script) => script.matches)).toEqual([
     "https://github.com/*",
@@ -14,5 +16,5 @@ test("requests only local storage, the list of installed fonts, GitHub and Gist"
 });
 
 test("has the same version and description as the package", () => {
-  expect(manifest).toMatchObject({ version: packageInfo.version, description: packageInfo.description });
+  expect(shared).toMatchObject({ version: packageInfo.version, description: packageInfo.description });
 });

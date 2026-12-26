@@ -1,3 +1,4 @@
+import { browser } from "#browser";
 import { isFontName } from "../theme/font";
 
 export interface InstalledFont {
@@ -74,10 +75,9 @@ function isFixedWidth(name: string): boolean {
   return width(`"${name}", serif`, "iiiiiiii") === width(`"${name}", serif`, "MMMMMMMM");
 }
 
-/** Every installed font that can be used for text, by name, in parts because measuring them takes a moment. */
+/** The installed fonts to offer that can be used for text, by name, in parts because measuring them takes a moment. */
 export async function* installedFonts(): AsyncGenerator<InstalledFont[]> {
-  const listed = (await chrome.fontSettings.getFontList()).map(({ fontId }) => fontId);
-  const names = [...new Set(listed)]
+  const names = [...new Set(await browser.fontNames())]
     .filter((name) => isFontName(name) && !SYMBOL_FONTS.test(name))
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 

@@ -11,7 +11,8 @@
     "noUnusedParameters": true,
     "resolveJsonModule": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "paths": { "#browser": ["./src/browsers/chromium/browser.ts"] }
   },
   "include": ["src", "tests", "*.config.ts"]
 }
