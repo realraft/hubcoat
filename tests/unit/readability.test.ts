@@ -56,6 +56,8 @@ describe.each(THEMES)("%s", (_, load) => {
     for (const part of ["Line", "Num", "Word"]) {
       for (const change of ["addition", "deletion"]) expectReadable(p.text, page[`--diffBlob-${change}${part}-bgColor`]!, 4.4);
     }
+    // The active one is also behind the names of opened steps in the logs of Actions.
+    for (const state of ["rest", "hover", "active"]) expectReadable(p.text, page[`--control-bgColor-${state}`]!);
     expectReadable(page["--button-default-fgColor-rest"]!, p.page);
     expectReadable(p.controlText, page["--button-default-bgColor-rest"]!);
     expectReadable(buttonVariables(p)["--button-star-iconColor"]!, p.control, 3);

@@ -27,7 +27,7 @@ import { buildPalette } from "./palette";
 import type { Theme } from "./types";
 
 /** Increase this when the generated CSS changes, so that saved CSS is rebuilt. */
-export const CSS_VERSION = 16;
+export const CSS_VERSION = 17;
 
 /** Builds the stylesheet for GitHub. It is empty without a theme and a font. */
 export function buildCss(theme: Theme | null, font: FontSettings = NO_FONT): string {
