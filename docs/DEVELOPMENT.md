@@ -46,7 +46,7 @@ The check is not signed in, so it cannot see these pages. Look at them yourself 
 
 ## Screenshots
 
-Run `npm run screenshots` after a change to how the popup or the themed pages look. It opens a public file on GitHub, so it needs a network connection. The fonts Cascadia Code and Hack Nerd Font Mono have to be installed.
+Run `npm run screenshots` after a change to how the popup or the themed pages look. It opens public pages of the vscode repository, so it needs a network connection. The fonts Cascadia Code and Hack Nerd Font Mono have to be installed.
 
 Look at the pictures before you commit them. `docs/images/banner.png` is not a screenshot and stays as it is.
 
