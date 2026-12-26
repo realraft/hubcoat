@@ -20,6 +20,8 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
+      - run: npm run firefox:download
+      - run: npm run test:firefox
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
