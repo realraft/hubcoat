@@ -318,7 +318,7 @@
   --contribution-default-bgColor-4: #a6d189 !important;
   --overlay-bgColor: #292c3c !important;
   --overlay-backdrop-bgColor: #181a2380 !important;
-  --selection-bgColor: #949cbb40 !important;
+  --selection-bgColor: #cfdaff28 !important;
   --highlight-neutral-bgColor: #3d3e4b !important;
   --skeletonLoader-bgColor: #c6d0f51a !important;
   --sideNav-bgColor-selected: #3c4054 !important;
@@ -391,7 +391,7 @@
   --menu-bgColor-active: #c6d0f514 !important;
   --progressBar-bgColor-neutral: #a8b1d2 !important;
   --progressBar-track-borderColor: #62688000 !important;
-  --codeMirror-selection-bgColor: #949cbb40 !important;
+  --codeMirror-selection-bgColor: #cfdaff28 !important;
   --control-borderColor-disabled: #c6d0f51a !important;
   --control-borderColor-selected: #626880 !important;
   --control-danger-fgColor-hover: #e78284 !important;

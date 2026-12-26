@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { contrast, flatten, isTransparent, luminance, mix, parseHex, readableOn, withAlpha, readable } from "../../src/theme/color";
+import { contrast, flatten, isTransparent, luminance, mix, parseHex, readableOn, seeThrough, withAlpha, readable } from "../../src/theme/color";
 
 test("parseHex normalizes every hex form", () => {
   expect(parseHex("#ABC")).toBe("#aabbcc");
@@ -26,6 +26,20 @@ test("withAlpha and isTransparent handle opacity", () => {
   expect(withAlpha("#112233", 0.5)).toBe("#11223380");
   expect(isTransparent("#11223300")).toBe(true);
   expect(isTransparent("#112233")).toBe(false);
+});
+
+test.each([
+  ["Dracula's solid selection", "#44475a", "#282a36"],
+  ["a darker color on a light page", "#c9d0e0", "#eff1f5"],
+  ["one that is see-through already", "#9399b240", "#1e1e2e"],
+  ["black", "#ffffff", "#000000"],
+  ["white", "#000000", "#ffffff"],
+  ["the page's own color", "#282a36", "#282a36"],
+])("seeThrough looks the same on the background: %s", (_, color, background) => {
+  const result = seeThrough(color, background);
+  const channels = (of: string) => of.slice(1).match(/../g)!.map((part) => Number.parseInt(part, 16));
+  const wanted = channels(flatten(color, background));
+  for (const [at, channel] of channels(flatten(result, background)).entries()) expect(Math.abs(channel - wanted[at]!)).toBeLessThanOrEqual(1);
 });
 
 test("contrast matches WCAG reference values", () => {
