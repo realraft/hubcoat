@@ -1,6 +1,6 @@
 # Development
 
-You need [Node.js](https://nodejs.org) 22 or later. Run `npm ci` once, and `npx playwright install chromium` before the first browser test.
+You need [Node.js](https://nodejs.org) 24.5 or later. An older version can build hubcoat, but not run its unit tests. Run `npm ci` once, and `npx playwright install chromium` before the first browser test.
 
 ## Commands
 

@@ -220,13 +220,17 @@ export async function saveGitHubMode(storage: StorageArea, mode: string | null):
 /** What to save together with a change. Prepared when it is the change's turn, so that later ones still come after it. */
 type More = () => Promise<Record<string, unknown>>;
 
-let lastUpdate: Promise<unknown> = Promise.resolve();
+/** Runs one action at a time, in the order they came in, across everything of the extension that is open. */
+const inTurn = <T>(action: () => Promise<T>): Promise<T> => navigator.locks.request("state", action) as Promise<T>;
 
 /** Changes are made one at a time, because one that starts before another is saved would undo it. */
 function update(storage: StorageArea, change: (state: State) => State, more?: More): Promise<State> {
-  const result = lastUpdate.then(() => save(storage, change, more));
-  lastUpdate = result.catch(() => {});
-  return result;
+  return inTurn(() => save(storage, change, more));
+}
+
+/** What is saved once all changes made so far are. */
+export function loadLatestState(storage: StorageArea): Promise<State> {
+  return inTurn(() => loadState(storage));
 }
 
 async function save(storage: StorageArea, change: (state: State) => State, more?: More): Promise<State> {

@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, openProfile, test } from "./extension";
 import {
   background, CASCADIA, expectInUse, fakeGitHub, firstFonts, fixtureFile, GITHUB_DARK, githubColors, HACK, LATTE_PAGE, listFonts,
-  provideFont, status, tab, theme,
+  provideFont, status, tab, theme, untilRedrawn,
 } from "./github";
 
 const SANS = "Test Sans";
@@ -475,18 +475,18 @@ test("works with only the keyboard, and keeps the focus where the user is", asyn
   await expectInUse(font(popup, CASCADIA));
 
   await press("ArrowUp");
-  await press("Space");
+  await untilRedrawn(popup, () => press("Space"));
   await expectInUse(githubFont(popup));
   await expect(githubFont(popup)).toBeFocused();
   await press("ArrowDown");
-  await press("Space");
+  await untilRedrawn(popup, () => press("Space"));
   await expectInUse(font(popup, CASCADIA));
   await expect(font(popup, CASCADIA)).toBeFocused();
   await expect(inline(popup)).toBeEnabled();
   await press("ArrowRight");
   await expect(popup.getByRole("button", { name: `Remove ${CASCADIA}` })).toBeFocused();
   await press("Tab");
-  await press("Space");
+  await untilRedrawn(popup, () => press("Space"));
   await expect(inline(popup)).toBeChecked();
   await press("Tab");
   await press("Space");

@@ -240,7 +240,7 @@ test("in high-contrast mode, the focus, the selected tab and the item in use can
   await popup.locator("#file").setInputFiles(fixtureFile("catppuccin"));
   await expect(themes(popup)).toHaveCount(4);
   for (const name of ["Latte", "Mocha"]) await untilRedrawn(popup, () => theme(popup, `Catppuccin ${name}`).click());
-  await popup.locator("#follow-system").check();
+  await untilRedrawn(popup, () => popup.locator("#follow-system").check());
   const style = (selector: string, property: string) => popup.locator(selector).first().evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
   expect(await style("[role=tab][aria-selected=true]", "border-top-color")).not.toBe(await style("[role=tab][aria-selected=false]", "border-top-color"));
   expect(await style("li:has([aria-current=true])", "border-left-width")).toBe("4px");

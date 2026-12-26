@@ -334,7 +334,7 @@ test("can be used with only the keyboard", async ({ popup }) => {
   expect(await focused()).toBe("Import theme…");
   await press("Enter");
   await expect.poll(focused).toBe("Dracula Theme, Dark");
-  await press("Enter");
+  await untilRedrawn(popup, () => press("Enter"));
   await expectInUse(theme(popup, "Dracula Theme, Dark"));
   await expect.poll(focused).toBe("Dracula Theme, Dark");
 
@@ -344,7 +344,7 @@ test("can be used with only the keyboard", async ({ popup }) => {
   expect(await focused()).toBe("Dracula Theme, Dark");
   await press("ArrowDown");
   expect(await focused()).toBe("Dracula Theme Soft, Dark");
-  await press("Enter");
+  await untilRedrawn(popup, () => press("Enter"));
   await expectInUse(theme(popup, "Soft"));
   await expect.poll(focused).toBe("Dracula Theme Soft, Dark");
 
