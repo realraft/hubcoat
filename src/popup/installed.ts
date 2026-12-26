@@ -75,16 +75,21 @@ function isFixedWidth(name: string): boolean {
   return width(`"${name}", serif`, "iiiiiiii") === width(`"${name}", serif`, "MMMMMMMM");
 }
 
+/** The font, if it is installed and can be used for text. */
+export function installedFont(name: string): InstalledFont | undefined {
+  if (!isFontName(name) || SYMBOL_FONTS.test(name) || !isInstalled(name)) return undefined;
+  return { name, fixedWidth: isFixedWidth(name) };
+}
+
 /** The installed fonts to offer that can be used for text, by name, in parts because measuring them takes a moment. */
 export async function* installedFonts(): AsyncGenerator<InstalledFont[]> {
-  const names = [...new Set(await browser.fontNames())]
-    .filter((name) => isFontName(name) && !SYMBOL_FONTS.test(name))
-    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  const names = [...new Set(await browser.fontNames())].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
   let part: InstalledFont[] = [];
   let start = performance.now();
   for (const name of names) {
-    if (isInstalled(name)) part.push({ name, fixedWidth: isFixedWidth(name) });
+    const font = installedFont(name);
+    if (font) part.push(font);
     if (performance.now() - start < MAX_BUSY_MS) continue;
     yield part;
     part = [];
