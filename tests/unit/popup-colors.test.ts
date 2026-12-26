@@ -15,6 +15,7 @@ function onGitHub(theme: Theme): Record<string, string> {
     ...Object.fromEntries(POPUP_VARIABLES.map((name) => [name, value(page, name)])),
     "--menuBar-bgColor": value(menuBar, "background-color"),
     "--menuBar-fgColor": value(menuBar, "--fgColor-default"),
+    "--menuBar-focus-outline-color": value(page, "--focus-outline-color"),
     "--menuBar-fgColor-attention": value(page, "--fgColor-attention"),
     "--menuBar-fgColor-danger": value(page, "--fgColor-danger"),
   };
@@ -25,18 +26,15 @@ const BLUE_BAR = { "editor.background": "#ffffff", "editor.foreground": "#333333
 const FAINT = { "editor.background": "#222222", "editor.foreground": "#444444", "textLink.foreground": "#333333", "terminal.ansiRed": "#552222" };
 
 test.each([
-  ["catppuccin", "Catppuccin Mocha"],
-  ["dracula", "Dracula Theme"],
-] as const)("%s: %s is readable, so the popup gets the colors that GitHub gets", async (fixture, label) => {
+  ["catppuccin", "Catppuccin Mocha", []],
+  ["dracula", "Dracula Theme", ["--focus-outline-color", "--menuBar-focus-outline-color"]],
+  ["catppuccin", "Catppuccin Latte", ["--fgColor-muted", "--menuBar-fgColor", "--menuBar-focus-outline-color", "--menuBar-fgColor-attention", "--menuBar-fgColor-danger"]],
+] as const)("%s: %s has the colors that GitHub gets, except for what is hard to see", async (fixture, label, different) => {
   const theme = await fixtureTheme(fixture, label);
-  expect(popupVariables(theme)).toEqual(onGitHub(theme));
-});
-
-test("only what is hard to see differs from GitHub", async () => {
-  const latte = await fixtureTheme("catppuccin", "Catppuccin Latte");
-  const popup = popupVariables(latte);
-  const github = onGitHub(latte);
-  expect(Object.keys(popup).filter((name) => popup[name] !== github[name])).toEqual(["--fgColor-muted", "--menuBar-fgColor", "--menuBar-fgColor-attention", "--menuBar-fgColor-danger"]);
+  const popup = popupVariables(theme);
+  const github = onGitHub(theme);
+  expect(Object.keys(popup)).toEqual(Object.keys(github));
+  expect(Object.keys(popup).filter((name) => popup[name] !== github[name])).toEqual(different);
 });
 
 const themes: [string, () => Theme | Promise<Theme>][] = [
@@ -46,6 +44,7 @@ const themes: [string, () => Theme | Promise<Theme>][] = [
   ["a theme with two colors of little contrast", () => makeTheme(SOLARIZED)],
   ["a dark menu bar above a light page", () => makeTheme(BLUE_BAR)],
   ["a menu bar with text of little contrast", () => makeTheme({ ...BLUE_BAR, "titleBar.activeForeground": "#3a6fae" })],
+  ["a theme with a faint focus color", () => makeTheme({ ...BLUE_BAR, focusBorder: "#9ab8dd" })],
   ["a theme that nobody could read", () => makeTheme(FAINT)],
 ];
 
@@ -67,6 +66,10 @@ test.each(themes)("all text has enough contrast, and what is in use stands out, 
   const bar = color("--menuBar-bgColor");
   const barText = color("--menuBar-fgColor");
   for (const share of [0, 0.12, 0.16]) expect(contrast(barText, mix(bar, barText, share)), `the menu bar with ${share}`).toBeGreaterThanOrEqual(4.5);
+  for (const background of ["--bgColor-default", "--bgColor-accent-muted", "--control-transparent-bgColor-hover"]) {
+    expect(contrast(color("--focus-outline-color"), color(background)), `the focus on ${background}`).toBeGreaterThanOrEqual(3);
+  }
+  for (const share of [0, 0.12, 0.16]) expect(contrast(color("--menuBar-focus-outline-color"), mix(bar, barText, share)), `the focus in the menu bar with ${share}`).toBeGreaterThanOrEqual(3);
   // The warning sign beside the title.
   for (const name of ["--menuBar-fgColor-attention", "--menuBar-fgColor-danger"]) expect(contrast(color(name), bar), name).toBeGreaterThanOrEqual(3);
   // The signs in the preview of the file icons.

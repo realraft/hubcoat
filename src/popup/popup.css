@@ -16,6 +16,7 @@
   --control-transparent-bgColor-hover: light-dark(#818b981a, #656c7633);
   --menuBar-bgColor: light-dark(#f6f8fa, #010409);
   --menuBar-fgColor: light-dark(#1f2328, #f0f6fc);
+  --menuBar-focus-outline-color: light-dark(#0969da, #1f6feb);
   --menuBar-fgColor-attention: light-dark(#9a6700, #d29922);
   --menuBar-fgColor-danger: light-dark(#d1242f, #f85149);
   --button-primary-bgColor-rest: light-dark(#1f883d, #238636);
@@ -477,6 +478,10 @@ path {
   outline-offset: 2px;
 }
 
+header :focus-visible {
+  outline-color: var(--menuBar-focus-outline-color);
+}
+
 li :focus-visible {
   outline-offset: -2px;
 }
@@ -574,12 +579,23 @@ li :focus-visible {
 
 /* High-contrast mode removes background colors and shadows. */
 @media (forced-colors: active) {
+  /* Icons keep the color they are given, which the system's background may hide. */
+  .note svg,
+  .octicon {
+    color: ButtonText !important;
+  }
+
   [role="tab"][aria-selected="true"] {
     border-color: Highlight;
   }
 
   li:has([aria-current="true"]) {
     border-left: 4px solid Highlight;
+  }
+
+  /* Level with the other rows, in spite of the border. */
+  [aria-current="true"] {
+    margin-left: -4px;
   }
 
   li > button:focus-visible,

@@ -180,3 +180,23 @@ test("says how many fonts a search found, once the user stops typing", async ({ 
   await popup.waitForTimeout(700);
   expect(await said()).toEqual(["2 fonts found", "1 font found", expect.stringContaining("No installed font has this name")]);
 });
+
+test("in high-contrast mode, the focus, the selected tab and the item in use can be told apart", async ({ popup }) => {
+  await popup.emulateMedia({ forcedColors: "active", colorScheme: "dark" });
+  await popup.locator("#file").setInputFiles(fixtureFile("catppuccin"));
+  await popup.locator("#follow-system").check();
+  const style = (selector: string, property: string) => popup.locator(selector).first().evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
+  expect(await style("[role=tab][aria-selected=true]", "border-top-color")).not.toBe(await style("[role=tab][aria-selected=false]", "border-top-color"));
+  expect(await style("li:has([aria-current=true])", "border-left-width")).toBe("4px");
+  expect(await style("li:has([aria-current=false])", "border-left-width")).toBe("0px");
+  for (const name of ["light", "dark"]) await expect(popup.getByRole("img", { name: `Used in ${name} mode` })).toHaveCSS("color", await style("#themes .name", "color"));
+  const systemText = await style("#themes .name", "color");
+  expect(new Set(await popup.locator("#icon-packs .octicon").evaluateAll((icons) => icons.map((icon) => getComputedStyle(icon).color)))).toEqual(new Set([systemText]));
+  for (const selector of ["#themes-tab", "#themes [aria-current=true]", "#follow-system", "#import"]) {
+    await popup.locator("#themes-tab").focus();
+    await popup.keyboard.press("Tab");
+    await popup.locator(selector).focus();
+    expect([await style(selector, "outline-style"), await style(selector, "outline-width")], selector).toEqual(["solid", "2px"]);
+    expect(await style(selector, "outline-color"), selector).not.toBe(await style("html", "background-color"));
+  }
+});
