@@ -146,6 +146,13 @@ export function pageVariables(p: Palette): Variables {
     "--borderColor-sponsors-emphasis": p.purple,
     "--borderColor-sponsors-muted": mutedBorder(p.purple),
 
+    // The contribution graph, from a day without any to the busiest ones.
+    "--contribution-default-bgColor-0": mix(p.page, p.text, 0.08),
+    "--contribution-default-bgColor-1": mix(p.page, p.green, 0.25),
+    "--contribution-default-bgColor-2": mix(p.page, p.green, 0.5),
+    "--contribution-default-bgColor-3": mix(p.page, p.green, 0.75),
+    "--contribution-default-bgColor-4": p.green,
+
     "--overlay-bgColor": p.overlay,
     "--overlay-backdrop-bgColor": withAlpha(mix(p.page, "#000000", 0.5), 0.5),
     "--selection-bgColor": p.selection,

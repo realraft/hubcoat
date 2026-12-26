@@ -14,6 +14,20 @@ describe("areas", () => {
     expect(contrast(variables["--button-danger-fgColor-rest"]!, variables["--button-danger-bgColor-rest"]!)).toBeGreaterThan(4);
   });
 
+  test.each([
+    ["catppuccin", "Catppuccin Latte", "#40a02b"],
+    ["catppuccin", "Catppuccin Mocha", "#a6e3a1"],
+    ["dracula", "Dracula Theme", "#50fa7b"],
+  ] as const)("the contribution graph rises evenly to the theme's green: %s, %s", async (file, name, green) => {
+    const palette = buildPalette(await fixtureTheme(file, name));
+    const variables = pageVariables(palette);
+    const shades = [0, 1, 2, 3, 4].map((level) => variables[`--contribution-default-bgColor-${level}`]!);
+    expect(shades[4]).toBe(green);
+    for (const [index, shade] of shades.slice(1).entries()) {
+      expect(contrast(shade, palette.page)).toBeGreaterThan(contrast(shades[index]!, palette.page) * 1.1);
+    }
+  });
+
   test("Latte uses its editor, title bar, side bar, widget, input and link colors", async () => {
     const palette = buildPalette(await fixtureTheme("catppuccin", "Catppuccin Latte"));
     expect(palette).toMatchObject({

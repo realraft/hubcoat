@@ -3,7 +3,7 @@ import type { ThemeType } from "./types";
 
 /**
  * GitHub's own values for the variables that a theme leaves alone, such as the colors of labels, charts and
- * the contribution graph. Like the ones in links.ts, they are missing when GitHub is set to the other mode.
+ * the contribution graph on special days. Like the ones in links.ts, they are missing when GitHub is set to the other mode.
  */
 export function defaultVariables(type: ThemeType): Variables {
   return Object.fromEntries(Object.entries(DEFAULTS).map(([name, [light, dark]]) => [name, type === "light" ? light : dark]));
@@ -49,11 +49,6 @@ const DEFAULTS: Record<string, [light: string, dark: string]> = {
   "--color-ansi-white-bright": ["var(--ansi-whiteBright)", "var(--ansi-whiteBright)"],
   "--color-ansi-yellow": ["var(--ansi-yellow)", "var(--ansi-yellow)"],
   "--color-ansi-yellow-bright": ["var(--ansi-yellowBright)", "var(--ansi-yellowBright)"],
-  "--contribution-default-bgColor-0": ["#eff2f5", "#151b23"],
-  "--contribution-default-bgColor-1": ["#aceebb", "#033a16"],
-  "--contribution-default-bgColor-2": ["#4ac26b", "#196c2e"],
-  "--contribution-default-bgColor-3": ["#2da44e", "#2ea043"],
-  "--contribution-default-bgColor-4": ["#116329", "#56d364"],
   "--contribution-default-borderColor-0": ["#1f23280d", "#0104090d"],
   "--contribution-default-borderColor-1": ["var(--contribution-default-borderColor-0)", "var(--contribution-default-borderColor-0)"],
   "--contribution-default-borderColor-2": ["var(--contribution-default-borderColor-0)", "var(--contribution-default-borderColor-0)"],

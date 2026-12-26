@@ -311,6 +311,11 @@
   --borderColor-severe-muted: #e6a58a66 !important;
   --borderColor-sponsors-emphasis: #f4b8e4 !important;
   --borderColor-sponsors-muted: #f4b8e466 !important;
+  --contribution-default-bgColor-0: #3c4054 !important;
+  --contribution-default-bgColor-1: #4e5b57 !important;
+  --contribution-default-bgColor-2: #6b8368 !important;
+  --contribution-default-bgColor-3: #88aa78 !important;
+  --contribution-default-bgColor-4: #a6d189 !important;
   --overlay-bgColor: #292c3c !important;
   --overlay-backdrop-bgColor: #181a2380 !important;
   --selection-bgColor: #949cbb40 !important;
@@ -566,6 +571,10 @@
   --borderColor-danger-muted: #ef9f7666 !important;
   --borderColor-severe-emphasis: #eab383 !important;
   --borderColor-severe-muted: #eab38366 !important;
+  --contribution-default-bgColor-1: #424e6f !important;
+  --contribution-default-bgColor-2: #536799 !important;
+  --contribution-default-bgColor-3: #6480c2 !important;
+  --contribution-default-bgColor-4: #769aeb !important;
   --control-danger-bgColor-active: #ef9f7640 !important;
   --button-primary-bgColor-rest: #769aeb !important;
   --button-primary-bgColor-hover: #87a6ed !important;
@@ -644,6 +653,10 @@
   --bgColor-success-muted: #343a50 !important;
   --borderColor-success-emphasis: #769aeb !important;
   --borderColor-success-muted: #769aeb66 !important;
+  --contribution-default-bgColor-1: #424e6f !important;
+  --contribution-default-bgColor-2: #536799 !important;
+  --contribution-default-bgColor-3: #6480c2 !important;
+  --contribution-default-bgColor-4: #769aeb !important;
   --button-primary-bgColor-rest: #769aeb !important;
   --button-primary-bgColor-hover: #87a6ed !important;
   --button-primary-bgColor-active: #91aeef !important;
