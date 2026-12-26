@@ -197,6 +197,32 @@ test("searches installed fonts, and says what to do when one is missing", async 
   await expect(installed(popup)).toHaveText([CASCADIA, HACK]);
 });
 
+test("holding Enter on the back button does not open the page again", async ({ popup }) => {
+  await openFontTab(popup);
+  await addButton(popup).click();
+  await popup.getByRole("button", { name: "Back" }).focus();
+  for (let press = 0; press < 5; press++) {
+    await popup.keyboard.down("Enter");
+    await popup.waitForTimeout(50);
+  }
+  await popup.keyboard.up("Enter");
+  await expect(addButton(popup)).toBeFocused();
+  await popup.keyboard.press("Enter");
+  await expect(search(popup)).toBeFocused();
+});
+
+test("the installed fonts can be clicked up to their right edge, and the first one that a search leaves has no line above it", async ({ popup }) => {
+  await openFontTab(popup);
+  await addButton(popup).click();
+  await expect(installed(popup)).toHaveCount(2);
+  const row = popup.locator("#installed li:visible").first();
+  const { x, y, width, height } = (await row.boundingBox())!;
+  expect(await popup.evaluate(([x, y]) => document.elementFromPoint(x!, y!)!.closest("button") !== null, [x + width - 4, y + height / 2])).toBe(true);
+  await search(popup).fill(HACK);
+  await expect(installed(popup)).toHaveText([HACK]);
+  await expect(row).toHaveCSS("border-top-width", "0px");
+});
+
 test("a double click opens or closes the page for adding a font, and does nothing else", async ({ popup }) => {
   // A list as long as the page for adding a font.
   const list = Array.from({ length: 6 }, (_, index) => `Old ${index}`);

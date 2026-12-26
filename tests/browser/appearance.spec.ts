@@ -189,6 +189,23 @@ test("a row can be clicked up to the place of the scrollbar, and its notes line 
   expect(new Set(ends).size).toBe(1);
 });
 
+test("a long name that is written from right to left loses its end, not its beginning", async ({ popup }) => {
+  const name = "سمة داكنة طويلة ".repeat(12).trim();
+  const content = JSON.stringify({ name, colors: { "editor.background": "#111111" } });
+  await popup.locator("#file").setInputFiles({ name: "a.json", mimeType: "application/json", buffer: Buffer.from(content) });
+  const label = popup.locator("#themes .name").last();
+  await expect(label).toHaveText(name);
+  // The first letter is at the right edge.
+  const [letter, box] = await label.evaluate((element) => {
+    const range = document.createRange();
+    range.setStart(element.firstChild!, 0);
+    range.setEnd(element.firstChild!, 1);
+    return [range.getBoundingClientRect(), element.getBoundingClientRect()].map(({ left, right }) => ({ left, right }));
+  });
+  expect(letter!.right).toBeCloseTo(box!.right, 0);
+  expect(letter!.left).toBeGreaterThan(box!.left);
+});
+
 test("keeps its size, and everything but the lists in place, whatever it shows", async ({ popup }) => {
   await popup.setViewportSize({ width: 400, height: 440 });
   await popup.emulateMedia({ colorScheme: "dark" });
