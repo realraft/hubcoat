@@ -218,7 +218,7 @@ async function openPicker(): Promise<void> {
   try {
     for await (const fonts of installedFonts()) {
       if (signal.aborted) return;
-      const more = fonts.filter(({ name }) => !rendered?.fonts.includes(name)).map((font) => ({ font, row: installedRow(font.name) }));
+      const more = fonts.map((font) => ({ font, row: installedRow(font.name) }));
       found.push(...more);
       installedList.append(...more.map(({ row }) => row));
       filterFonts();
@@ -247,7 +247,7 @@ function closePicker(): void {
 
 function filterFonts(): void {
   const text = searchInput.value.trim().toLowerCase();
-  const matches = found.filter(({ font }) => font.name.toLowerCase().includes(text));
+  const matches = found.filter(({ font }) => font.name.toLowerCase().includes(text) && !rendered?.fonts.includes(font.name));
   const shown = new Set(fixedWidthBox.checked ? matches.filter(({ font }) => font.fixedWidth) : matches);
   for (const entry of found) entry.row.hidden = !shown.has(entry);
   installedList.hidden = shown.size === 0;
@@ -370,6 +370,8 @@ function render(state: State): void {
   showFontOptions(font);
   showSample(font, activeTheme);
   for (const list of [themeList, iconPackList, fontList]) setStop(list);
+  // A font may just have been removed.
+  if (!picker.hidden) filterFonts();
   if (focusedId) document.getElementById(focusedId)?.focus();
 }
 
