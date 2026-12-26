@@ -1,19 +1,33 @@
 # Development
 
-You need [Node.js](https://nodejs.org) 24.5 or later. An older version can build hubcoat, but not run its unit tests. Run `npm ci` once, and `npx playwright install chromium` before the first browser test.
+You need [Node.js](https://nodejs.org) 24.5 or later. An older version can build hubcoat, but not run its unit tests. Run `npm ci` once, `npx playwright install chromium` before the first browser test, and `npm run firefox:download` before the first test in Firefox. That Firefox is only for the tests, and separate from your own.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `npm run build` | Builds the extension in `dist` |
+| `npm run build` | Builds the extension for Chromium in `dist`, and for Firefox in `dist-firefox` |
 | `npm run typecheck` | Checks types |
 | `npm test` | Runs the unit tests |
 | `npm run test:browser` | Builds the extension and tests it in Chromium, including the rules for accessibility |
+| `npm run test:firefox` | Builds the extension and tests in Firefox what can differ there |
 | `npm run check:live` | Builds the extension and checks it on real GitHub pages |
 | `npm run screenshots` | Builds the extension and retakes the pictures in `docs/images` |
 
-To run the browser tests in Edge instead, set the environment variable `HUBCOAT_CHANNEL` to `msedge`.
+To run the browser tests in Edge instead, set the environment variable `HUBCOAT_CHANNEL` to `msedge`. To run the Firefox tests in another Firefox, set `HUBCOAT_FIREFOX` to the path of its program.
+
+## Browsers
+
+Nearly all code is the same for every browser. What differs is in `src/browsers`:
+
+| File | What it has |
+|---|---|
+| `browser.ts` | What each browser has to provide |
+| `chromium/` and `firefox/` | The code that provides it, and the entries that only this browser has in its manifest |
+
+Shared code imports `#browser`, and the build puts in the code of the browser it builds for. The entries that all manifests have are in `src/manifest.json`. If something only goes wrong in Firefox, start in `src/browsers/firefox`.
+
+Before you submit the Firefox version to Mozilla, check it with `npx web-ext lint --source-dir dist-firefox`.
 
 ## Live check
 
@@ -54,7 +68,7 @@ Look at the pictures before you commit them. `docs/images/banner.png` is not a s
 
 GitHub Actions runs two workflows, with results in the repository's **Actions** tab:
 
-- **Checks** runs the type check, unit tests and browser tests on every push. If a browser test fails, the run keeps the page's contents at that moment for 7 days, under **Artifacts**.
+- **Checks** runs the type check, unit tests, and the tests in Chromium and Firefox on every push. If a browser test fails, the run keeps the page's contents at that moment for 7 days, under **Artifacts**.
 - **Live check** runs `check:live` every Monday, or when you choose **Run workflow** on its page. Each run keeps its screenshots for 14 days, under **Artifacts**. If the check fails, GitHub notifies whoever last edited its schedule.
 
 In a public repository, GitHub turns the schedule off after 60 days without activity. To turn it back on, open **Live check** in the Actions tab and choose **Enable workflow**.

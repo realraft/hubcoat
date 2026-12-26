@@ -1,3 +1,4 @@
+import { browser } from "#browser";
 import { type IconSettings, signStyle } from "../file-icons/changes";
 import { pictureUrl } from "../file-icons/picture";
 import {
@@ -63,7 +64,7 @@ for (const tab of tabs) {
     next.focus();
   });
 }
-importButton.addEventListener("click", () => fileInput.click());
+importButton.addEventListener("click", () => browser.chooseFile(fileInput));
 fileInput.addEventListener("change", () => {
   const file = fileInput.files?.[0];
   if (file) void importFrom(file);
@@ -102,6 +103,7 @@ void run(async () => {
 }).finally(() => {
   document.body.classList.remove("loading");
   showSelected(themeList);
+  browser.onShown?.();
 });
 
 function isSelected(tab: HTMLElement): boolean {

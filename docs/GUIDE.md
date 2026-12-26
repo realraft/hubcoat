@@ -8,6 +8,7 @@
 - [What to expect](#what-to-expect)
 - [What hubcoat stores](#what-hubcoat-stores)
 - [Update hubcoat](#update-hubcoat)
+- [Keep hubcoat in Firefox](#keep-hubcoat-in-firefox)
 - [Use it on a computer without Node.js](#use-it-on-a-computer-without-nodejs)
 
 ## Get a theme or icon pack
@@ -43,6 +44,8 @@ This works for every other theme too, and includes your own color changes.
 1. Select the hubcoat icon in the toolbar. If it is hidden, look under the **Extensions** button.
 2. Choose **Import theme…** and select the file. Its themes are added to the list.
 3. Click a theme in the list to use it. Open GitHub tabs change immediately.
+
+In Firefox, the import button opens hubcoat in a tab, because Firefox closes the popup when you select a file. Choose the button once more there.
 
 **To go back to GitHub's colors,** click **Primer** at the top of the list. That is the name of GitHub's own design.
 
@@ -102,7 +105,7 @@ Packs that draw their icons with a font do not work, because GitHub does not all
 
 The **Code fonts** tab changes the font of code on GitHub, with or without a theme: files, blame, diffs, code blocks, the code editor and the logs of GitHub Actions. Everything else keeps GitHub's fonts.
 
-1. Choose **Add font…**. The page that opens lists the fixed-width fonts installed on your computer, each in its own font.
+1. Choose **Add font…**. The page that opens lists the fixed-width fonts installed on your computer, each in its own font. Firefox does not tell extensions which fonts you have, so there the list only has well-known code fonts. Type the full name of any other.
 2. Search for a font, or turn off **Only show fixed-width fonts** to see the others too. A font made for text instead of code makes columns uneven.
 3. Click the font. It joins your list and is used right away.
 
@@ -118,6 +121,8 @@ The code sample below the settings shows the result in your theme's colors.
 The first font in the list is the one GitHub uses on your computer, marked **GitHub default**. Click it to go back. The **×** button only takes a font off the list, and leaves it installed.
 
 Only installed fonts can be used, so a font has to be installed on every computer you use it on.
+
+If a font has no effect on GitHub in Firefox, look at **Enhanced Tracking Protection** under `about:preferences#privacy`. **Strict** hides the fonts you installed from websites, while **Standard** does not.
 
 ## Use the popup with the keyboard
 
@@ -143,6 +148,7 @@ Only installed fonts can be used, so a font has to be installed on every compute
 - **A few file icons can differ from VS Code.** There, other extensions can add languages, and your settings can change which file belongs to which language.
 - **Use one extension for icons.** If another one also changes GitHub's file icons, turn one of them off.
 - **Unusable values are skipped.** The popup shows a warning sign when a theme contains some. Point at it to read more.
+- **Firefox can turn off access to GitHub.** If GitHub keeps its own look, open `about:addons`, select hubcoat, and allow `github.com` and `gist.github.com` under **Permissions and data**.
 - **Only `github.com` and `gist.github.com` are themed,** and only their signed-in pages are fully covered. GitHub Enterprise addresses and gists shown on other websites are not.
 
 ## What hubcoat stores
@@ -153,14 +159,21 @@ All of this stays in your browser:
 - which themes, icon pack, font and settings are in use
 - whether your GitHub is light or dark, so that the popup can match it
 
-It asks the browser for the names of your installed fonts only to list them when you add one.
+It asks the browser for the names of your installed fonts only to list them when you add one. In Firefox, it checks for certain fonts by name instead.
 
 ## Update hubcoat
 
 1. Get the latest version with `git pull`, then run `npm ci` and `npm run build`.
-2. Open `edge://extensions` and choose **Reload** on hubcoat's card.
+2. Open `edge://extensions` and choose **Reload** on hubcoat's card. In Firefox, do the same under `about:debugging#/runtime/this-firefox`.
 3. Reload any open GitHub tabs.
+
+## Keep hubcoat in Firefox
+
+When Firefox closes, it removes an extension that was loaded temporarily. Your themes and settings are still there once you load it again. There are two ways to keep it:
+
+- **Have Mozilla sign it.** This works in every Firefox. You need a free [Mozilla account](https://addons.mozilla.org/developers/), and it uploads the extension to Mozilla. Pack the contents of `dist-firefox` into a `.zip` file, submit it, and choose to distribute it **on your own**, so that it is not listed publicly. Then open the signed file you get back in Firefox. Every update needs a new version number and a new signature.
+- **Use an edition that allows unsigned extensions:** Firefox Developer Edition, Nightly or ESR. Set `xpinstall.signatures.required` to `false` in `about:config`, pack the contents of `dist-firefox` into a `.zip` file, and choose **Install Add-on From File…** in the menu of `about:addons`.
 
 ## Use it on a computer without Node.js
 
-Build hubcoat on another computer and copy the `dist` folder over. Then add it to the browser as described under [Install](../README.md#install). To update it, replace the folder's contents and continue with step 2 above.
+Build hubcoat on another computer and copy the `dist` folder over, or `dist-firefox` for Firefox. Then add it to the browser as described under [Install](../README.md#install). To update it, replace the folder's contents and continue with step 2 above.
