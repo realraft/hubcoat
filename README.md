@@ -40,6 +40,7 @@
 - **Switches in one click.** Each theme has a small color preview, and open GitHub tabs change without a reload.
 - **Follows light and dark mode.** If you like, one theme is used while your system is light and another while it is dark, as in VS Code.
 - **Respects color blindness settings.** If you use one of GitHub's themes for color blindness, added and removed lines stay easy to tell apart.
+- **Works without a mouse.** Everything in the popup can be reached with a [few keys](docs/GUIDE.md#use-the-popup-with-the-keyboard).
 
 ## Screenshots
 

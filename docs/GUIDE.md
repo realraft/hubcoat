@@ -4,6 +4,7 @@
 - [Use a theme](#use-a-theme)
 - [Use file icons](#use-file-icons)
 - [Use your code font](#use-your-code-font)
+- [Use the popup with the keyboard](#use-the-popup-with-the-keyboard)
 - [What to expect](#what-to-expect)
 - [What hubcoat stores](#what-hubcoat-stores)
 - [Update hubcoat](#update-hubcoat)
@@ -117,6 +118,17 @@ The code sample below the settings shows the result in your theme's colors.
 The first font in the list is the one GitHub uses on your computer, marked **GitHub default**. Click it to go back. The **×** button only takes a font off the list, and leaves it installed.
 
 Only installed fonts can be used, so a font has to be installed on every computer you use it on.
+
+## Use the popup with the keyboard
+
+| Key | What it does |
+|---|---|
+| **Tab** and **Shift+Tab** | Go to the next or previous part of the popup. Each list is one stop, at the item in use. |
+| **←** and **→** on a tab | Switch between Themes, File icons and Code fonts |
+| **↑** and **↓** in a list | Go to the previous or next item, without choosing it |
+| **Home** and **End** in a list | Go to the first or last item |
+| **Enter** or **Space** | Choose the item, or press the button |
+| **→** on an item | Go to its **×** button for removing it. **←** goes back. |
 
 ## What to expect
 
