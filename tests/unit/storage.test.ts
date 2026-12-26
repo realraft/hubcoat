@@ -1,7 +1,7 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import {
   activateTheme, addFont, addImported, chooseIconPack, iconsKey, loadGitHubMode, loadIconPack, loadIconSettings, loadState, rebuildCss,
-  removeFont, removeIconPack, removeTheme, saveGitHubMode, setFont, setIconSettings, type StorageArea,
+  removeFont, removeIconPack, removeTheme, type SavedApplied, saveGitHubMode, setFollowSystem, setFont, setIconSettings, type StorageArea,
 } from "../../src/storage";
 import type { IconNames } from "../../src/file-icons/pack";
 import { importFile } from "../../src/theme/import";
@@ -31,7 +31,7 @@ const applied = (storage: { data: Record<string, unknown> }) =>
 
 test("starts empty", async () => {
   expect(await loadState(fakeStorage())).toEqual({
-    themes: [], activeId: null, fonts: [], font: { family: "", inline: false, ligatures: false },
+    themes: [], activeId: null, lightId: null, darkId: null, followSystem: false, fonts: [], font: { family: "", inline: false, ligatures: false },
     iconPacks: [], iconPackId: null, iconSettings: { changedFiles: true, signAtEnd: false },
   });
 });
@@ -88,6 +88,93 @@ test("removing the active theme stops theming, removing another does not", async
   await removeTheme(storage, "a");
   expect(await loadState(storage)).toMatchObject({ activeId: null, themes: [{ id: "c" }] });
   expect(applied(storage)).toBeNull();
+});
+
+describe("switching with the system", () => {
+  const [day, dusk, night] = [theme("day"), theme("dusk", "#eeeeee"), { ...theme("night", "#111111"), type: "dark" as const }];
+  const both = (storage: { data: Record<string, unknown> }) => storage.data.applied as Extract<SavedApplied, { light: unknown }>;
+  const choice = async (storage: StorageArea) => {
+    const { activeId, lightId, darkId, followSystem } = await loadState(storage);
+    return { activeId, lightId, darkId, followSystem };
+  };
+
+  test("the first light and the first dark theme of the first import are ready for it", async () => {
+    const storage = fakeStorage();
+    await addImported(storage, [night, day, dusk]);
+    expect(await choice(storage)).toEqual({ activeId: "night", lightId: "day", darkId: "night", followSystem: false });
+    expect(applied(storage)).toMatchObject({ type: "dark" });
+    await setFollowSystem(storage, true, "dark");
+    expect(both(storage)).toMatchObject({ light: { type: "light" }, dark: { type: "dark" }, version: CSS_VERSION });
+    expect(both(storage).light!.css).toContain("--bgColor-default: #ffffff");
+    expect(both(storage).dark!.css).toContain("--bgColor-default: #111111");
+  });
+
+  test("a chosen theme is for the mode of its kind, and is remembered while the setting is off", async () => {
+    const storage = fakeStorage();
+    await addImported(storage, [day, dusk, night]);
+    await activateTheme(storage, "dusk");
+    await activateTheme(storage, "night");
+    expect(await choice(storage)).toMatchObject({ activeId: "night", lightId: "dusk", darkId: "night" });
+    await setFollowSystem(storage, true, "light");
+    await activateTheme(storage, "day");
+    expect(await choice(storage)).toMatchObject({ lightId: "day", darkId: "night" });
+  });
+
+  test.each([["light", "day"], ["dark", "night"]] as const)("turning it off while the system is %s keeps what shows", async (system, shown) => {
+    const storage = fakeStorage();
+    await addImported(storage, [day, night]);
+    await setFollowSystem(storage, true, system);
+    await setFollowSystem(storage, false, system);
+    expect(await choice(storage)).toEqual({ activeId: shown, lightId: "day", darkId: "night", followSystem: false });
+    expect(applied(storage)).toMatchObject({ type: system });
+  });
+
+  test("a mode without a theme has GitHub's colors, and keeps the code font", async () => {
+    const storage = fakeStorage();
+    await addImported(storage, [night]);
+    await setFollowSystem(storage, true, "light");
+    expect(both(storage)).toMatchObject({ light: null, dark: { type: "dark" } });
+    await setFont(storage, { family: "Hack" });
+    expect(both(storage).light).toMatchObject({ type: null });
+    expect(both(storage).light!.css).toContain('"Hack"');
+    expect(both(storage).light!.css).not.toContain("--bgColor-default");
+    expect(both(storage).dark!.css).toContain('"Hack"');
+    // Turned off in that mode, GitHub keeps its colors, and the dark theme is there for the next time.
+    await setFollowSystem(storage, false, "light");
+    expect(await choice(storage)).toMatchObject({ activeId: null, darkId: "night" });
+  });
+
+  test("removing one theme keeps the other, and Primer clears both", async () => {
+    const storage = fakeStorage();
+    await addImported(storage, [day, night]);
+    await setFollowSystem(storage, true, "dark");
+    await removeTheme(storage, "night");
+    expect(await choice(storage)).toEqual({ activeId: "day", lightId: "day", darkId: null, followSystem: true });
+    expect(both(storage)).toMatchObject({ light: { type: "light" }, dark: null });
+    // One theme is still in use, so a new one does not take the other place by itself.
+    await addImported(storage, [night]);
+    expect(await choice(storage)).toMatchObject({ darkId: null });
+    await activateTheme(storage, null);
+    expect(await choice(storage)).toEqual({ activeId: null, lightId: null, darkId: null, followSystem: true });
+    expect(both(storage)).toMatchObject({ light: null, dark: null });
+    await addImported(storage, [day, night]);
+    expect(await choice(storage)).toMatchObject({ lightId: "day", darkId: "night" });
+  });
+
+  test("the theme in use in a library from before counts as the last one of its kind", async () => {
+    const storage = fakeStorage({ state: { themes: [day, night], activeId: "night" } });
+    expect(await choice(storage)).toEqual({ activeId: "night", lightId: null, darkId: "night", followSystem: false });
+  });
+
+  test("CSS for both modes from another version is rebuilt", async () => {
+    const storage = fakeStorage();
+    await addImported(storage, [day, night]);
+    await setFollowSystem(storage, true, "dark");
+    const current = both(storage);
+    storage.data.applied = { light: null, dark: null, version: CSS_VERSION - 1 };
+    await rebuildCss(storage);
+    expect(both(storage)).toEqual(current);
+  });
 });
 
 test("a failed save leaves everything as it was", async () => {

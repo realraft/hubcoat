@@ -21,8 +21,13 @@ const PREVIEWED = [{ path: "a", folder: true }, ...["a.js", "a.json", "a.md"].ma
 
 export interface State {
   themes: Theme[];
-  /** The theme in use, or null while GitHub uses its own colors. */
+  /** The theme in use while `followSystem` is off, or null while GitHub uses its own colors. */
   activeId: string | null;
+  /** The last light and the last dark theme that were chosen. The one in use is always one of them. */
+  lightId: string | null;
+  darkId: string | null;
+  /** Whether the light one is used while the system is light, and the dark one while it is dark. */
+  followSystem: boolean;
   /** The names of the fonts that the user added. */
   fonts: string[];
   font: FontSettings;
@@ -40,6 +45,9 @@ export interface Applied {
   version: number;
 }
 
+/** What is saved for GitHub's pages. While the theme follows the system, it has one for each mode. */
+export type SavedApplied = Applied | { light: Applied | null; dark: Applied | null; version: number } | null | undefined;
+
 export type StorageArea = Pick<chrome.storage.StorageArea, "get" | "set" | "remove">;
 
 export const APPLIED_KEY = "applied";
@@ -56,11 +64,30 @@ export type GitHubMode = "light" | "dark" | "auto";
 
 const GITHUB_MODE_KEY = "githubMode";
 
-const EMPTY: State = { themes: [], activeId: null, fonts: [], font: NO_FONT, iconPacks: [], iconPackId: null, iconSettings: DEFAULT_ICON_SETTINGS };
+const EMPTY: State = {
+  themes: [], activeId: null, lightId: null, darkId: null, followSystem: false,
+  fonts: [], font: NO_FONT, iconPacks: [], iconPackId: null, iconSettings: DEFAULT_ICON_SETTINGS,
+};
 
 export async function loadState(storage: StorageArea): Promise<State> {
   const { state } = await storage.get("state");
-  return { ...EMPTY, ...(state as Partial<State> | undefined) };
+  const loaded = { ...EMPTY, ...(state as Partial<State> | undefined) };
+  // Saved before the last theme of each kind was.
+  const active = loaded.themes.find((theme) => theme.id === loaded.activeId);
+  return active ? { ...loaded, ...chosen(active) } : loaded;
+}
+
+const chosen = ({ id, type }: Theme) => (type === "light" ? { lightId: id } : { darkId: id });
+
+/** The theme that GitHub shows while the system is in this mode, if any. */
+export function shownTheme({ themes, activeId, lightId, darkId, followSystem }: State, system: ThemeType): Theme | undefined {
+  const id = followSystem ? { light: lightId, dark: darkId }[system] : activeId;
+  return themes.find((theme) => theme.id === id);
+}
+
+/** What GitHub's pages show while the system is in this mode. */
+export function appliedIn(system: ThemeType, saved: SavedApplied): Applied | null | undefined {
+  return saved && "light" in saved ? saved[system] : saved;
 }
 
 /** Replaces themes and icon packs imported before. The first new one of each kind is used if none of that kind is. */
@@ -69,11 +96,19 @@ export async function addImported(storage: StorageArea, themes: Theme[], packs: 
   const change = (state: State): State => ({
     ...state,
     themes: withAdded(state.themes, themes),
-    activeId: state.activeId ?? themes[0]?.id ?? null,
+    ...(inUse(state) ? {} : firstOf(themes)),
     iconPacks: withAdded(state.iconPacks, packs.map(listed)),
     iconPackId: state.iconPackId ?? packs[0]?.id ?? null,
   });
   return update(storage, change, icons);
+}
+
+const inUse = ({ activeId, lightId, darkId, followSystem }: State) => (followSystem ? lightId ?? darkId : activeId) !== null;
+
+/** The first theme is used, and the first of the other kind is ready for when the user wants to switch with the system. */
+function firstOf(themes: Theme[]): Partial<State> {
+  const other = themes.find(({ type }) => type !== themes[0]!.type);
+  return { ...(themes[0] && { activeId: themes[0].id, ...chosen(themes[0]) }), ...(other && chosen(other)) };
 }
 
 function withAdded<T extends { id: string }>(items: T[], added: T[]): T[] {
@@ -85,9 +120,17 @@ function listed({ id, name, pack }: ImportedIconPack): ListedIconPack {
   return { id, name, preview: preview(false), ...(pack.light ? { lightPreview: preview(true) } : {}) };
 }
 
-/** Null stands for GitHub's own colors. */
+/** Null stands for GitHub's own colors, in both modes. */
 export async function activateTheme(storage: StorageArea, id: string | null): Promise<State> {
-  return update(storage, (state) => ({ ...state, activeId: id }));
+  return update(storage, (state) => {
+    const theme = state.themes.find((theme) => theme.id === id);
+    return { ...state, ...(theme ? { activeId: id, ...chosen(theme) } : { activeId: null, lightId: null, darkId: null }) };
+  });
+}
+
+/** When it is turned off, what GitHub shows at that moment stays. */
+export async function setFollowSystem(storage: StorageArea, followSystem: boolean, system: ThemeType): Promise<State> {
+  return update(storage, (state) => ({ ...state, activeId: shownTheme(state, system)?.id ?? null, followSystem }));
 }
 
 export async function removeTheme(storage: StorageArea, id: string): Promise<State> {
@@ -95,6 +138,8 @@ export async function removeTheme(storage: StorageArea, id: string): Promise<Sta
     ...state,
     themes: state.themes.filter((theme) => theme.id !== id),
     activeId: state.activeId === id ? null : state.activeId,
+    lightId: state.lightId === id ? null : state.lightId,
+    darkId: state.darkId === id ? null : state.darkId,
   }));
 }
 
@@ -155,7 +200,7 @@ export async function loadIconPack(storage: Pick<StorageArea, "get">): Promise<I
 /** Builds the saved CSS again if another version of the extension made it. */
 export async function rebuildCss(storage: StorageArea): Promise<void> {
   const { applied } = await storage.get(APPLIED_KEY);
-  if (applied && (applied as Applied).version !== CSS_VERSION) await update(storage, (state) => state);
+  if (applied && (applied as NonNullable<SavedApplied>).version !== CSS_VERSION) await update(storage, (state) => state);
 }
 
 export async function loadGitHubMode(storage: StorageArea): Promise<GitHubMode> {
@@ -182,10 +227,16 @@ function update(storage: StorageArea, change: (state: State) => State, more?: Mo
 async function save(storage: StorageArea, change: (state: State) => State, more?: More): Promise<State> {
   const others = await more?.();
   const state = change(await loadState(storage));
-  const active = state.themes.find((theme) => theme.id === state.activeId) ?? null;
-  const css = buildCss(active, state.font);
-  const applied: Applied | null = css ? { css, type: active?.type ?? null, version: CSS_VERSION } : null;
+  const applied: SavedApplied = state.followSystem
+    ? { light: appliedTo(state, "light"), dark: appliedTo(state, "dark"), version: CSS_VERSION }
+    : appliedTo(state, "light");
   // Saved in one step, so a failure cannot leave them out of step with each other.
   await storage.set({ ...others, state, [APPLIED_KEY]: applied, [ICON_PACK_KEY]: state.iconPackId, [ICON_SETTINGS_KEY]: state.iconSettings });
   return state;
+}
+
+function appliedTo(state: State, system: ThemeType): Applied | null {
+  const theme = shownTheme(state, system) ?? null;
+  const css = buildCss(theme, state.font);
+  return css ? { css, type: theme?.type ?? null, version: CSS_VERSION } : null;
 }
