@@ -5,7 +5,7 @@ import { background, DRACULA_PAGE, expectInUse, fakeGitHub, fixtureFile, githubC
 const MOCHA_PAGE = "rgb(30, 30, 46)";
 const setting = (popup: Page) => popup.getByRole("checkbox", { name: "Switch with my system's light and dark mode" });
 /** The name of the theme with a sun or a moon. */
-const markedFor = (popup: Page, mode: "light" | "dark") => popup.locator("#themes .use", { has: popup.getByRole("img", { name: `Used in ${mode} mode` }) }).locator(".name");
+const markedFor = (popup: Page, mode: "light" | "dark") => popup.locator("#themes .use", { has: popup.getByRole("img", { name: `Used in ${mode} mode`, includeHidden: true }) }).locator(".name");
 const popupColor = (popup: Page) => background(popup, "html");
 
 test.beforeEach(async ({ popup }) => {
@@ -20,7 +20,7 @@ test("chooses a theme for each mode, and marks them", async ({ context, popup })
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("https://github.com/owner/repo");
   await theme(popup, "Catppuccin Mocha").click();
-  await expect(popup.getByRole("img", { name: /^Used in/ })).toHaveCount(0);
+  await expect(popup.getByRole("img", { name: /^Used in/, includeHidden: true })).toHaveCount(0);
 
   // The light theme of the same package is already there.
   await setting(popup).check();
@@ -61,7 +61,7 @@ test("the popup changes with the system, and a theme for the other mode is only 
 
   // What shows now stays, in both modes.
   await setting(popup).uncheck();
-  await expect(popup.getByRole("img", { name: /^Used in/ })).toHaveCount(0);
+  await expect(popup.getByRole("img", { name: /^Used in/, includeHidden: true })).toHaveCount(0);
   await popup.emulateMedia({ colorScheme: "dark" });
   await expectInUse(theme(popup, "Catppuccin Latte"));
   expect(await popupColor(popup)).toBe(LATTE_PAGE);
@@ -126,7 +126,7 @@ test("can be used with only the keyboard, and says which theme is for which mode
   await popup.keyboard.press("Space");
   await expect(markedFor(popup, "light")).toHaveText("Catppuccin Latte");
   await expect(setting(popup)).toBeFocused();
-  await expect(popup.getByRole("button", { name: /^Catppuccin Latte\s+Used in light mode\s+Light$/ })).toHaveCount(1);
+  await expect(popup.getByRole("button", { name: /^Catppuccin Latte, Used in light mode, Light$/ })).toHaveCount(1);
 
   await popup.getByRole("button", { name: /^Catppuccin Macchiato/ }).focus();
   await popup.keyboard.press("Enter");

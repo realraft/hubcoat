@@ -54,7 +54,7 @@ test("GitHub's own colors are listed once, first, and previewed as the user's Gi
   await file(popup).setInputFiles(fixtureFile("catppuccin"));
   await theme(popup, "Latte").click();
   await expect.poll(() => background(popup, "html")).toBe(LATTE_PAGE);
-  await expect(popup.getByRole("listitem").first()).toHaveText("PrimerGitHub default");
+  await expect(popup.getByRole("listitem").first()).toHaveText("Primer GitHub default");
   await expect(popup.getByRole("listitem").filter({ hasText: "GitHub default" })).toHaveCount(1);
   await expect(popup.getByRole("listitem").first().getByRole("button")).toHaveCount(1);
 
@@ -88,7 +88,7 @@ test("imports, switches and removes themes on an open GitHub page, and returns t
   await shows(DRACULA_PAGE);
   await file(popup).setInputFiles(fixtureFile("catppuccin"));
   await expect(themes(popup)).toHaveCount(6);
-  await expectInUse(theme(popup, "Dracula Theme Dark"));
+  await expectInUse(theme(popup, "Dracula Theme, Dark"));
   await shows(DRACULA_PAGE);
 
   await theme(popup, "Latte").click();
@@ -185,10 +185,10 @@ test("an import shows the new themes and no text, and nothing else moves", async
   }, names);
   await popup.setViewportSize({ width: 400, height: 440 });
   await file(popup).setInputFiles(fixtureFile("dracula"));
-  await expectInUse(theme(popup, "Dracula Theme Dark"));
+  await expectInUse(theme(popup, "Dracula Theme, Dark"));
   await add(Array.from({ length: 12 }, (_, index) => `A theme ${index}`));
   await popup.reload();
-  await expect(theme(popup, "Dracula Theme Dark")).toBeInViewport({ ratio: 1 });
+  await expect(theme(popup, "Dracula Theme, Dark")).toBeInViewport({ ratio: 1 });
 
   // Notes everything that is ever shown, however briefly.
   await popup.evaluate(() => {
@@ -206,7 +206,7 @@ test("an import shows the new themes and no text, and nothing else moves", async
   await file(popup).setInputFiles(json("A first.json", { name: "A first", colors: { "editor.background": "#ffffff" } }));
   await expect(theme(popup, "A first")).toBeInViewport({ ratio: 1 });
   await expect(importButton(popup)).toBeFocused();
-  await expectInUse(theme(popup, "Dracula Theme Dark"));
+  await expectInUse(theme(popup, "Dracula Theme, Dark"));
   expect(await popup.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen])).toHaveLength(2);
 });
 
@@ -312,7 +312,7 @@ test("can be used with only the keyboard", async ({ popup }) => {
   const press = (key: string) => popup.keyboard.press(key);
   const focused = () => popup.evaluate(() => {
     const active = document.activeElement!;
-    return active.getAttribute("aria-label") ?? active.textContent;
+    return active.getAttribute("aria-label") ?? (active.getAttribute("title") || active.textContent);
   });
 
   // Set up well before the key press, because Playwright needs a moment to start intercepting.
@@ -321,22 +321,22 @@ test("can be used with only the keyboard", async ({ popup }) => {
   await press("Tab");
   expect(await focused()).toBe("Themes");
   await press("Tab");
-  expect(await focused()).toBe("PrimerGitHub default");
+  expect(await focused()).toBe("Primer, GitHub default");
   await press("Tab");
   expect(await focused()).toBe("Import theme…");
   await press("Enter");
-  await expectInUse(theme(popup, "Dracula Theme Dark"));
+  await expectInUse(theme(popup, "Dracula Theme, Dark"));
   await expect.poll(focused).toBe("Import theme…");
 
   await press("Shift+Tab");
   await expect(popup.locator("#follow-system")).toBeFocused();
   await press("Shift+Tab");
-  expect(await focused()).toBe("Dracula ThemeDark");
+  expect(await focused()).toBe("Dracula Theme, Dark");
   await press("ArrowDown");
-  expect(await focused()).toBe("Dracula Theme SoftDark");
+  expect(await focused()).toBe("Dracula Theme Soft, Dark");
   await press("Enter");
   await expectInUse(theme(popup, "Soft"));
-  await expect.poll(focused).toBe("Dracula Theme SoftDark");
+  await expect.poll(focused).toBe("Dracula Theme Soft, Dark");
 
   await press("ArrowRight");
   expect(await focused()).toBe("Remove Dracula Theme Soft");
@@ -348,16 +348,16 @@ test("can be used with only the keyboard", async ({ popup }) => {
   await press("Tab");
   expect(await focused()).toBe("Import theme…");
   await press("Shift+Tab");
-  expect(await focused()).toBe("PrimerGitHub default");
+  expect(await focused()).toBe("Primer, GitHub default");
   await press("ArrowDown");
-  expect(await focused()).toBe("Dracula ThemeDark");
+  expect(await focused()).toBe("Dracula Theme, Dark");
   await press("Space");
   await expectInUse(theme(popup, "Dracula Theme"));
   await press("ArrowUp");
-  expect(await focused()).toBe("PrimerGitHub default");
+  expect(await focused()).toBe("Primer, GitHub default");
   await press("Space");
   await expectInUse(githubColors(popup));
-  await expect.poll(focused).toBe("PrimerGitHub default");
+  await expect.poll(focused).toBe("Primer, GitHub default");
 });
 
 test("holding Enter on a remove button removes one item, and every click removes one", async ({ popup }) => {

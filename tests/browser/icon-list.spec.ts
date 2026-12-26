@@ -22,7 +22,7 @@ const both = () => vsixFile([{ label: "My colors", path: "colors.json" }], { "co
 
 test("starts with GitHub's icons, and explains what can be imported", async ({ popup }) => {
   await tab(popup, "File icons").click();
-  await expect(popup.locator("#icon-packs li")).toHaveText(["OcticonsGitHub default"]);
+  await expect(popup.locator("#icon-packs li")).toHaveText(["Octicons GitHub default"]);
   await expectInUse(githubIcons(popup));
   await expect(popup.getByText("Import a VS Code file icon theme")).toBeVisible();
   await expect(importButton(popup)).toBeEnabled();
@@ -153,7 +153,7 @@ test("whatever a file has is imported from any tab, and the popup shows where it
 
   await choose(popup, fixtureFile("dracula"));
   await selected("Themes");
-  await expectInUse(theme(popup, "Dracula Theme Dark"));
+  await expectInUse(theme(popup, "Dracula Theme, Dark"));
   await expect(popup.getByRole("button", { name: "Import theme…" })).toBeFocused();
 
   // With both, it stays on the open tab.
@@ -235,7 +235,7 @@ test("can be used with only the keyboard, and every control has a name", async (
   const controls = await popup.locator("input:visible, button:visible").all();
   expect(controls).toHaveLength(11);
   for (const control of controls) await expect(control).toHaveAccessibleName(/\w/);
-  await expect(githubIcons(popup)).toHaveAccessibleName("Octicons GitHub default");
+  await expect(githubIcons(popup)).toHaveAccessibleName("Octicons, GitHub default");
   await expect(popup.getByRole("list", { name: "File icons" })).toBeVisible();
 });
 

@@ -273,8 +273,7 @@ function announceCount(): void {
 }
 
 function installedRow(name: string): HTMLElement {
-  const use = create("button", { type: "button", className: "use", tabIndex: -1 });
-  use.append(fontName(name));
+  const use = useButton([fontName(name)]);
   use.addEventListener("click", async () => {
     closePicker();
     await run(() => addFont(storage, name));
@@ -509,7 +508,6 @@ function fontRow(name: string, index: number, selected: boolean): HTMLElement {
 function githubIconsRow(selected: boolean): HTMLElement {
   const icons = create("span", { className: "icons" });
   icons.append(...Array.from({ length: 4 }, (_, index) => githubIcon(index)));
-  icons.setAttribute("aria-hidden", "true");
   return row({
     id: "github-icons",
     // The name of GitHub's own icons.
@@ -529,7 +527,6 @@ function shownPreview({ preview, lightPreview }: ListedIconPack, themeType?: The
 function iconPackRow(pack: ListedIconPack, index: number, selected: boolean, themeType?: ThemeType): HTMLElement {
   const { id, name } = pack;
   const icons = create("span", { className: "icons" });
-  icons.setAttribute("aria-hidden", "true");
   // Where the pack has no icon, GitHub's own stays.
   icons.append(...shownPreview(pack, themeType).map((picture, index) =>
     picture === null ? githubIcon(index) : create("img", { src: pictureUrl(picture), alt: "" })));
@@ -567,8 +564,7 @@ interface Row {
 
 /** One of the choices in a list, of which exactly one is in use. */
 function row({ id, content, selected, clickable, later, select, removal }: Row): HTMLElement {
-  const use = create("button", { type: "button", className: "use", id, tabIndex: -1, ariaCurrent: String(selected) });
-  use.append(...content);
+  const use = useButton(content, { id, ariaCurrent: String(selected) });
   use.addEventListener("click", () => {
     if (use.ariaCurrent === "true" && !clickable) return;
     // Shown before it is saved, so that it responds at once.
@@ -581,9 +577,18 @@ function row({ id, content, selected, clickable, later, select, removal }: Row):
   return item;
 }
 
+/** Screen readers get one label instead of the parts, because they would stop at each of them. */
+function useButton(content: HTMLElement[], properties: Partial<HTMLButtonElement> = {}): HTMLButtonElement {
+  const texts = content.flatMap((part) => [...part.childNodes]).map((node) => node.textContent!.trim());
+  for (const part of content) part.ariaHidden = "true";
+  const button = create("button", { type: "button", className: "use", tabIndex: -1, ariaLabel: texts.filter(Boolean).join(", "), ...properties });
+  // The spaces cannot be seen, but tell voice control where the words end.
+  button.append(...content.flatMap((part, index) => (index === 0 ? [part] : [" ", part])));
+  return button;
+}
+
 function removeButton(rowId: string, { name, remove }: NonNullable<Row["removal"]>): HTMLElement {
-  const button = create("button", { type: "button", className: "icon-button remove", id: `remove-${rowId}`, tabIndex: -1, title: "Remove" });
-  button.setAttribute("aria-label", `Remove ${name}`);
+  const button = create("button", { type: "button", className: "icon-button remove", id: `remove-${rowId}`, tabIndex: -1, title: `Remove ${name}` });
   button.append(cross());
   // Focus moves on to the next row, which would be removed as well.
   button.addEventListener("keydown", (event) => {
@@ -618,10 +623,9 @@ function fontName(name: string): HTMLElement {
   return label;
 }
 
-/** A tiny GitHub page: the menu bar, and the page below it with dots in its main colors. The name and type already say it in words. */
+/** A tiny GitHub page: the menu bar, and the page below it with dots in its main colors. */
 function preview({ menuBar, page, dots }: Preview): HTMLElement {
   const tile = create("span", { className: "preview" });
-  tile.setAttribute("aria-hidden", "true");
   tile.style.backgroundColor = page;
   tile.style.setProperty("--menu-bar", menuBar);
   for (const color of dots) {

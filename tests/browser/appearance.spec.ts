@@ -236,7 +236,7 @@ test("keeps its size, and everything but the lists in place, whatever it shows",
     const inUse = popup.locator("ul:visible li:has([aria-current=true])");
     for (const part of [...(note ? [inUse.locator(".note", { hasText: note })] : []), inUse.locator("button > span").first(), inUse.getByRole("button").last()]) await expect(part).toBeInViewport({ ratio: 1 });
     if (tab === "Themes") {
-      await expect(inUse.getByRole("img", { name: "Used in dark mode" })).toBeInViewport({ ratio: 1 });
+      await expect(inUse.getByRole("img", { name: "Used in dark mode", includeHidden: true })).toBeInViewport({ ratio: 1 });
       await expect(popup.locator("#follow-system")).toBeInViewport({ ratio: 1 });
     }
     expect(await inUse.locator(".name").evaluate((name) => name.scrollWidth > name.clientWidth)).toBe(true);

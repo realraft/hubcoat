@@ -107,6 +107,34 @@ test("the list of installed fonts is one stop, and skips the fonts that a search
   await expect(popup.getByRole("checkbox", { name: "Only show fixed-width fonts" })).toBeFocused();
 });
 
+test("a screen reader finds one thing in each row to choose it, and one to remove it", async ({ popup }) => {
+  await fill(popup);
+  await popup.getByRole("tab", { name: "Themes" }).click();
+  await popup.locator("#themes .use").nth(2).click();
+  await popup.getByLabel("Switch with my system's light and dark mode").check();
+  const session = await popup.context().newCDPSession(popup);
+  /** Everything that a screen reader finds in the list, with its name and description. */
+  const inList = async () => {
+    const { nodes } = await session.send("Accessibility.getFullAXTree");
+    const inside = (id: string): string[] => {
+      const { childIds = [], ignored, role, name, description } = nodes.find(({ nodeId }) => nodeId === id)!;
+      const text = [role, name, description].map((part) => part?.value).filter(Boolean).join(" ");
+      return [...(ignored ? [] : [text]), ...childIds.flatMap(inside)];
+    };
+    return inside(nodes.find(({ role }) => role?.value === "list")!.nodeId).slice(1);
+  };
+  const row = (label: string) => ["listitem", `button ${label}`, `button Remove ${label.split(",")[0]}`];
+
+  await expect.poll(async () => (await inList()).slice(0, 8)).toEqual(["listitem", "button Primer, GitHub default", ...row("Catppuccin Frappé, Dark"), ...row("Catppuccin Latte, Used in light mode, Light")]);
+  await popup.getByRole("tab", { name: "File icons" }).click();
+  expect((await inList()).slice(0, 5)).toEqual(["listitem", "button Octicons, GitHub default", ...row("Catppuccin Frappé")]);
+  await popup.getByRole("tab", { name: "Code fonts" }).click();
+  expect((await inList()).slice(2, 5)).toEqual(row("Arial"));
+  await popup.getByRole("button", { name: "Add font…" }).click();
+  await expect(popup.locator("#installed li:not([hidden])")).toHaveCount(2);
+  expect(await inList()).toEqual(["listitem", "button Consolas", "listitem", "button Courier New"]);
+});
+
 test("the focus stays in the list when an item is removed, or a change cannot be saved", async ({ popup }) => {
   await popup.locator("#file").setInputFiles(fixtureFile("catppuccin"));
   await expect(themes(popup)).toHaveCount(4);
@@ -209,7 +237,7 @@ test("in high-contrast mode, the focus, the selected tab and the item in use can
   expect(await style("[role=tab][aria-selected=true]", "border-top-color")).not.toBe(await style("[role=tab][aria-selected=false]", "border-top-color"));
   expect(await style("li:has([aria-current=true])", "border-left-width")).toBe("4px");
   expect(await style("li:has([aria-current=false])", "border-left-width")).toBe("0px");
-  for (const name of ["light", "dark"]) await expect(popup.getByRole("img", { name: `Used in ${name} mode` })).toHaveCSS("color", await style("#themes .name", "color"));
+  for (const name of ["light", "dark"]) await expect(popup.getByRole("img", { name: `Used in ${name} mode`, includeHidden: true })).toHaveCSS("color", await style("#themes .name", "color"));
   const systemText = await style("#themes .name", "color");
   expect(new Set(await popup.locator("#icon-packs .octicon").evaluateAll((icons) => icons.map((icon) => getComputedStyle(icon).color)))).toEqual(new Set([systemText]));
   for (const selector of ["#themes-tab", "#themes [aria-current=true]", "#follow-system", "#import"]) {
