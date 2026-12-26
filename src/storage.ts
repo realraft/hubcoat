@@ -65,7 +65,7 @@ export async function loadState(storage: StorageArea): Promise<State> {
 
 /** Replaces themes and icon packs imported before. The first new one of each kind is used if none of that kind is. */
 export async function addImported(storage: StorageArea, themes: Theme[], packs: ImportedIconPack[] = []): Promise<State> {
-  const icons = await Promise.all(packs.map(async ({ id, pack }) => [iconsKey(id), await compress(pack)]));
+  const icons = async () => Object.fromEntries(await Promise.all(packs.map(async ({ id, pack }) => [iconsKey(id), await compress(pack)])));
   const change = (state: State): State => ({
     ...state,
     themes: withAdded(state.themes, themes),
@@ -73,7 +73,7 @@ export async function addImported(storage: StorageArea, themes: Theme[], packs: 
     iconPacks: withAdded(state.iconPacks, packs.map(listed)),
     iconPackId: state.iconPackId ?? packs[0]?.id ?? null,
   });
-  return update(storage, change, Object.fromEntries(icons));
+  return update(storage, change, icons);
 }
 
 function withAdded<T extends { id: string }>(items: T[], added: T[]): T[] {
@@ -167,21 +167,25 @@ export async function saveGitHubMode(storage: StorageArea, mode: string | null):
   if ((await loadGitHubMode(storage)) !== mode) await storage.set({ [GITHUB_MODE_KEY]: mode });
 }
 
+/** What to save together with a change. Prepared when it is the change's turn, so that later ones still come after it. */
+type More = () => Promise<Record<string, unknown>>;
+
 let lastUpdate: Promise<unknown> = Promise.resolve();
 
 /** Changes are made one at a time, because one that starts before another is saved would undo it. */
-function update(storage: StorageArea, change: (state: State) => State, more: Record<string, unknown> = {}): Promise<State> {
+function update(storage: StorageArea, change: (state: State) => State, more?: More): Promise<State> {
   const result = lastUpdate.then(() => save(storage, change, more));
   lastUpdate = result.catch(() => {});
   return result;
 }
 
-async function save(storage: StorageArea, change: (state: State) => State, more: Record<string, unknown>): Promise<State> {
+async function save(storage: StorageArea, change: (state: State) => State, more?: More): Promise<State> {
+  const others = await more?.();
   const state = change(await loadState(storage));
   const active = state.themes.find((theme) => theme.id === state.activeId) ?? null;
   const css = buildCss(active, state.font);
   const applied: Applied | null = css ? { css, type: active?.type ?? null, version: CSS_VERSION } : null;
   // Saved in one step, so a failure cannot leave them out of step with each other.
-  await storage.set({ ...more, state, [APPLIED_KEY]: applied, [ICON_PACK_KEY]: state.iconPackId, [ICON_SETTINGS_KEY]: state.iconSettings });
+  await storage.set({ ...others, state, [APPLIED_KEY]: applied, [ICON_PACK_KEY]: state.iconPackId, [ICON_SETTINGS_KEY]: state.iconSettings });
   return state;
 }

@@ -161,6 +161,53 @@ test("searches installed fonts, and says what to do when one is missing", async 
   await expect(installed(popup)).toHaveText([CASCADIA, HACK]);
 });
 
+test("a double click opens or closes the page for adding a font, and does nothing else", async ({ popup }) => {
+  // A list as long as the page for adding a font.
+  const list = [CASCADIA, HACK, "Old 1", "Old 2", "Old 3", "Old 4"];
+  await popup.evaluate((fonts) => chrome.storage.local.set({ state: { fonts } }), list);
+  await popup.reload();
+  await openFontTab(popup);
+  await expect(fonts(popup)).toHaveCount(list.length);
+  const click = ([x, y]: number[], clickCount: number) => popup.mouse.click(x!, y!, { clickCount });
+  const at = ([x, y]: number[]) => popup.evaluate(([x, y]) => document.elementFromPoint(x!, y!)!.closest("button")?.textContent ?? "", [x, y]);
+  const boxes = (selector: string) => popup.locator(selector).evaluateAll((all) => all.map((item) => item.getBoundingClientRect().toJSON() as DOMRect));
+
+  // Where a remove button in the list and an installed font on the page are in the same place.
+  await addButton(popup).click();
+  await expect(installed(popup)).toHaveCount(2);
+  const rows = await boxes("#installed li:not([hidden])");
+  await popup.getByRole("button", { name: "Back" }).click();
+  const spots = (await boxes("#fonts li .remove")).map(({ x, y, width, height }) => [x + width / 2, y + height / 2]);
+  const spot = spots.find(([, y]) => rows.some(({ top, bottom }) => y! > top && y! < bottom))!;
+  expect(spot, "a place where both are").toBeDefined();
+
+  await addButton(popup).click();
+  // Rows are only drawn when they come into view.
+  await expect.poll(() => at(spot)).toBe(CASCADIA);
+  await click(spot, 1);
+  await expect(addButton(popup)).toBeVisible();
+  await click(spot, 2);
+  await popup.waitForTimeout(200);
+  await expect(fonts(popup)).toHaveCount(list.length);
+  // A click of its own does remove it.
+  await popup.waitForTimeout(400);
+  await click(spot, 1);
+  await expect(fonts(popup)).toHaveCount(list.length - 1);
+
+  // The button to add a font, moved to where the first installed one comes up.
+  const { x, y, height } = rows[0]!;
+  await popup.addStyleTag({ content: `#add-font { position: fixed; left: ${x}px; top: ${y}px; height: ${height}px; width: 200px }` });
+  const first = [x + 50, y + height / 2];
+  const before = await fonts(popup).allTextContents();
+  await click(first, 1);
+  await expect.poll(() => at(first)).toBe(CASCADIA);
+  await click(first, 2);
+  await popup.waitForTimeout(200);
+  await expect(installed(popup)).toHaveCount(2);
+  await popup.getByRole("button", { name: "Back" }).click();
+  await expect(fonts(popup)).toHaveText(before);
+});
+
 test("a font that is already in the list is used, and not listed twice", async ({ popup }) => {
   await openFontTab(popup);
   await add(popup, HACK);

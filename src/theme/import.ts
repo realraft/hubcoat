@@ -38,9 +38,12 @@ function importThemeJson(text: string, fileName: string): ImportResult {
   if (theme.isIconTheme) {
     throw new ImportError("This file is a list of file icons without their pictures. Import the .vsix package that it is from.");
   }
-  if (theme.include) theme.notes.push(includeNote(theme.include));
+  if (theme.include) {
+    theme.notes.push(`${includeNote(theme.include)} To get them all in one file, use the theme in VS Code and run its command “Generate Color Theme From Current Settings”.`);
+  }
   const imported = toImportedTheme(theme, {
-    id: `file:${fileName}`,
+    // Many files are called theme.json.
+    id: `file:${fileName}${theme.name ? `:${theme.name}` : ""}`,
     name: theme.name ?? fileName.replace(/\.json$/i, ""),
   });
   return { imported: [imported], iconPacks: [], failed: [] };
@@ -185,5 +188,5 @@ function baseName(path: string): string {
 }
 
 function includeNote(include: string): string {
-  return `It includes ${include}, which could not be used.`;
+  return `Some colors are missing, because they are in another file (${include}).`;
 }

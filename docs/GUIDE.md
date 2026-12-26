@@ -27,6 +27,16 @@ Microsoft describes this under [Common questions](https://code.visualstudio.com/
 
 Many projects attach the package to their releases. Look under **Assets** for a file that ends in `.vsix`, for example at [Catppuccin](https://github.com/catppuccin/vscode/releases) or [Dracula](https://github.com/dracula/visual-studio-code/releases).
 
+### VS Code's own themes
+
+Themes that come with VS Code, such as Dark Modern, have no package to download. VS Code can save the one you use as a file:
+
+1. In VS Code, use the theme, then open the Command Palette (`Ctrl+Shift+P`).
+2. Run **Developer: Generate Color Theme From Current Settings**. A new file opens.
+3. Save it with the theme's name and `.json` at the end, for example `Dark Modern.json`.
+
+This works for every other theme too, and includes your own color changes.
+
 ## Use a theme
 
 1. Select the hubcoat icon in the toolbar. If it is hidden, look under the **Extensions** button.
