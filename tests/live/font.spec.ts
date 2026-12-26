@@ -9,6 +9,7 @@ const CHECKS = {
   diff: { code: ".blob-code-inner", rows: ".blob-code", other: ".commit-ref, .file-info, .file-info a" },
   commit: { code: "code.diff-text", rows: ".diff-text-cell", other: ".text-mono, .prc-BranchName-BranchName-CMTaU, h3 code" },
   issue: { code: ".markdown-body pre", rows: ".markdown-body pre", other: ".commit-link tt, [class*=commitHashLink]" },
+  gist: { code: ".blob-code-inner", rows: ".blob-code", other: ".gist-blob-name" },
 };
 
 const fonts = async (page: Page, selector: string) => [...new Set(await firstFonts(page.locator(selector)))];
@@ -34,7 +35,7 @@ for (const [name, { code, rows, other }] of Object.entries(CHECKS)) {
       if (name === "file") expect(await selectionOffset(page), "the selection lines up with the code").toBeLessThan(0.5);
     }
     if (name === "issue") expect(await fonts(page, ".markdown-body p code")).toEqual([HACK]);
-    const drawn = { file: ".react-file-line", diff: ".blob-code-inner.blob-code-marker", commit: "", issue: ".markdown-body pre code" }[name];
+    const drawn = { file: ".react-file-line", diff: ".blob-code-inner.blob-code-marker", commit: "", issue: ".markdown-body pre code", gist: ".blob-code-inner" }[name];
     if (drawn) expect(await drawnFont(page, drawn)).toContain(HACK);
     await page.screenshot({ path: `live-check/font-${name}.png` });
   });
