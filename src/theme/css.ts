@@ -1,4 +1,3 @@
-import { GITHUB_MODE } from "../content/modes";
 import { type FontSettings, isFontName, NO_FONT } from "./font";
 import { readableOn } from "./color";
 import { COLOR_BLIND_THEMES, colorBlindLogColors, colorBlindSideBar, colorBlindVariables } from "./color-blind";
@@ -9,6 +8,7 @@ import {
   buttonVariables,
   HEADER_SELECTORS,
   GITHUB_CODE_FONTS,
+  GITHUB_MODE,
   headerVariables,
   INLINE_CODE_SELECTORS,
   INPUT_SELECTORS,

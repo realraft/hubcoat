@@ -1,8 +1,7 @@
 import { APPLIED_KEY, ICON_PACK_KEY, ICON_SETTINGS_KEY, iconsKey, loadIconPack, loadIconSettings, type SavedApplied, saveGitHubMode } from "../storage";
-import { FIXED_MODE_SELECTOR, SIGNED_IN_SELECTOR } from "../theme/github";
+import { COLOR_MODE, FIXED_MODE_SELECTOR, SIGNED_IN_SELECTOR } from "../theme/github";
 import { hideUntil } from "./cover";
 import { startIcons } from "./icons";
-import { COLOR_MODE } from "./modes";
 import { startTheming } from "./theming";
 
 const storage = chrome.storage.local;

@@ -2,8 +2,7 @@ import { type IconSettings, signStyle } from "../file-icons/changes";
 import { pictureFor } from "../file-icons/match";
 import type { IconPack } from "../file-icons/pack";
 import { pictureUrl } from "../file-icons/picture";
-import { CHANGED_FILE_ICONS, FILE_ICON_SELECTOR, isChangedFile, listedItem } from "../theme/github";
-import { isLight, MODE_ATTRIBUTES } from "./modes";
+import { CHANGED_FILE_ICONS, FILE_ICON_SELECTOR, isChangedFile, isLight, listedItem, MODE_ATTRIBUTES } from "../theme/github";
 
 export interface ShownIcons {
   pack: IconPack;

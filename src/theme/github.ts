@@ -1,7 +1,7 @@
 /**
  * What depends on GitHub's variable names and markup. When GitHub changes, this is the file to update.
- * Only two other files know GitHub's pages: content/modes.ts has the attributes for light and dark, and
- * content/icons.ts places the signs for changed files. `npm run check:live` reports what no longer exists.
+ * Only content/icons.ts knows GitHub's pages as well, to place the signs for changed files.
+ * `npm run check:live` reports what no longer exists.
  *
  * GitHub's other color variables refer to the ones set here, so they do not need to be listed. That
  * has to hold for all of GitHub's themes: some use a fixed color where others use a reference.
@@ -13,6 +13,23 @@ import { findTokenStyle } from "./syntax";
 import type { Theme, TokenRule } from "./types";
 
 export type Variables = Record<string, string>;
+
+export const COLOR_MODE = "data-color-mode";
+
+/** Has GitHub's own color mode, which is light, dark or auto, while a theme overrides it. */
+export const GITHUB_MODE = "data-hubcoat-github-mode";
+
+/** What decides whether the page is light or dark, besides the operating system. */
+export const MODE_ATTRIBUTES = [COLOR_MODE, GITHUB_MODE, "data-light-theme", "data-dark-theme"];
+
+export function isLight(root: HTMLElement, systemIsLight: boolean): boolean {
+  const mode = root.getAttribute(COLOR_MODE);
+  const light = mode === "light" || (mode !== "dark" && systemIsLight);
+  if (root.hasAttribute(GITHUB_MODE)) return light;
+  // On GitHub, a dark theme can also be chosen for the light mode, and the other way around.
+  const theme = root.getAttribute(light ? "data-light-theme" : "data-dark-theme");
+  return theme ? theme.startsWith("light") : light;
+}
 
 export const HEADER_SELECTORS = [".AppHeader", ".GlobalNav"];
 export const SIDE_BAR_SELECTORS = [
