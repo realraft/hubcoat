@@ -10,16 +10,21 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:browser": "npm run build && playwright test",
+    "firefox:download": "browsers install firefox@stable --path node_modules/.cache/firefox",
+    "test:firefox": "npm run build && playwright test --config playwright.firefox.config.ts",
     "check:live": "npm run build && playwright test --config playwright.live.config.ts",
     "screenshots": "npm run build && node scripts/screenshots.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
+    "@puppeteer/browsers": "^3.3.3",
     "@types/chrome": "^0.3.10",
     "@types/node": "^26.6.12",
+    "axe-core": "^4.14.1",
     "esbuild": "^0.28.2",
     "fflate": "^0.8.4",
+    "puppeteer-core": "^26.3.0",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },

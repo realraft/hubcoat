@@ -31,18 +31,18 @@ const FRAME_RECORDER = `
     if (frames_.length < 60) requestAnimationFrame(record);
   })();`;
 
-export async function fakeGitHub(context: BrowserContext, mode = "light", { head = "", bodyClass = "", body = "<main>Code</main>" } = {}): Promise<void> {
+export function fakePage(mode = "light", { head = "", bodyClass = "", body = "<main>Code</main>" } = {}): string {
+  return `<!doctype html>
+    <html data-color-mode="${mode}" data-light-theme="light" data-dark-theme="dark">
+    <head><title>GitHub</title><style>${STYLES}</style><script>${FRAME_RECORDER}</script>${head}</head>
+    <body class="${bodyClass}">${body}
+    <section data-color-mode="dark" data-light-theme="light" data-dark-theme="dark">Dark section</section>
+    </body></html>`;
+}
+
+export async function fakeGitHub(context: BrowserContext, ...page: Parameters<typeof fakePage>): Promise<void> {
   await context.route(/^https:\/\/([\w-]+\.)?(github\.com|example\.com)\//, (route) =>
-    route.fulfill({
-      contentType: "text/html",
-      body: `<!doctype html>
-        <html data-color-mode="${mode}" data-light-theme="light" data-dark-theme="dark">
-        <head><title>GitHub</title><style>${STYLES}</style><script>${FRAME_RECORDER}</script>${head}</head>
-        <body class="${bodyClass}">${body}
-        <section data-color-mode="dark" data-light-theme="light" data-dark-theme="dark">Dark section</section>
-        </body></html>`,
-    }),
-  );
+    route.fulfill({ contentType: "text/html", body: fakePage(...page) }));
 }
 
 /** Makes a script for a page out of code that imports from the extension's source. */
@@ -93,7 +93,7 @@ export const HACK = "Hack Nerd Font Mono";
 /** Has ligatures, unlike Hack. */
 export const CASCADIA = "Cascadia Code";
 
-const FONT_FILES: Record<string, string> = { [HACK]: "HackNerdFontMono-Regular.ttf", [CASCADIA]: "CascadiaCode.ttf" };
+export const FONT_FILES: Record<string, string> = { [HACK]: "HackNerdFontMono-Regular.ttf", [CASCADIA]: "CascadiaCode.ttf" };
 
 export function appliedFont(font: Partial<FontSettings> = {}, theme: Applied | null = null): Applied {
   const css = buildCss(null, { family: HACK, inline: false, ligatures: false, ...font });
