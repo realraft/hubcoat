@@ -88,7 +88,12 @@ export async function click(popup: Page, selector: string): Promise<void> {
   await target!.evaluate((element) => (element as HTMLElement).click());
 }
 
-export const choose = (popup: Page, label: string) => click(popup, `button[aria-label="${label}"]`);
+/** Chooses an item, and waits until the lists are drawn again. Another click at that moment would be lost. */
+export async function choose(popup: Page, label: string): Promise<void> {
+  await popup.$eval("#github-colors", (row) => row.setAttribute("data-old", ""));
+  await click(popup, `button[aria-label="${label}"]`);
+  await expect.poll(() => popup.$$eval("[data-old]", (rows) => rows.length)).toBe(0);
+}
 
 export const test = base.extend<{ firefox: Browser; popup: Page }>({
   firefox: async ({}, use) => {
