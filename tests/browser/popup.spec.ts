@@ -170,6 +170,38 @@ test("reports skipped values, unusable files and unsupported types", async ({ po
   await expect(themes(popup)).toHaveCount(1);
 });
 
+test("the same file can be chosen again after an import", async ({ popup }) => {
+  // The browser only reports a file that is not the one it already has.
+  await file(popup).setInputFiles(fixtureFile("dracula"));
+  await expect(themes(popup)).toHaveCount(2);
+  await expect(file(popup)).toHaveValue("");
+});
+
+test("the theme clicked last stays marked while an earlier one is still being saved", async ({ popup }) => {
+  await file(popup).setInputFiles(fixtureFile("catppuccin"));
+  await expect(themes(popup)).toHaveCount(4);
+  const seen = await popup.evaluate(async () => {
+    const inUse = () => document.querySelector("#themes [aria-current=true] .name")!.textContent;
+    const names: string[] = [];
+    new MutationObserver(() => names.push(inUse())).observe(document.getElementById("themes")!, { childList: true, subtree: true, attributeFilter: ["aria-current"] });
+    for (const row of [1, 2, 3]) document.querySelectorAll<HTMLElement>("#themes .use")[row]!.click();
+    await new Promise((done) => setTimeout(done, 500));
+    return [...new Set(names)];
+  });
+  expect(seen).toEqual(["Catppuccin Macchiato"]);
+});
+
+test("opening the popup renews styles saved by an older version", async ({ popup }) => {
+  await file(popup).setInputFiles(fixtureFile("dracula"));
+  await expect(themes(popup)).toHaveCount(2);
+  await untilRedrawn(popup, () => theme(popup, "Dracula Theme, Dark").click());
+  const css = () => popup.evaluate(async () => (await chrome.storage.local.get<{ applied: { css: string } }>("applied")).applied.css);
+  await expect.poll(css).toContain("--bgColor-default");
+  await popup.evaluate(() => chrome.storage.local.set({ applied: { css: "old", type: "dark" } }));
+  await popup.reload();
+  await expect.poll(css).toContain("--bgColor-default");
+});
+
 test("the import button gets its name back when two imports overlap", async ({ popup }) => {
   await popup.evaluate(() => {
     const input = document.querySelector<HTMLInputElement>("#file")!;
