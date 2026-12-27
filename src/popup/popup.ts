@@ -68,8 +68,8 @@ for (const tab of tabs) {
 }
 importButton.addEventListener("click", () => browser.chooseFile(fileInput));
 fileInput.addEventListener("change", () => {
-  const file = fileInput.files?.[0];
-  if (file) void importFrom(file);
+  const files = [...fileInput.files!];
+  if (files.length > 0) void importFrom(files);
 });
 followSystemBox.addEventListener("change", async () => {
   await run(() => setFollowSystem(storage, followSystemBox.checked, systemMode()));
@@ -133,7 +133,7 @@ function showView(): void {
   importButton.hidden = isSelected(fontsTab);
   importButton.disabled = importing;
   if (importing) importButton.textContent = "Importing…";
-  else importButton.textContent = isSelected(iconsTab) ? "Import icons…" : "Import theme…";
+  else importButton.textContent = isSelected(iconsTab) ? "Import icons…" : "Import themes…";
 }
 
 /** Scrolls the item in use into view. */
@@ -195,35 +195,52 @@ function closePicker(): void {
   showStatus([]);
 }
 
-async function importFrom(file: File): Promise<void> {
+async function importFrom(files: File[]): Promise<void> {
+  const themes: { id: string }[] = [];
+  const iconPacks: { id: string }[] = [];
+  const messages: Message[] = [];
   let next: HTMLElement | null | undefined;
   importing = true;
   showView();
   showStatus([]);
   try {
-    const result = await importFile(file).catch((error: unknown) => {
-      if (error instanceof ImportError) throw error;
-      console.error(error);
-      throw new ImportError("This file could not be read.");
-    });
-    const themes = result.imported.map(({ theme }) => theme);
-    const { iconPacks } = result;
-    if (themes.length + iconPacks.length > 0) await save(() => addImported(storage, themes, iconPacks));
+    // Each is saved before the next one, so that one that does not fit in the browser's space does not keep out the others.
+    for (const file of files) {
+      try {
+        const result = await readFile(file);
+        const read = result.imported.map(({ theme }) => theme);
+        if (read.length + result.iconPacks.length > 0) await save(() => addImported(storage, read, result.iconPacks));
+        themes.push(...read);
+        iconPacks.push(...result.iconPacks);
+        messages.push(...problems(result));
+      } catch (error) {
+        const text = errorText(error);
+        messages.push({ text: files.length > 1 ? `${file.name}: ${text}` : text, problem: true });
+      }
+    }
     // A file can be imported from any tab, but what is new has to be seen.
     if (themes.length === 0 && iconPacks.length > 0) selectTab(iconsTab);
     else if (iconPacks.length === 0 && themes.length > 0) selectTab(themesTab);
-    showStatus(problems(result));
+    showStatus(messages);
     const [theme, iconPack] = [showImported(themeList, themes), showImported(iconPackList, iconPacks)];
     next = isSelected(iconsTab) ? iconPack : theme;
-  } catch (error) {
-    showStatus([{ text: errorText(error), problem: true }]);
   } finally {
     importing = false;
     showView();
-    // Lets the same file be chosen again.
+    // Lets the same files be chosen again.
     fileInput.value = "";
     // Screen readers read what has the focus when the browser's window comes back. An announcement could be lost.
     (next ?? importButton).focus({ preventScroll: true });
+  }
+}
+
+async function readFile(file: File): Promise<ImportResult> {
+  try {
+    return await importFile(file);
+  } catch (error) {
+    if (error instanceof ImportError) throw error;
+    console.error(error);
+    throw new ImportError("This file could not be read.");
   }
 }
 

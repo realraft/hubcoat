@@ -1,7 +1,7 @@
 import axe from "axe-core";
 import type { Browser, Page } from "puppeteer-core";
 import { CASCADIA, HACK } from "../browser/github";
-import { choose, click, expect, importFile, items, openGitHub, popupReady, provideFont, test } from "./extension";
+import { choose, click, expect, importFiles, items, openGitHub, popupReady, provideFont, test } from "./extension";
 
 const HINT = "Firefox can only open files from a tab. Choose the button below once more to select yours.";
 
@@ -78,8 +78,12 @@ test("a tab opened for an import asks for the button until a file is chosen", as
   });
   expect(await tab.$eval("body", (body) => body.hasAttribute("data-asked"))).toBe(true);
 
-  await importFile(tab, "dracula");
-  for (const copy of [tab, popup]) await expect.poll(() => items(copy, "themes")).toHaveLength(3);
+  expect(await tab.$eval("#file", (input) => (input as HTMLInputElement).multiple)).toBe(true);
+  await importFiles(tab, "dracula", "material-icons");
+  for (const copy of [tab, popup]) {
+    await expect.poll(() => items(copy, "themes")).toHaveLength(3);
+    await expect.poll(() => items(copy, "icon-packs")).toHaveLength(2);
+  }
   expect(await visibleHint(tab)).toBeNull();
   expect(await tab.$eval("#import", (button) => button.hasAttribute("aria-describedby"))).toBe(false);
   // Loading the page again does not ask again.
@@ -103,8 +107,8 @@ test("closing the tab for an import leads back to the page it was started from",
 });
 
 test("the tab for an import shows the item in use, although the hint makes the list shorter", async ({ firefox, popup }) => {
-  await importFile(popup, "catppuccin");
-  await importFile(popup, "dracula");
+  await importFiles(popup, "catppuccin");
+  await importFiles(popup, "dracula");
   await expect.poll(() => items(popup, "themes")).toHaveLength(7);
   for (const name of ["Catppuccin Mocha, Dark", "Dracula Theme, Dark", "Dracula Theme Soft, Dark"]) {
     await choose(popup, name);
@@ -121,7 +125,7 @@ test("the tab for an import shows the item in use, although the hint makes the l
 });
 
 test("choosing an item in the toolbar's popup opens no tab", async ({ firefox, popup }) => {
-  await importFile(popup, "dracula");
+  await importFiles(popup, "dracula");
   await expect.poll(() => items(popup, "themes")).toHaveLength(3);
   const { length } = await firefox.pages();
   await openToolbarPopup(popup);
@@ -134,8 +138,8 @@ test("choosing an item in the toolbar's popup opens no tab", async ({ firefox, p
 });
 
 test("Tab goes to the item in use in a list that scrolls, and then leaves the list", async ({ popup }) => {
-  await importFile(popup, "catppuccin");
-  await importFile(popup, "dracula");
+  await importFiles(popup, "catppuccin");
+  await importFiles(popup, "dracula");
   await expect.poll(() => items(popup, "themes")).toHaveLength(7);
   expect(await popup.$eval("#themes", (list) => list.scrollHeight > list.clientHeight)).toBe(true);
   await popup.evaluate(() => document.getElementById("themes-tab")!.focus());

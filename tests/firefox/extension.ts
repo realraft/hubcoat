@@ -59,15 +59,15 @@ export async function openGitHub(browser: Browser, ...content: Parameters<typeof
   return page;
 }
 
-/** Imports a file, as if the user had chosen it. Firefox does not let tests set a file in a page of an extension. */
-export async function importFile(popup: Page, name: Parameters<typeof fixtureFile>[0]): Promise<void> {
-  await popup.evaluate((name, data) => {
+/** Imports files, as if the user had chosen them. Firefox does not let tests set a file in a page of an extension. */
+export async function importFiles(popup: Page, ...names: Parameters<typeof fixtureFile>[0][]): Promise<void> {
+  await popup.evaluate((chosen) => {
     const files = new DataTransfer();
-    files.items.add(new File([Uint8Array.from(atob(data), (character) => character.charCodeAt(0))], name));
+    for (const { name, data } of chosen) files.items.add(new File([Uint8Array.from(atob(data), (character) => character.charCodeAt(0))], name));
     const input = document.querySelector<HTMLInputElement>("#file")!;
     input.files = files.files;
     input.dispatchEvent(new Event("change"));
-  }, `${name}.vsix`, fixtureFile(name).buffer.toString("base64"));
+  }, names.map((name) => ({ name: `${name}.vsix`, data: fixtureFile(name).buffer.toString("base64") })));
 }
 
 /** Makes a font usable on a page as if it were installed, without installing it on the computer. */

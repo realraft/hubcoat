@@ -5,7 +5,7 @@ import {
 } from "./github";
 
 const file = (popup: Page) => popup.locator("#file");
-const importButton = (popup: Page) => popup.getByRole("button", { name: "Import theme…" });
+const importButton = (popup: Page) => popup.getByRole("button", { name: "Import themes…" });
 const json = (name: string, content: unknown) => ({
   name, mimeType: "application/json", buffer: Buffer.from(JSON.stringify(content)),
 });
@@ -170,6 +170,31 @@ test("reports skipped values, unusable files and unsupported types", async ({ po
   await expect(themes(popup)).toHaveCount(1);
 });
 
+test("imports several files at once, whatever they are, and names the ones that cannot be used", async ({ popup }) => {
+  const mine = (name: string) => json(`${name}.json`, { name, colors: { "editor.background": "#ffffff" } });
+  await file(popup).setInputFiles([fixtureFile("dracula"), mine("A first"), mine("Zebra")]);
+  await expect(themes(popup)).toHaveCount(4);
+  await expect(importButton(popup)).toBeEnabled();
+  await expect(theme(popup, "A first")).toBeFocused();
+  await expectInUse(githubColors(popup));
+  await expect(status(popup)).toBeEmpty();
+  await expect(file(popup)).toHaveValue("");
+
+  await file(popup).setInputFiles([
+    json("settings.json", { version: 1 }),
+    json("Mine.json", { colors: { "editor.background": "#ffffff", a: "" } }),
+    { name: "theme.txt", mimeType: "text/plain", buffer: Buffer.from("x") },
+    fixtureFile("catppuccin"),
+  ]);
+  await expect(themes(popup)).toHaveCount(9);
+  await expect(status(popup).locator("p")).toHaveText([
+    /^settings\.json: .*not a color theme/,
+    "Mine: 1 unusable value was skipped.",
+    /^theme\.txt: This file type is not supported/,
+  ]);
+  await expect(theme(popup, "Catppuccin Frappé")).toBeFocused();
+});
+
 test("the same file can be chosen again after an import", async ({ popup }) => {
   // The browser only reports a file that is not the one it already has.
   await file(popup).setInputFiles(fixtureFile("dracula"));
@@ -214,7 +239,7 @@ test("the import button gets its name back when two imports overlap", async ({ p
   });
   await expect(themes(popup)).toHaveCount(2);
   await expect(importButton(popup)).toBeEnabled();
-  await expect(importButton(popup)).toHaveText("Import theme…");
+  await expect(importButton(popup)).toHaveText("Import themes…");
 });
 
 test("says that a file could not be read, and not that it could not be saved", async ({ popup }) => {
@@ -371,7 +396,7 @@ test("can be used with only the keyboard", async ({ popup }) => {
   await press("Tab");
   expect(await focused()).toBe("Primer, GitHub default");
   await press("Tab");
-  expect(await focused()).toBe("Import theme…");
+  expect(await focused()).toBe("Import themes…");
   await press("Enter");
   await expect.poll(focused).toBe("Dracula Theme, Dark");
   await untilRedrawn(popup, () => press("Enter"));
@@ -396,7 +421,7 @@ test("can be used with only the keyboard", async ({ popup }) => {
 
   // The setting is grayed out again, because no theme is chosen.
   await press("Tab");
-  expect(await focused()).toBe("Import theme…");
+  expect(await focused()).toBe("Import themes…");
   await press("Shift+Tab");
   expect(await focused()).toBe("Primer, GitHub default");
   await press("ArrowDown");
