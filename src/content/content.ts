@@ -8,12 +8,13 @@ const storage = chrome.storage.local;
 const root = document.documentElement;
 
 const theming = startTheming(root, {
-  read: async () => (await storage.get(APPLIED_KEY))[APPLIED_KEY] as SavedApplied,
+  read: readApplied,
   onChange: (listener) => {
     storage.onChanged.addListener((changes) => {
       const change = changes[APPLIED_KEY];
       if (change) listener(change.newValue as SavedApplied);
     });
+    onReturn(async () => listener(await readApplied()));
   },
 });
 
@@ -28,8 +29,9 @@ const icons = startIcons(root, {
     storage.onChanged.addListener((changes) => {
       if (changes[ICON_PACK_KEY]) id = changes[ICON_PACK_KEY].newValue;
       // A newer version of the pack in use counts too.
-      if (changes[ICON_PACK_KEY] || changes[ICON_SETTINGS_KEY] || changes[iconsKey(String(id))]) listener();
+      if ([ICON_PACK_KEY, ICON_SETTINGS_KEY, iconsKey(String(id))].some((key) => isDifferent(changes[key]))) listener();
     });
+    onReturn(async () => listener());
   },
 });
 
@@ -40,6 +42,22 @@ document.addEventListener("DOMContentLoaded", () => {
   void rememberMode();
   new MutationObserver(() => void rememberMode()).observe(root, { attributeFilter: [COLOR_MODE] });
 });
+
+async function readApplied(): Promise<SavedApplied> {
+  return (await storage.get(APPLIED_KEY))[APPLIED_KEY] as SavedApplied;
+}
+
+/** Firefox also reports values that were saved again without a change. */
+function isDifferent(change?: chrome.storage.StorageChange): boolean {
+  return change !== undefined && JSON.stringify(change.oldValue) !== JSON.stringify(change.newValue);
+}
+
+/** Runs when the user goes back to a page that the browser kept. Firefox does not tell such a page what changed in the meantime. */
+function onReturn(action: () => Promise<void>): void {
+  addEventListener("pageshow", ({ persisted }) => {
+    if (persisted) action().catch((error: unknown) => console.error("hubcoat could not look for changes.", error));
+  });
+}
 
 async function rememberMode(): Promise<void> {
   if (!document.querySelector(SIGNED_IN_SELECTOR) || document.querySelector(FIXED_MODE_SELECTOR)) return;
