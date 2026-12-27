@@ -35,6 +35,7 @@ After a change, run `npm run build` again, choose **Reload** on the page where y
 | Command | What it does |
 |---|---|
 | `npm run build` | Builds the extension for Chromium in `dist`, and for Firefox in `dist-firefox` |
+| `npm run package` | Builds the extension and packs it for the stores in `release` |
 | `npm run typecheck` | Checks types |
 | `npm test` | Runs the unit tests |
 | `npm run test:browser` | Builds the extension and tests it in Chromium, including the rules for accessibility |
@@ -56,8 +57,6 @@ Nearly all code is the same for every browser. What differs is in `src/browsers`
 | `chromium/` and `firefox/` | The code that provides it, and the entries that only this browser has in its manifest |
 
 Shared code imports `#browser`, and the build puts in the code of the browser it builds for. The entries that all manifests have are in `src/manifest.json`. If something only goes wrong in Firefox, start in `src/browsers/firefox`. That code also uses elements of the popup by their id, and `popup.css` and `content.ts` have a few rules for Firefox, each with a comment that names it.
-
-Before a release, check the Firefox version with `npx web-ext lint --source-dir dist-firefox`.
 
 ## Live check
 
@@ -96,14 +95,33 @@ Look at the pictures before you commit them. `docs/images/banner.png` is not a s
 
 ## Automatic checks
 
-GitHub Actions runs two workflows, with results in the repository's **Actions** tab:
+GitHub Actions runs three workflows, with results in the repository's **Actions** tab:
 
 - **Checks** runs the type check, unit tests, and the tests in Chromium and Firefox for every pull request, and on every push to `main`. If a browser test fails, the run keeps the page's contents at that moment for 7 days, under **Artifacts**.
 - **Live check** runs `check:live` every Monday, or when you choose **Run workflow** on its page. Each run keeps its screenshots for 14 days, under **Artifacts**. If the check fails, GitHub notifies whoever last edited its schedule.
+- **Release** drafts a [release](#release) when a version tag is pushed.
 
 For a pull request from an outside contributor, **Checks** waits until the maintainer has looked at the changes and chosen **Approve and run**.
 
 In a public repository, GitHub turns the schedule off after 60 days without activity. To turn it back on, open **Live check** in the Actions tab and choose **Enable workflow**.
+
+## Release
+
+For the maintainer. The example is version 1.1.0.
+
+1. In a pull request, run `npm version 1.1.0 --no-git-tag-version` and set the same version in `src/manifest.json`. Check the Firefox version with `npm run build` and `npx web-ext lint --source-dir dist-firefox`. It has one known warning, about Android.
+2. After merging it, tag the new state of `main`:
+
+   ```sh
+   git switch main
+   git pull
+   git tag v1.1.0
+   git push origin v1.1.0
+   ```
+
+   The **Release** workflow runs all checks again, then drafts a release with a `.zip` file for Chromium and one for Firefox. If something fails, there is no draft. Fix it, then move the tag to the fixed state.
+3. Open the draft under **Releases**, say what is new for users, and publish it.
+4. Upload the files to the stores: the one for Chromium to the Chrome Web Store and Edge Add-ons, and the one for Firefox to Firefox Add-ons. Mozilla also asks for the source code. Upload **Source code (zip)** from the release, and point to [Build and load](#build-and-load) for the steps. The result is in `dist-firefox`.
 
 ## Test files
 
