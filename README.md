@@ -20,7 +20,7 @@
 <p align="center">
   <a href="https://github.com/realraft/hubcoat/actions/workflows/checks.yml"><img src="https://github.com/realraft/hubcoat/actions/workflows/checks.yml/badge.svg?branch=main" alt="Status of the checks"></a>
   <a href="#install"><img src="https://img.shields.io/badge/Edge%20%26%20Chromium-123%2B-1f2a44" alt="Edge and Chromium 123 or later"></a>
-  <a href="#firefox"><img src="https://img.shields.io/badge/Firefox-140%2B-1f2a44" alt="Firefox 140 or later"></a>
+  <a href="#install"><img src="https://img.shields.io/badge/Firefox-140%2B-1f2a44" alt="Firefox 140 or later"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-1f2a44" alt="License: GPL 3.0"></a>
 </p>
 
@@ -30,7 +30,7 @@
   <img src="docs/images/popup-fonts.png" width="270" alt="The Code fonts tab, with Cascadia Code in use and a sample of code below">
 </p>
 
-**hubcoat** is a browser extension that makes GitHub look like your editor. Import a VS Code theme, and the whole page takes on its colors. Add your file icons and your code font, and GitHub shows those too.
+**hubcoat** is a browser extension for Edge, Chrome and Firefox that makes GitHub look like your editor. Import a VS Code theme, and the whole page takes on its colors. Add your file icons and your code font, and GitHub shows those too.
 
 ## What it does
 
@@ -67,33 +67,13 @@ The vscode repository in three VS Code themes, with different file icons and cod
 
 ## Install
 
-**hubcoat** works in Microsoft Edge and other Chromium browsers, version 123 or later, and in Firefox for desktop, version 140 or later. It is not in an extension store, so you build it once with [Node.js](https://nodejs.org) 22 or later:
+| Your browser | Get hubcoat from |
+|---|---|
+| Microsoft Edge, version 123 or later | Edge Add-ons |
+| Google Chrome and other Chromium browsers, version 123 or later | Chrome Web Store |
+| Firefox for desktop, version 140 or later | Firefox Add-ons |
 
-```sh
-git clone https://github.com/realraft/hubcoat.git
-cd hubcoat
-npm ci
-npm run build
-```
-
-Then add it to your browser.
-
-### Edge and other Chromium browsers
-
-1. Open `edge://extensions`, or `chrome://extensions` in other browsers.
-2. Turn on **Developer mode**.
-3. Choose **Load unpacked** and select the new `dist` folder.
-
-The browser loads the extension from that folder each time it starts, so keep it where it is.
-
-### Firefox
-
-Firefox removes the extension when it closes, because it only keeps those that Mozilla has signed. Your themes are still there once you load it again. The guide describes [two ways to keep it](docs/GUIDE.md#keep-hubcoat-in-firefox), which both take a few more steps.
-
-1. Open `about:debugging#/runtime/this-firefox`.
-2. Choose **Load Temporary Add-on…** and select `manifest.json` in the new `dist-firefox` folder.
-
-The guide also explains how to [update hubcoat](docs/GUIDE.md#update-hubcoat) and how to [use it on a computer without Node.js](docs/GUIDE.md#use-it-on-a-computer-without-nodejs).
+Your browser keeps it up to date. If you would rather build it yourself, see [Development](docs/DEVELOPMENT.md#build-and-load).
 
 ## Get started
 
@@ -114,8 +94,8 @@ The guide lists [everything it stores](docs/GUIDE.md#what-hubcoat-stores).
 
 ## Documentation
 
-- [Guide](docs/GUIDE.md): themes, file icons, code fonts, updating and what to expect
-- [Development](docs/DEVELOPMENT.md): commands, tests and automatic checks
+- [Guide](docs/GUIDE.md): themes, file icons, code fonts and what to expect
+- [Development](docs/DEVELOPMENT.md): building hubcoat, tests and automatic checks
 
 ## Contributing
 

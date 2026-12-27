@@ -18,4 +18,4 @@ A theme that is only hard to read or looks wrong is a [bug](https://github.com/r
 
 ## Supported versions
 
-Only the latest version gets fixes.
+Only the latest version gets fixes. Browsers install it on their own.
