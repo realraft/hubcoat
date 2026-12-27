@@ -87,6 +87,34 @@ test("leaves out and counts icons whose picture cannot be used", async () => {
   expect(Object.keys(pack.names.fileNames)).toEqual(["g"]);
 });
 
+describe("pictures that take too long to draw", () => {
+  const NAMES = [..."abcdefghijkl"];
+  const nested = (levels: number, use: (id: string) => string) =>
+    NAMES.slice(1, levels + 1).map((name, index) => `<g id="${name}">${use(NAMES[index]!).repeat(3)}</g>`).join("");
+  const plain = (id: string) => `<use href="#${id}"/>`;
+  const entity = (value: string) => `<!DOCTYPE svg [<!ENTITY u ${value}>]>${svg("&u;")}`;
+  const leftOut = async (picture: string) => {
+    const icons = { iconDefinitions: { good: { iconPath: "good.svg" }, a: { iconPath: "a.svg" } }, file: "good", folder: "a" };
+    return (await only(iconFile(icons, { "icons/good.svg": svg(), "icons/a.svg": picture }))).leftOut;
+  };
+
+  test.each([
+    ["repeated parts in repeated parts", svg(nested(11, plain))],
+    ["the same with a prefix", svg(nested(11, (id) => `<s:use xlink:href="#${id}"></s:use>`))],
+    ["fewer of them around a large part", svg(`<g id="a">${'<path d="M0 0h9"/>'.repeat(5000)}</g>${nested(4, plain)}`)],
+    ["markup in an entity", entity("'<use href=\"#a\"/>'")],
+    ["the same written as a number", entity('"&#60;use/>"')],
+    ["an SVG file inside", svg('<image href="data:image/svg+xml;base64,PHN2Zz4="/>')],
+  ])("%s", async (_, picture) => expect(await leftOut(picture)).toBe(1));
+
+  test.each([
+    ["a few repeated parts", svg(nested(2, plain))],
+    ["the name of a format in an entity", entity('"http://www.w3.org/2000/svg"')],
+    ["a PNG file inside", svg('<image href="data:image/png;base64,iVBORw0KGgo="/>')],
+    ["the usual notes of a drawing program", svg("<metadata><dc:format>image/svg+xml</dc:format></metadata>")],
+  ])("%s is not a problem", async (_, picture) => expect(await leftOut(picture)).toBe(0));
+});
+
 test("an icon left empty for light pages is not a problem", async () => {
   const { pack, leftOut } = await only(iconFile({
     iconDefinitions: { a: { iconPath: "a.svg" }, empty: { iconPath: "" }, js: { iconPath: "js.svg" } },

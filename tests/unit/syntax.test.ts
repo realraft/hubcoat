@@ -35,6 +35,10 @@ describe("findTokenStyle", () => {
     const rules = [rule("b", undefined, "italic"), rule("c", undefined, "bold")];
     expect(findTokenStyle(rules, ["a", "b", "c"])).toEqual({ fontStyle: "italic" });
   });
+
+  test("reads a scope with very many spaces quickly", () => {
+    expect(findTokenStyle([rule(`comment${" ".repeat(200_000)}x`, "#111111")], ["comment"])).toEqual({});
+  });
 });
 
 describe("GitHub syntax colors", () => {

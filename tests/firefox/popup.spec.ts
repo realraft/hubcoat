@@ -179,7 +179,7 @@ test.describe("adding a font", () => {
   test("finds another font by its full name, in uppercase or lowercase, and offers it once", async ({ popup }) => {
     await openPicker(popup);
     await search(popup, "some rare");
-    await expect.poll(() => note(popup)).toMatch(/^No installed font has this full name\. Install the font/);
+    await expect.poll(() => note(popup)).toMatch(/^Type the font's full name\. If it is still not found/);
     await search(popup, OWN.toLowerCase());
     await expect.poll(() => offered(popup)).toEqual([OWN.toLowerCase()]);
     expect(await note(popup)).toBe("");

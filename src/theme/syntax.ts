@@ -39,6 +39,6 @@ export function findTokenStyle(rules: TokenRule[], scopes: string[]): TokenStyle
  * parent scope, such as "source.css entity.name", never match, because GitHub gives no parents.
  */
 function matchDepth(selector: string, scope: string): number {
-  const name = selector.split(/\s+-/)[0]!.trim();
+  const name = selector.split(/\s-/)[0]!.trim();
   return scope === name || scope.startsWith(`${name}.`) ? name.split(".").length : 0;
 }
