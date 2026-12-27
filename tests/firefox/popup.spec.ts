@@ -89,6 +89,37 @@ test("a tab opened for an import asks for the button until a file is chosen", as
   expect(await visibleHint(tab)).toBeNull();
 });
 
+test("closing the tab for an import leads back to the page it was started from", async ({ firefox, popup }) => {
+  const active = () => popup.evaluate(async () => (await chrome.tabs.query({ active: true, currentWindow: true }))[0]!.id);
+  const page = await openGitHub(firefox);
+  await openGitHub(firefox);
+  await page.bringToFront();
+  const github = await active();
+  await openToolbarPopup(popup);
+  const tab = await startImport(firefox, popup);
+  await expect.poll(active).not.toBe(github);
+  await tab.close();
+  await expect.poll(active).toBe(github);
+});
+
+test("the tab for an import shows the item in use, although the hint makes the list shorter", async ({ firefox, popup }) => {
+  await importFile(popup, "catppuccin");
+  await importFile(popup, "dracula");
+  await expect.poll(() => items(popup, "themes")).toHaveLength(7);
+  for (const name of ["Catppuccin Mocha, Dark", "Dracula Theme, Dark", "Dracula Theme Soft, Dark"]) {
+    await choose(popup, name);
+    await expect.poll(() => items(popup, "themes")).toContain(`[${name}]`);
+    await openToolbarPopup(popup);
+    const tab = await startImport(firefox, popup);
+    await expect.poll(() => visibleHint(tab)).toBe(HINT);
+    expect(await tab.evaluate(() => {
+      const [list, item] = ["#themes", "#themes [aria-current=true]"].map((selector) => document.querySelector(selector)!.getBoundingClientRect());
+      return item!.top >= list!.top && item!.bottom <= list!.bottom;
+    }), name).toBe(true);
+    await tab.close();
+  }
+});
+
 test("choosing an item in the toolbar's popup opens no tab", async ({ firefox, popup }) => {
   await importFile(popup, "dracula");
   await expect.poll(() => items(popup, "themes")).toHaveLength(3);

@@ -102,8 +102,8 @@ void run(async () => {
   return loadState(storage);
 }).finally(() => {
   document.body.classList.remove("loading");
-  showSelected(themeList);
   browser.onShown?.();
+  showSelected(themeList);
 });
 
 function isSelected(tab: HTMLElement): boolean {
