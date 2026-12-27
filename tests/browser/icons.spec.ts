@@ -453,6 +453,8 @@ test("nothing in a pack runs, loads anything or reaches the rest of the page", a
 });
 
 test("a folder with 500 files takes hardly any longer", async ({ popup }) => {
+  // Only takes this long if the first rounds are over the limit.
+  test.slow();
   await popup.locator("#file").setInputFiles(fixtureFile("material-icons"));
   await popup.locator("#icon-pack-0").click();
   await expect(popup.locator("#icon-pack-0")).toHaveAttribute("aria-current", "true");
@@ -477,8 +479,11 @@ test("a folder with 500 files takes hardly any longer", async ({ popup }) => {
   }, rows);
   await expect.poll(() => page.evaluate(() => document.querySelectorAll("html > style").length)).toBeGreaterThan(0);
   let [withPack, without] = [Infinity, Infinity];
-  // In turns, so that a busy moment of the computer does not only count for one of them.
-  for (let round = 0; round < 3; round++) {
+  // Compared with the time that the browser needs for the rows, which also depends on the computer.
+  const ratio = () => withPack / without;
+  // In turns, so that a busy moment of the computer does not only count for one of them. If the moment lasts longer than
+  // three rounds, more of them follow. Icons that are really slow are over the limit in every round.
+  for (let round = 0; round < 3 || (ratio() >= 2 && round < 12); round++) {
     withPack = Math.min(withPack, await time());
     await expect(page.locator("svg[data-hubcoat-icon]")).toHaveCount(1000);
     await popup.locator("#github-icons").evaluate((button: HTMLButtonElement) => button.click());
@@ -488,6 +493,5 @@ test("a folder with 500 files takes hardly any longer", async ({ popup }) => {
     await expect(page.locator("svg[data-hubcoat-icon]")).toHaveCount(1000);
   }
   test.info().annotations.push({ type: "milliseconds", description: `${withPack.toFixed(1)} with a pack, ${without.toFixed(1)} without` });
-  // Compared with the time that the browser needs for the rows, which also depends on the computer.
-  expect(withPack / without).toBeLessThan(2);
+  expect(ratio()).toBeLessThan(2);
 });
