@@ -8,8 +8,6 @@
 - [What to expect](#what-to-expect)
 - [What hubcoat stores](#what-hubcoat-stores)
 - [Update hubcoat](#update-hubcoat)
-- [Keep hubcoat in Firefox](#keep-hubcoat-in-firefox)
-- [Use it on a computer without Node.js](#use-it-on-a-computer-without-nodejs)
 
 ## Get a theme or icon pack
 
@@ -151,6 +149,8 @@ If a font has no effect on GitHub in Firefox, look at **Enhanced Tracking Protec
 - **Firefox can turn off access to GitHub.** If GitHub keeps its own look, open `about:addons`, select hubcoat, and allow `github.com` and `gist.github.com` under **Permissions and data**.
 - **Only `github.com` and `gist.github.com` are themed,** and only their signed-in pages are fully covered. GitHub Enterprise addresses and gists shown on other websites are not.
 
+If something else looks wrong, please [report it](https://github.com/realraft/hubcoat/issues/new/choose).
+
 ## What hubcoat stores
 
 All of this stays in your browser:
@@ -163,17 +163,6 @@ It asks the browser for the names of your installed fonts only to list them when
 
 ## Update hubcoat
 
-1. Get the latest version with `git pull`, then run `npm ci` and `npm run build`.
-2. Open `edge://extensions` and choose **Reload** on hubcoat's card. In Firefox, do the same under `about:debugging#/runtime/this-firefox`.
-3. Reload any open GitHub tabs.
+Your browser updates hubcoat on its own. Reload GitHub tabs that were open during an update.
 
-## Keep hubcoat in Firefox
-
-When Firefox closes, it removes an extension that was loaded temporarily. Your themes and settings are still there once you load it again. There are two ways to keep it:
-
-- **Have Mozilla sign it.** This works in every Firefox. You need a free [Mozilla account](https://addons.mozilla.org/developers/), and it uploads the extension to Mozilla. Pack the contents of `dist-firefox` into a `.zip` file, submit it, and choose to distribute it **on your own**, so that it is not listed publicly. Then open the signed file you get back in Firefox. Every update needs a new version number and a new signature.
-- **Use an edition that allows unsigned extensions:** Firefox Developer Edition, Nightly or ESR. Set `xpinstall.signatures.required` to `false` in `about:config`, pack the contents of `dist-firefox` into a `.zip` file, and choose **Install Add-on From File…** in the menu of `about:addons`.
-
-## Use it on a computer without Node.js
-
-Build hubcoat on another computer and copy the `dist` folder over, or `dist-firefox` for Firefox. Then add it to the browser as described under [Install](../README.md#install). To update it, replace the folder's contents and continue with step 2 above.
+Your browser's page for extensions shows which version you have: `edge://extensions` in Edge, `chrome://extensions` in Chrome, or `about:addons` in Firefox.

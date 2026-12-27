@@ -1,6 +1,34 @@
 # Development
 
-You need [Node.js](https://nodejs.org) 24.5 or later. An older version can build hubcoat, but not run its unit tests. Run `npm ci` once, `npx playwright install chromium` before the first browser test, and `npm run firefox:download` before the first test in Firefox. That Firefox is only for the tests, and separate from your own.
+How to build hubcoat, test it and find your way around the code. To send in a change, read [Contributing](../CONTRIBUTING.md) too.
+
+## Build and load
+
+You need [Node.js](https://nodejs.org) 22 or later to build hubcoat, and 24.5 or later to run its tests.
+
+```sh
+git clone https://github.com/realraft/hubcoat.git
+cd hubcoat
+npm ci
+npm run build
+```
+
+Then add it to your browser. If you also have hubcoat from a store, use a separate browser profile, so that the two do not get in each other's way.
+
+**In Edge and other Chromium browsers:**
+
+1. Open `edge://extensions`, or `chrome://extensions` in other browsers.
+2. Turn on **Developer mode**.
+3. Choose **Load unpacked** and select the new `dist` folder. The browser loads hubcoat from there each time it starts, so keep the folder where it is.
+
+**In Firefox:**
+
+1. Open `about:debugging#/runtime/this-firefox`.
+2. Choose **Load Temporary Add-on…** and select `manifest.json` in the new `dist-firefox` folder.
+
+Firefox removes a temporary add-on when it closes. Firefox Developer Edition, Nightly and ESR can keep it: set `xpinstall.signatures.required` to `false` in `about:config`, pack the contents of `dist-firefox` into a `.zip` file, and choose **Install Add-on From File…** in the menu of `about:addons`.
+
+After a change, run `npm run build` again, choose **Reload** on the page where you added hubcoat, and reload any open GitHub tabs.
 
 ## Commands
 
@@ -13,6 +41,8 @@ You need [Node.js](https://nodejs.org) 24.5 or later. An older version can build
 | `npm run test:firefox` | Builds the extension and tests in Firefox what can differ there |
 | `npm run check:live` | Builds the extension and checks it on real GitHub pages |
 | `npm run screenshots` | Builds the extension and retakes the pictures in `docs/images` |
+
+Run `npx playwright install chromium` before the first browser test, and `npm run firefox:download` before the first test in Firefox. That Firefox is only for the tests, and separate from your own.
 
 To run the browser tests in Edge instead, set the environment variable `HUBCOAT_CHANNEL` to `msedge`. To run the Firefox tests in another Firefox, set `HUBCOAT_FIREFOX` to the path of its program.
 
@@ -27,7 +57,7 @@ Nearly all code is the same for every browser. What differs is in `src/browsers`
 
 Shared code imports `#browser`, and the build puts in the code of the browser it builds for. The entries that all manifests have are in `src/manifest.json`. If something only goes wrong in Firefox, start in `src/browsers/firefox`. That code also uses elements of the popup by their id, and `popup.css` and `content.ts` have a few rules for Firefox, each with a comment that names it.
 
-Before you submit the Firefox version to Mozilla, check it with `npx web-ext lint --source-dir dist-firefox`.
+Before a release, check the Firefox version with `npx web-ext lint --source-dir dist-firefox`.
 
 ## Live check
 
@@ -68,8 +98,10 @@ Look at the pictures before you commit them. `docs/images/banner.png` is not a s
 
 GitHub Actions runs two workflows, with results in the repository's **Actions** tab:
 
-- **Checks** runs the type check, unit tests, and the tests in Chromium and Firefox on every push. If a browser test fails, the run keeps the page's contents at that moment for 7 days, under **Artifacts**.
+- **Checks** runs the type check, unit tests, and the tests in Chromium and Firefox for every pull request, and on every push to `main`. If a browser test fails, the run keeps the page's contents at that moment for 7 days, under **Artifacts**.
 - **Live check** runs `check:live` every Monday, or when you choose **Run workflow** on its page. Each run keeps its screenshots for 14 days, under **Artifacts**. If the check fails, GitHub notifies whoever last edited its schedule.
+
+For a pull request from an outside contributor, **Checks** waits until the maintainer has looked at the changes and chosen **Approve and run**.
 
 In a public repository, GitHub turns the schedule off after 60 days without activity. To turn it back on, open **Live check** in the Actions tab and choose **Enable workflow**.
 
