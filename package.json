@@ -1,12 +1,13 @@
 {
   "name": "hubcoat",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Give GitHub a fresh coat: your IDE's color theme, file icons and code font on github.com.",
   "license": "GPL-3.0-only",
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "package": "npm run build && node scripts/package.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:browser": "npm run build && playwright test",

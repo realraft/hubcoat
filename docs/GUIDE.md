@@ -163,6 +163,6 @@ It asks the browser for the names of your installed fonts only to list them when
 
 ## Update hubcoat
 
-Your browser updates hubcoat on its own. Reload GitHub tabs that were open during an update.
+Your browser updates hubcoat on its own. Reload GitHub tabs that were open during an update. The [releases](https://github.com/realraft/hubcoat/releases) say what is new in each version.
 
 Your browser's page for extensions shows which version you have: `edge://extensions` in Edge, `chrome://extensions` in Chrome, or `about:addons` in Firefox.

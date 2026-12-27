@@ -6,6 +6,16 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 
 const readJson = async (path) => JSON.parse(await readFile(`${root}src/${path}`, "utf8"));
 
+/** What is in the extension but was made by others. Their licenses have to come along with it. */
+const THIRD_PARTY = {
+  "jsonc-parser": "node_modules/jsonc-parser/LICENSE.md",
+  "Octicons (the pictures of files and folders in the popup)": "src/popup/octicons.LICENSE.txt",
+};
+
+const thirdPartyLicenses = async () =>
+  (await Promise.all(Object.entries(THIRD_PARTY).map(async ([name, path]) => `${name}\n\n${(await readFile(`${root}${path}`, "utf8")).trim()}\n`)))
+    .join(`\n${"-".repeat(80)}\n\n`);
+
 /** Code and manifest entries of one browser are in src/browsers. Everything else is the same for all. */
 async function buildFor(browser, target, folder) {
   const out = `${root}${folder}`;
@@ -28,6 +38,8 @@ async function buildFor(browser, target, folder) {
     cp(`${root}src/icons`, `${out}/icons`, { recursive: true }),
     cp(`${root}src/popup/popup.html`, `${out}/popup.html`),
     cp(`${root}src/popup/popup.css`, `${out}/popup.css`),
+    cp(`${root}LICENSE`, `${out}/LICENSE.txt`),
+    writeFile(`${out}/THIRD-PARTY-LICENSES.txt`, await thirdPartyLicenses()),
   ]);
   console.log(`Built the extension for ${browser} in ${folder}/`);
 }

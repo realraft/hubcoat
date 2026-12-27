@@ -107,6 +107,8 @@ Created by [realraft](https://github.com/realraft) and built with [Claude Code](
 
 The screenshots show the themes [Catppuccin](https://github.com/catppuccin/vscode) and [Dracula](https://github.com/dracula/visual-studio-code) on the pages of [VS Code](https://github.com/microsoft/vscode), with the icons of [Catppuccin Icons](https://github.com/catppuccin/vscode-icons) and [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme). All five projects are MIT licensed.
 
+The extension contains [jsonc-parser](https://github.com/microsoft/node-jsonc-parser) and a few of GitHub's [Octicons](https://github.com/primer/octicons), which are MIT licensed too.
+
 hubcoat is an independent project. It is not affiliated with or endorsed by GitHub or Microsoft.
 
 ## License
