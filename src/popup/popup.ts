@@ -562,8 +562,12 @@ function errorText(error: unknown): string {
 function showStatus(messages: Message[]): void {
   announcement.textContent = "";
   document.getElementById("warning")?.remove();
-  status.replaceChildren(...messages.map(({ text }) => create("p", { textContent: text })));
+  status.replaceChildren();
   if (messages.length === 0) return;
+  // The sign refers to this and not to the status itself, which Firefox does not take as a description.
+  const texts = create("div", { id: "warning-text" });
+  texts.append(...messages.map(({ text }) => create("p", { textContent: text })));
+  status.append(texts);
   // A new sign each time, so that its time starts again.
   message.prepend(element<HTMLTemplateElement>("warning-sign").content.cloneNode(true));
   const sign = element("warning");
