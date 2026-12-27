@@ -175,7 +175,7 @@ async function record(popup: Page): Promise<() => Promise<string[]>> {
 test("goes to what was imported, says what was removed, and shows nothing for it", async ({ popup }) => {
   const said = await record(popup);
   popup.once("filechooser", (chooser) => chooser.setFiles(fixtureFile("dracula")));
-  await popup.getByRole("button", { name: "Import theme…" }).click();
+  await popup.getByRole("button", { name: "Import themes…" }).click();
   await expect(themes(popup)).toHaveCount(2);
   await expect(theme(popup, "Dracula Theme, Dark")).toBeFocused();
   // Without an outline, because the mouse was used last.

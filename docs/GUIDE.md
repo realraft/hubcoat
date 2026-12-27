@@ -40,10 +40,10 @@ This works for every other theme too, and includes your own color changes.
 ## Use a theme
 
 1. Select the hubcoat icon in the toolbar. If it is hidden, look under the **Extensions** button.
-2. Choose **Import theme…** and select the file. Its themes are added to the list.
+2. Choose **Import themes…** and select one or more files. Their themes are added to the list.
 3. Click a theme in the list to use it. Open GitHub tabs change immediately.
 
-In Firefox, the import button opens hubcoat in a tab, because Firefox closes the popup when you select a file. Choose the button once more there.
+In Firefox, the import button opens hubcoat in a tab, because Firefox closes the popup when you select files. Choose the button once more there.
 
 **To go back to GitHub's colors,** click **Primer** at the top of the list. That is the name of GitHub's own design.
 
@@ -79,7 +79,7 @@ The popup uses the theme's colors too, and only strengthens text that would be h
 
 The **File icons** tab replaces GitHub's file and folder icons with those of an icon pack, with or without a theme. VS Code calls these packs file icon themes. The icons appear in file lists, in the file tree, in the file search, and in the list of files in pull requests and commits.
 
-1. Choose **Import icons…** and select the pack's `.vsix` file. Its packs are added to the list.
+1. Choose **Import icons…** and select one or more `.vsix` files. Their packs are added to the list.
 2. Click a pack in the list to use it. Open GitHub tabs change immediately.
 
 Each pack's preview shows its icons for a folder, a JavaScript file, a JSON file and a Markdown file.
@@ -95,7 +95,7 @@ Two settings are available while one of your packs is in use:
 
 The preview below the settings shows the same two files in a repository and in a pull request or commit.
 
-Some packages contain both color themes and icons. You can import them from any tab, and get everything that is in them.
+Some packages contain both color themes and icons. You can import them from any tab, and get everything that is in them. You can also select themes and icon packs together.
 
 Packs that draw their icons with a font do not work, because GitHub does not allow it. Among them are Seti, which is VS Code's default, and File Icons. The popup tells you when you import one.
 

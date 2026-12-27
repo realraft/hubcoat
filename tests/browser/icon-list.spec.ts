@@ -9,9 +9,9 @@ const githubIcons = (popup: Page) => popup.locator("#github-icons");
 const importButton = (popup: Page) => popup.getByRole("button", { name: "Import icons…" });
 const inChanges = (popup: Page) => popup.getByRole("checkbox", { name: "Use in pull requests and commits" });
 const atEnd = (popup: Page) => popup.getByRole("checkbox", { name: "Show + and − at the end of the row" });
-const choose = async (popup: Page, file: File | ReturnType<typeof fixtureFile>) =>
-  popup.locator("#file").setInputFiles(file instanceof File
-    ? { name: file.name, mimeType: "application/octet-stream", buffer: Buffer.from(await file.arrayBuffer()) } : file);
+const choose = async (popup: Page, ...files: (File | ReturnType<typeof fixtureFile>)[]) =>
+  popup.locator("#file").setInputFiles(await Promise.all(files.map(async (file) => file instanceof File
+    ? { name: file.name, mimeType: "application/octet-stream", buffer: Buffer.from(await file.arrayBuffer()) } : file)));
 
 const ICONS = { iconDefinitions: { a: { iconPath: "a.svg" } }, file: "a" };
 const COLORS = { colors: { "editor.background": "#ffffff" } };
@@ -165,6 +165,12 @@ test("whatever a file has is imported from any tab, and the popup shows where it
     await expect(themes(popup)).toHaveCount(3);
     await expect(packs(popup)).toHaveCount(2);
   }
+  // Also if they are in different files.
+  await choose(popup, fixtureFile("catppuccin"), fixtureFile("material-icons"));
+  await expect(themes(popup)).toHaveCount(7);
+  await expect(packs(popup)).toHaveCount(3);
+  await selected("File icons");
+  await expect(pack(popup, "Material Icon Theme")).toBeFocused();
   await expect(status(popup)).toBeEmpty();
 });
 
@@ -187,8 +193,12 @@ test("says what was left out, what is not supported, and when there is no space 
     await chrome.storage.local.set({ filler: "x".repeat(free - 100_000) });
   });
   await choose(popup, fixtureFile("material-icons"));
-  await expect(status(popup)).toHaveText(/no space left.*Remove a theme or icon pack first/);
+  await expect(status(popup)).toHaveText(/^Your changes.*no space left.*Remove a theme or icon pack first/);
   await expect(packs(popup)).toHaveCount(1);
+  // What does fit is kept.
+  await choose(popup, fixtureFile("material-icons"), both());
+  await expect(packs(popup)).toHaveCount(2);
+  await expect(status(popup)).toHaveText(/^material-icons\.vsix: .*no space left/);
   await popup.reload();
   await tab(popup, "File icons").click();
   await expectInUse(pack(popup, "Mine"));

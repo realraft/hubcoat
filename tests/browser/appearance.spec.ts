@@ -144,7 +144,7 @@ test("still opens and says so when the settings cannot be read", async ({ contex
   const popup = await context.newPage();
   await openPopup(popup);
   await expect(popup.locator("#status")).toContainText("could not be read");
-  await expect(popup.getByRole("button", { name: "Import theme…" })).toBeEnabled();
+  await expect(popup.getByRole("button", { name: "Import themes…" })).toBeEnabled();
 });
 
 test("a code font only changes the names in the list, the examples and the sample, never the popup's text", async ({ popup }) => {
@@ -166,7 +166,7 @@ test("a code font only changes the names in the list, the examples and the sampl
 });
 
 test("both main buttons react to the mouse", async ({ popup }) => {
-  for (const [tab, name] of [["Themes", "Import theme…"], ["Code fonts", "Add font…"]] as const) {
+  for (const [tab, name] of [["Themes", "Import themes…"], ["Code fonts", "Add font…"]] as const) {
     await popup.getByRole("tab", { name: tab }).click();
     const button = popup.getByRole("button", { name });
     const look = () => button.evaluate((element) => getComputedStyle(element).backgroundColor);
@@ -177,7 +177,7 @@ test("both main buttons react to the mouse", async ({ popup }) => {
   }
   await popup.getByRole("tab", { name: "Themes" }).click();
   const chooser = popup.waitForEvent("filechooser");
-  await popup.getByRole("button", { name: "Import theme…" }).click();
+  await popup.getByRole("button", { name: "Import themes…" }).click();
   await chooser;
 });
 
