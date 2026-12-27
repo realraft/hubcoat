@@ -142,7 +142,7 @@ async function readPicture(zip: ZipReader, path: string): Promise<string | undef
   try {
     if (/\.svg$/i.test(path)) {
       const text = await zip.readText(path, MAX_PICTURE_BYTES);
-      return /<svg[\s>]/i.test(text) ? text : undefined;
+      return /<svg[\s>]/i.test(text) && isDrawnQuickly(text) ? text : undefined;
     }
     const bytes = await zip.readBytes(path, MAX_PICTURE_BYTES);
     const isPng = [0x89, 0x50, 0x4e, 0x47].every((byte, index) => bytes[index] === byte);
@@ -151,4 +151,13 @@ async function readPicture(zip: ZipReader, path: string): Promise<string | undef
     if (error instanceof ImportError) return undefined;
     throw error;
   }
+}
+
+/** A tiny picture can repeat its own parts so often that drawing it freezes the browser, in the popup as well. */
+function isDrawnQuickly(svg: string): boolean {
+  // Markup in an entity and an SVG file in the picture could repeat more than can be seen here.
+  if (/<!ENTITY\s+(?:%\s+)?\S+\s+(?:"[^"]*[<&]|'[^']*[<&])/.test(svg) || /data:image\/svg/i.test(svg)) return false;
+  const uses = svg.match(/<(?:[^\s<>/:]+:)?use[\s/>]/g)?.length ?? 0;
+  // With its repeated parts written out, it may not be too large either. They repeat most when groups of three hold each other.
+  return svg.length * 3 ** (uses / 3) <= MAX_PICTURE_BYTES;
 }
