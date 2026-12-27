@@ -102,6 +102,20 @@ test("choosing an item in the toolbar's popup opens no tab", async ({ firefox, p
   expect(await firefox.pages()).toHaveLength(length);
 });
 
+test("Tab goes to the item in use in a list that scrolls, and then leaves the list", async ({ popup }) => {
+  await importFile(popup, "catppuccin");
+  await importFile(popup, "dracula");
+  await expect.poll(() => items(popup, "themes")).toHaveLength(7);
+  expect(await popup.$eval("#themes", (list) => list.scrollHeight > list.clientHeight)).toBe(true);
+  await popup.evaluate(() => document.getElementById("themes-tab")!.focus());
+  await popup.keyboard.press("Tab");
+  expect(await focused(popup)).toBe("github-colors");
+  await popup.keyboard.press("ArrowDown");
+  expect(await focused(popup)).toBe("theme-0");
+  await popup.keyboard.press("Tab");
+  expect(await popup.evaluate(() => document.activeElement!.closest("#themes"))).toBeNull();
+});
+
 test.describe("adding a font", () => {
   const OWN = "Some Rare Font";
   const search = (popup: Page, text: string) => popup.$eval("#search", (input, text) => {

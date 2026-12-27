@@ -2,8 +2,13 @@ import { create } from "./elements";
 
 /** Lets the arrow keys move through the list, so that Tab only stops at it once. */
 export function addKeyboard(list: HTMLElement): void {
+  // Otherwise Firefox makes a list that scrolls a stop of its own.
+  list.tabIndex = -1;
   list.addEventListener("keydown", moveInList);
-  list.addEventListener("focusin", ({ target }) => setStop(list, target as HTMLElement));
+  list.addEventListener("focusin", ({ target }) => {
+    // A click between the rows gives it to the list itself.
+    if (target !== list) setStop(list, target as HTMLElement);
+  });
   // Coming back starts at the item in use again.
   list.addEventListener("focusout", ({ relatedTarget }) => {
     if (!list.contains(relatedTarget as Node | null)) setStop(list);
@@ -19,8 +24,9 @@ export function setStop(list: HTMLElement, stop = list.querySelector<HTMLElement
 /** Up, Down, Home and End move between the items, and Right and Left between an item and its button for removing it. */
 function moveInList(event: KeyboardEvent): void {
   if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+  const row = (event.target as HTMLElement).closest("li");
+  if (!row) return;
   const rows = [...(event.currentTarget as HTMLElement).querySelectorAll("li:not([hidden])")];
-  const row = (event.target as HTMLElement).closest("li")!;
   const at = rows.indexOf(row);
   const targets = new Map([
     ["ArrowUp", rows[at - 1]?.querySelector(".use")],
