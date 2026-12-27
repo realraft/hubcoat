@@ -69,9 +69,10 @@ The vscode repository in three VS Code themes, with different file icons and cod
 
 | Your browser | Get hubcoat from |
 |---|---|
-| Microsoft Edge, version 123 or later | Edge Add-ons |
-| Google Chrome and other Chromium browsers, version 123 or later | Chrome Web Store |
+| Microsoft Edge, Google Chrome and other Chromium browsers, version 123 or later | Chrome Web Store |
 | Firefox for desktop, version 140 or later | Firefox Add-ons |
+
+If Edge asks you to **Allow extensions from other stores**, do that first.
 
 Your browser keeps it up to date. If you would rather build it yourself, see [Development](docs/DEVELOPMENT.md#build-and-load).
 
