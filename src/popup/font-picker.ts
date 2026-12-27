@@ -102,7 +102,8 @@ function filterFonts(): void {
     if (matches.length > 0) help = `${inList ? "Already in your list." : "No fixed-width font has this name."} Turn off the option above to see others.`;
     else if (inList) help = "Already in your list.";
     else if (!browser.listsAllFonts && text === "") help = "No well-known code font was found.";
-    else help = `No installed font has this ${browser.listsAllFonts ? "" : "full "}name. Install the font on this computer first, then add it here.`;
+    else if (!browser.listsAllFonts) help = "Type the font's full name. If it is still not found then, install it on this computer first.";
+    else help = "No installed font has this name. Install the font on this computer first, then add it here.";
   }
   // Screen readers would read the same text again after every letter.
   if (installedNote.textContent !== help) installedNote.textContent = help;
