@@ -25,7 +25,7 @@ Nearly all code is the same for every browser. What differs is in `src/browsers`
 | `browser.ts` | What each browser has to provide |
 | `chromium/` and `firefox/` | The code that provides it, and the entries that only this browser has in its manifest |
 
-Shared code imports `#browser`, and the build puts in the code of the browser it builds for. The entries that all manifests have are in `src/manifest.json`. If something only goes wrong in Firefox, start in `src/browsers/firefox`.
+Shared code imports `#browser`, and the build puts in the code of the browser it builds for. The entries that all manifests have are in `src/manifest.json`. If something only goes wrong in Firefox, start in `src/browsers/firefox`. That code also uses elements of the popup by their id, and `popup.css` and `content.ts` have a few rules for Firefox, each with a comment that names it.
 
 Before you submit the Firefox version to Mozilla, check it with `npx web-ext lint --source-dir dist-firefox`.
 

@@ -12,7 +12,9 @@ export function chooseFile(input: HTMLInputElement): void {
 /** The address says which tab of the settings to show. */
 async function openTab(): Promise<void> {
   const selected = document.querySelector("[role=tab][aria-selected=true]")!;
-  await chrome.tabs.create({ url: `popup.html#${selected.id}` });
+  const [current] = await chrome.tabs.query({ active: true, currentWindow: true });
+  // Opened by the current tab, so that closing it leads back there.
+  await chrome.tabs.create({ url: `popup.html#${selected.id}`, openerTabId: current?.id });
   window.close();
 }
 
@@ -22,13 +24,14 @@ export function continueImport(): void {
   if (!tab) return;
   // Loading the page again does not ask again.
   history.replaceState(null, "", location.pathname);
-  tab.click();
   const button = element("import");
   const hint = create("p", {
     id: "import-hint", className: "help", textContent: "Firefox can only open files from a tab. Choose the button below once more to select yours.",
   });
   button.before(hint);
   button.setAttribute("aria-describedby", hint.id);
+  // After the hint, which takes room from the list, so that the item in use is still scrolled into view.
+  tab.click();
   button.focus();
   element("file").addEventListener("change", () => {
     hint.remove();

@@ -60,7 +60,7 @@ export function startTheming(root: HTMLElement, source: AppliedSource): { ready:
 
   function applySaved(): void {
     const next = appliedIn(system.matches ? "dark" : "light", saved);
-    if (next !== applied) apply(next);
+    if (next?.css !== applied?.css || next?.type !== applied?.type) apply(next);
   }
 
   let changed = false;
