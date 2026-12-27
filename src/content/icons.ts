@@ -123,6 +123,10 @@ export function startIcons(root: HTMLElement, source: IconSource): Promise<void>
     if (number === reads && (next || shown)) use(next);
   }
 
+  // The page can arrive in parts, with an icon in one and its name, or the rest of it, in the next.
+  document.addEventListener("DOMContentLoaded", () => {
+    if (shown) showAll();
+  });
   source.onChange(() => void read());
   return read();
 }

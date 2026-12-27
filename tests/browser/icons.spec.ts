@@ -390,6 +390,22 @@ test("a pack that cannot be read leaves GitHub's icons, without holding up the p
   expect(await shown(page)).toEqual({ "package.json": "GitHub" });
 });
 
+test("a page that arrives in parts has the icons for the whole names", async ({ context, popup }) => {
+  await importIcons(popup);
+  // The page goes on once the pack is there. After that, each script lets the extension see the page as far as it has arrived.
+  await fakeGitHub(context, "dark", {
+    head: '<script src="/wait.js"></script>',
+    body: `<ul role="tree">${treeRow("a.js").replace("<span style", "<script></script><span style")}${treeRow("b.json", "file", { label: "b.js<script></script>on" })}</ul>`,
+  });
+  await context.route("https://github.com/wait.js", async (route) => {
+    await new Promise((done) => setTimeout(done, 500));
+    await route.fulfill({ contentType: "text/javascript", body: "" });
+  });
+  const page = await context.newPage();
+  await page.goto(REPOSITORY);
+  await expect.poll(() => shown(page)).toEqual({ "a.js": "js", "b.json": "file" });
+});
+
 test("an older read that takes longer does not replace the pack chosen after it", async ({ context }) => {
   await fakeGitHub(context, "dark", { body: `<table><tbody>${listRow("LICENSE")}</tbody></table>` });
   const page = await context.newPage();

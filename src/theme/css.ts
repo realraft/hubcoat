@@ -86,7 +86,8 @@ function themeRules(theme: Theme): string[] {
       "background-color": palette.side,
       color: palette.sideText,
     }),
-    rule(inPage(INPUT_SELECTORS), {
+    // Disabled ones keep GitHub's look, which has its own variables.
+    rule(inPage(INPUT_SELECTORS.map((selector) => `${selector}:not(:disabled, :has(:is(input, textarea, select):disabled))`)), {
       ...inputVariables(palette),
       "background-color": palette.input,
       color: palette.inputText,

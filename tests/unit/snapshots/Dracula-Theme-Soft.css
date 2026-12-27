@@ -786,7 +786,7 @@
   background-color: #262626 !important;
   color: #f6f6f4 !important;
 }
-:root .FormControl-input:not(.QueryBuilder-Input), :root .FormControl-select, :root .FormControl-textarea, :root .form-control, :root [class*="TextInputBaseWrapper"], :root .QueryBuilder-StyledInput, :root div:has(> .styled-input-container) {
+:root .FormControl-input:not(.QueryBuilder-Input):not(:disabled, :has(:is(input, textarea, select):disabled)), :root .FormControl-select:not(:disabled, :has(:is(input, textarea, select):disabled)), :root .FormControl-textarea:not(:disabled, :has(:is(input, textarea, select):disabled)), :root .form-control:not(:disabled, :has(:is(input, textarea, select):disabled)), :root [class*="TextInputBaseWrapper"]:not(:disabled, :has(:is(input, textarea, select):disabled)), :root .QueryBuilder-StyledInput:not(:disabled, :has(:is(input, textarea, select):disabled)), :root div:has(> .styled-input-container):not(:disabled, :has(:is(input, textarea, select):disabled)) {
   --borderColor-default: #191a21 !important;
   --control-borderColor-rest: #191a21 !important;
   --fgColor-default: #f6f6f4 !important;

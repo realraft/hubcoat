@@ -259,9 +259,9 @@
   --fgColor-muted: #65677e !important;
   --borderColor-default: #acb0be !important;
   --borderColor-muted: #acb0beb3 !important;
-  --control-transparent-bgColor-hover: #4c4f6914 !important;
-  --control-transparent-bgColor-active: #4c4f6924 !important;
-  --control-transparent-bgColor-selected: #4c4f691f !important;
+  --control-transparent-bgColor-hover: #4c4f6912 !important;
+  --control-transparent-bgColor-active: #4c4f6912 !important;
+  --control-transparent-bgColor-selected: #4c4f6912 !important;
   --fgColor-accent: #1b5cdc !important;
   --fgColor-success: #307820 !important;
   --fgColor-danger: #c70e36 !important;
@@ -802,7 +802,7 @@
   background-color: #e6e9ef !important;
   color: #4c4f69 !important;
 }
-:root .FormControl-input:not(.QueryBuilder-Input), :root .FormControl-select, :root .FormControl-textarea, :root .form-control, :root [class*="TextInputBaseWrapper"], :root .QueryBuilder-StyledInput, :root div:has(> .styled-input-container) {
+:root .FormControl-input:not(.QueryBuilder-Input):not(:disabled, :has(:is(input, textarea, select):disabled)), :root .FormControl-select:not(:disabled, :has(:is(input, textarea, select):disabled)), :root .FormControl-textarea:not(:disabled, :has(:is(input, textarea, select):disabled)), :root .form-control:not(:disabled, :has(:is(input, textarea, select):disabled)), :root [class*="TextInputBaseWrapper"]:not(:disabled, :has(:is(input, textarea, select):disabled)), :root .QueryBuilder-StyledInput:not(:disabled, :has(:is(input, textarea, select):disabled)), :root div:has(> .styled-input-container):not(:disabled, :has(:is(input, textarea, select):disabled)) {
   --borderColor-default: #acb0be !important;
   --control-borderColor-rest: #acb0be !important;
   --fgColor-default: #4c4f69 !important;

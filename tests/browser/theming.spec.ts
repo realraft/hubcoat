@@ -200,12 +200,16 @@ test("text inputs use the input color, and keep GitHub's border for invalid ones
       <span id="field" class="prc-components-TextInputWrapper-Hpdqi prc-components-TextInputBaseWrapper-wY-n0"><input></span>
       <span id="issue" class="prc-components-TextInputBaseWrapper-wY-n0"><textarea class="prc-Textarea-TextArea-snlco"></textarea></span>
       <span id="invalid" class="prc-components-TextInputBaseWrapper-wY-n0" data-validation="error"><textarea></textarea></span>
-      <textarea id="pull" class="FormControl-textarea"></textarea>`;
+      <textarea id="pull" class="FormControl-textarea"></textarea>
+      <span id="disabled" class="prc-components-TextInputBaseWrapper-wY-n0"><input disabled></span>
+      <textarea id="off" class="FormControl-textarea" disabled></textarea>`;
   });
   const INPUT = "rgb(204, 208, 218)";
   await expect.poll(() => background(page, "#field")).toBe(INPUT);
   expect(await background(page, "#issue")).toBe(INPUT);
   expect(await background(page, "#pull")).toBe(INPUT);
+  // GitHub's own rules for disabled fields apply.
+  for (const id of ["#disabled", "#off"]) expect(await background(page, id)).toBe(LATTE_PAGE);
   const border = (selector: string) => page.locator(selector).evaluate((element) => getComputedStyle(element).borderTopColor);
   expect(await border("#issue")).toBe(await border("#field"));
   expect(await border("#invalid")).toBe("rgb(1, 2, 3)");
