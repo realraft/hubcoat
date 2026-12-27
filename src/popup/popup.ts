@@ -201,7 +201,11 @@ async function importFrom(file: File): Promise<void> {
   showView();
   showStatus([]);
   try {
-    const result = await importFile(file);
+    const result = await importFile(file).catch((error: unknown) => {
+      if (error instanceof ImportError) throw error;
+      console.error(error);
+      throw new ImportError("This file could not be read.");
+    });
     const themes = result.imported.map(({ theme }) => theme);
     const { iconPacks } = result;
     if (themes.length + iconPacks.length > 0) await save(() => addImported(storage, themes, iconPacks));

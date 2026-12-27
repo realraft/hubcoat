@@ -217,6 +217,12 @@ test("the import button gets its name back when two imports overlap", async ({ p
   await expect(importButton(popup)).toHaveText("Import theme…");
 });
 
+test("says that a file could not be read, and not that it could not be saved", async ({ popup }) => {
+  await file(popup).setInputFiles({ name: "deep.json", mimeType: "application/json", buffer: Buffer.from("[".repeat(1_000_000)) });
+  await expect(status(popup)).toHaveText("This file could not be read.");
+  await expect(importButton(popup)).toBeEnabled();
+});
+
 test("an import shows the new themes and no text, and nothing else moves", async ({ popup }) => {
   const add = (names: string[]) => popup.evaluate(async (names) => {
     const { state } = await chrome.storage.local.get<{ state: { themes: { id: string; name: string }[] } }>("state");
