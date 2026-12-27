@@ -53,6 +53,10 @@ describe.each(THEMES)("%s", (_, load) => {
       expectReadable(page["--fgColor-onEmphasis"]!, page[`--bgColor-${name}-emphasis`]!);
       for (const text of ["default", "muted", name]) expectReadable(page[`--fgColor-${text}`]!, page[`--bgColor-${name}-muted`]!, 3.8);
     }
+    for (const state of ["hover", "active", "selected"]) {
+      const row = page[`--control-transparent-bgColor-${state}`]!;
+      for (const surface of [p.page, p.box, p.overlay]) expectReadable(page["--fgColor-muted"]!, flatten(row, surface), 3.8);
+    }
     for (const part of ["Line", "Num", "Word"]) {
       for (const change of ["addition", "deletion"]) expectReadable(p.text, page[`--diffBlob-${change}${part}-bgColor`]!, 4.4);
     }

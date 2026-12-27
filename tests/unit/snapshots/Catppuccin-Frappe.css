@@ -260,8 +260,8 @@
   --borderColor-default: #626880 !important;
   --borderColor-muted: #626880b3 !important;
   --control-transparent-bgColor-hover: #c6d0f514 !important;
-  --control-transparent-bgColor-active: #c6d0f524 !important;
-  --control-transparent-bgColor-selected: #c6d0f51f !important;
+  --control-transparent-bgColor-active: #c6d0f51a !important;
+  --control-transparent-bgColor-selected: #c6d0f51a !important;
   --fgColor-accent: #8caaee !important;
   --fgColor-success: #a6d189 !important;
   --fgColor-danger: #e78284 !important;

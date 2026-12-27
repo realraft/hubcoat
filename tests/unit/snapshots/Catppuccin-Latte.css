@@ -259,9 +259,9 @@
   --fgColor-muted: #65677e !important;
   --borderColor-default: #acb0be !important;
   --borderColor-muted: #acb0beb3 !important;
-  --control-transparent-bgColor-hover: #4c4f6914 !important;
-  --control-transparent-bgColor-active: #4c4f6924 !important;
-  --control-transparent-bgColor-selected: #4c4f691f !important;
+  --control-transparent-bgColor-hover: #4c4f6912 !important;
+  --control-transparent-bgColor-active: #4c4f6912 !important;
+  --control-transparent-bgColor-selected: #4c4f6912 !important;
   --fgColor-accent: #1b5cdc !important;
   --fgColor-success: #307820 !important;
   --fgColor-danger: #c70e36 !important;

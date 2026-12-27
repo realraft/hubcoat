@@ -96,6 +96,11 @@ function tintShare(page: string, color: string, texts: string[], most: number): 
   return share;
 }
 
+/** Marks a row in a page, box or menu, only as strongly as its secondary text allows. */
+function highlight(surfaces: string[], text: string, mutedText: string, most: number): string {
+  return withAlpha(text, Math.min(...surfaces.map((surface) => tintShare(surface, text, [mutedText], most))));
+}
+
 /** Fades a background into the page as far as needed to read the text on it. */
 function behind(background: string, text: string, { page }: Palette): string {
   return readable(background, [text], enough(text, page), page);
@@ -123,6 +128,9 @@ export function pageVariables(p: Palette): Variables {
 
   return {
     ...areaVariables({ background: p.page, text: p.text, mutedText, border: p.border }),
+    "--control-transparent-bgColor-hover": highlight(surfaces, p.text, mutedText, 0.08),
+    "--control-transparent-bgColor-active": highlight(surfaces, p.text, mutedText, 0.14),
+    "--control-transparent-bgColor-selected": highlight(surfaces, p.text, mutedText, 0.12),
     ...colored,
     "--bgColor-muted": p.box,
     "--bgColor-neutral-muted": withAlpha(p.text, neutral),
