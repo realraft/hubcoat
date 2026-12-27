@@ -117,11 +117,17 @@ The guide lists [everything it stores](docs/GUIDE.md#what-hubcoat-stores).
 - [Guide](docs/GUIDE.md): themes, file icons, code fonts, updating and what to expect
 - [Development](docs/DEVELOPMENT.md): commands, tests and automatic checks
 
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. [Open an issue](https://github.com/realraft/hubcoat/issues/new/choose) if something looks wrong or is missing, and read [Contributing](CONTRIBUTING.md) before you change the code. Please report security problems [privately](SECURITY.md).
+
 ## Credits
 
 Created by [realraft](https://github.com/realraft) and built with [Claude Code](https://claude.com/claude-code), using Claude Opus 5.6 by Anthropic.
 
 The screenshots show the themes [Catppuccin](https://github.com/catppuccin/vscode) and [Dracula](https://github.com/dracula/visual-studio-code) on the pages of [VS Code](https://github.com/microsoft/vscode), with the icons of [Catppuccin Icons](https://github.com/catppuccin/vscode-icons) and [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme). All five projects are MIT licensed.
+
+hubcoat is an independent project. It is not affiliated with or endorsed by GitHub or Microsoft.
 
 ## License
 
