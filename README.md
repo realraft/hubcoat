@@ -88,10 +88,10 @@ The browser loads the extension from that folder each time it starts, so keep it
 
 ### Firefox
 
+Firefox removes the extension when it closes, because it only keeps those that Mozilla has signed. Your themes are still there once you load it again. The guide describes [two ways to keep it](docs/GUIDE.md#keep-hubcoat-in-firefox), which both take a few more steps.
+
 1. Open `about:debugging#/runtime/this-firefox`.
 2. Choose **Load Temporary Add-on…** and select `manifest.json` in the new `dist-firefox` folder.
-
-Firefox removes the extension when it closes, because it only keeps those that Mozilla has signed. Your themes are still there once you load it again. The guide describes [two ways to keep it](docs/GUIDE.md#keep-hubcoat-in-firefox).
 
 The guide also explains how to [update hubcoat](docs/GUIDE.md#update-hubcoat) and how to [use it on a computer without Node.js](docs/GUIDE.md#use-it-on-a-computer-without-nodejs).
 
