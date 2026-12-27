@@ -42,6 +42,8 @@ const announcement = element("announcement");
 const otherCopies = new BroadcastChannel("changes");
 
 let importing = false;
+/** Whether the page for adding a font covers the tabs. */
+let addingFont = false;
 let githubMode: GitHubMode = "auto";
 /** What the popup shows. */
 let rendered: State | undefined;
@@ -95,7 +97,7 @@ matchMedia(SYSTEM_IS_DARK).addEventListener("change", () => {
 otherCopies.addEventListener("message", () => {
   renderAfter(() => loadLatestState(storage)).catch(console.error);
 });
-showImportButton();
+showView();
 void run(async () => {
   githubMode = await loadGitHubMode(storage);
   await rebuildCss(storage);
@@ -112,18 +114,22 @@ function isSelected(tab: HTMLElement): boolean {
 
 function selectTab(selected: HTMLElement): void {
   if (isSelected(selected)) return;
+  // An import that ends can switch tabs while that page is open.
+  if (addingFont) closePicker();
   for (const tab of tabs) {
     tab.ariaSelected = String(tab === selected);
     tab.tabIndex = tab === selected ? 0 : -1;
-    element(tab.getAttribute("aria-controls")!).hidden = tab !== selected;
   }
-  addFontButton.hidden = selected !== fontsTab;
-  showImportButton();
+  showView();
   showStatus([]);
   showSelected(element(selected.getAttribute("aria-controls")!));
 }
 
-function showImportButton(): void {
+/** Shows the selected tab with its main button, or the page for adding a font. */
+function showView(): void {
+  element("library").hidden = addingFont;
+  for (const tab of tabs) element(tab.getAttribute("aria-controls")!).hidden = !isSelected(tab);
+  addFontButton.hidden = addingFont || !isSelected(fontsTab);
   importButton.hidden = isSelected(fontsTab);
   importButton.disabled = importing;
   if (importing) importButton.textContent = "Importing…";
@@ -171,8 +177,8 @@ document.addEventListener("keydown", (event) => {
 
 function openPicker(): void {
   switchedBy = lastClick;
-  element("library").hidden = true;
-  addFontButton.hidden = true;
+  addingFont = true;
+  showView();
   showStatus([]);
   void showFontPicker(async (name) => {
     closePicker();
@@ -184,15 +190,15 @@ function openPicker(): void {
 function closePicker(): void {
   switchedBy = lastClick;
   hideFontPicker();
-  element("library").hidden = false;
-  addFontButton.hidden = false;
+  addingFont = false;
+  showView();
   showStatus([]);
 }
 
 async function importFrom(file: File): Promise<void> {
   let next: HTMLElement | null | undefined;
   importing = true;
-  showImportButton();
+  showView();
   showStatus([]);
   try {
     const result = await importFile(file);
@@ -209,7 +215,7 @@ async function importFrom(file: File): Promise<void> {
     showStatus([{ text: errorText(error), problem: true }]);
   } finally {
     importing = false;
-    showImportButton();
+    showView();
     // Lets the same file be chosen again.
     fileInput.value = "";
     // Screen readers read what has the focus when the browser's window comes back. An announcement could be lost.

@@ -53,6 +53,27 @@ async function openCode(popup: Page, mode?: string) {
   return { page, code: () => first(".react-code-text"), inlineCode: () => first(".markdown-body code") };
 }
 
+test("an import that ends while a font is being added switches to the new icons", async ({ popup }) => {
+  await tab(popup, "Themes").click();
+  // Holds the import back until the page for adding a font is open.
+  await popup.evaluate(() => {
+    const read = Blob.prototype.arrayBuffer;
+    Blob.prototype.arrayBuffer = async function () {
+      await new Promise<void>((go) => Object.assign(window, { go }));
+      return read.call(this);
+    };
+  });
+  await popup.locator("#file").setInputFiles(fixtureFile("material-icons"));
+  await tab(popup, "Code fonts").click();
+  await popup.getByRole("button", { name: "Add font…" }).click();
+  await expect(popup.getByRole("heading", { name: "Add a code font" })).toBeVisible();
+  await popup.evaluate(() => (window as unknown as { go(): void }).go());
+  await expect(popup.locator("#icon-packs li")).toHaveCount(2);
+  await expect(tab(popup, "File icons")).toHaveAttribute("aria-selected", "true");
+  await expect(popup.getByRole("heading", { name: "Add a code font" })).toBeHidden();
+  await expect(popup.locator(".main-button:visible")).toHaveText(["Import icons…"]);
+});
+
 test("starts empty, and explains how to add a font", async ({ popup }) => {
   await openFontTab(popup);
   await expect(popup.getByText(/Add a font for code on GitHub/)).toBeVisible();
