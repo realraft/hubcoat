@@ -1,6 +1,10 @@
 name: Checks
 
-on: push
+on:
+  push:
+    branches: [main]
+  # Also runs for pull requests from forks, whose pushes do not start it.
+  pull_request:
 
 permissions:
   contents: read

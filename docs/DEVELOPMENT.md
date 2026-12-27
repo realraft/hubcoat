@@ -68,8 +68,10 @@ Look at the pictures before you commit them. `docs/images/banner.png` is not a s
 
 GitHub Actions runs two workflows, with results in the repository's **Actions** tab:
 
-- **Checks** runs the type check, unit tests, and the tests in Chromium and Firefox on every push. If a browser test fails, the run keeps the page's contents at that moment for 7 days, under **Artifacts**.
+- **Checks** runs the type check, unit tests, and the tests in Chromium and Firefox for every pull request, and on every push to `main`. If a browser test fails, the run keeps the page's contents at that moment for 7 days, under **Artifacts**.
 - **Live check** runs `check:live` every Monday, or when you choose **Run workflow** on its page. Each run keeps its screenshots for 14 days, under **Artifacts**. If the check fails, GitHub notifies whoever last edited its schedule.
+
+For a pull request from an outside contributor, **Checks** waits until the maintainer has looked at the changes and chosen **Approve and run**.
 
 In a public repository, GitHub turns the schedule off after 60 days without activity. To turn it back on, open **Live check** in the Actions tab and choose **Enable workflow**.
 
