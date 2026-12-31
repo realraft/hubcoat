@@ -121,7 +121,7 @@ For the maintainer. The example is version 1.1.0.
 
    The **Release** workflow runs all checks again, then drafts a release with a `.zip` file for Chromium and one for Firefox. If something fails, there is no draft. Fix it, then move the tag to the fixed state.
 3. Open the draft under **Releases**, say what is new for users, and publish it.
-4. Upload the files to the stores: the one for Chromium to the Chrome Web Store and Edge Add-ons, and the one for Firefox to Firefox Add-ons. Mozilla also asks for the source code. Upload **Source code (zip)** from the release, and point to [Build and load](#build-and-load) for the steps. The result is in `dist-firefox`.
+4. Upload the files to the stores: the one for Chromium to the Chrome Web Store, which Edge can use too, and the one for Firefox to Firefox Add-ons. Mozilla also asks for the source code. Upload **Source code (zip)** from the release, and point to [Build and load](#build-and-load) for the steps. The result is in `dist-firefox`.
 
 ## Test files
 
